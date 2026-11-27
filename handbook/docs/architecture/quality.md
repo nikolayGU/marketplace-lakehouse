@@ -32,6 +32,18 @@ The alert rules are tested by promtool, and some of them were shown firing live 
 
 Numbers of the batch steps and the volumes of the tables are in [evidence, Performance on the laptop](../../../docs/evidence.md#performance-on-the-laptop), **Measured** on 2026-11-21. The end-to-end delay from a write in Postgres to gold is **Not proven**: it was not measured.
 
+## Data path with quality gates (D18)
+
+The diagram is drawn at its natural size so the text stays readable, and it scrolls in both directions inside the frame below; the path starts in the middle of the top edge. [Open full size](../diagrams/d18-quality-flow/enterprise.svg).
+
+<div style="overflow:auto; max-height:85vh"><object data="../diagrams/d18-quality-flow/enterprise.svg" type="image/svg+xml" style="width:2607px; height:5852px; max-width:none"><img src="../diagrams/d18-quality-flow/enterprise.svg" alt="D18, data path with quality gates"></object></div>
+
+D18 shows the data path from PostgreSQL to Superset and Grafana with six checks and six of the 13 alerts, each on the step it belongs to. It is a selection: not every step has a check, and not every failure raises an alert (the quarantine does not). Click a check or an alert to open its page, or a logo to open the project site.
+
+[Facts behind the diagram](../diagrams/d18-quality-flow/facts.md).
+
+Apache Kafka, Spark, Airflow, Superset and Iceberg are trademarks of the Apache Software Foundation, and Prometheus is a trademark of The Linux Foundation. The logos identify the tools and imply no endorsement; see [logo licences](../diagrams/_icons/LICENSES.md).
+
 ## Sources
 
 - [README, Quality, tests and CI](../../../README.md#quality-tests-and-ci)

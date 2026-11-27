@@ -25,6 +25,7 @@
 | D15 | Наблюдаемость: метрики, алерты, дашборды, runbook | data flow | platform | `d15-*/` | планируется, P3 |
 | D16 | Граница доступа: `lake_ro`, порты на 127.0.0.1 | context | platform | `d16-*/` | планируется, P3 |
 | D17 | Анимированный путь события для поста | D2 boards, MP4 | читатель канала | из D10 | планируется, P3 |
+| D18 | [Путь данных с проверками качества](d18-quality-flow/enterprise.svg) | flowchart | platform, инженер данных, рекрутер | [`d18-quality-flow/`](d18-quality-flow/facts.md) | готова |
 
 
 ## Где схемы используются
@@ -33,6 +34,7 @@
 - [Context and scope](../architecture/context.md): D01, D12, D13
 - [Building blocks](../architecture/building-blocks.md): D02, D03
 - [Runtime](../architecture/runtime.md): D10, D11, D14
+- [Quality](../architecture/quality.md): D18
 - [ERD](../data/erd.md): D08, D09
 - [Lineage](../data/lineage.md): D05, D06, D07
 - [Deployment](../architecture/deployment.md): D04

@@ -224,3 +224,18 @@ def test_manifest_with_wrong_types_is_unreadable_not_a_crash(tmp_path: Path) -> 
     out = tmp_path / "stage"
     g.gen_dbt_docs(out, cache)
     assert "manifest unreadable" in (out / "reference/dbt-docs.md").read_text("utf-8")
+
+
+def test_catalog_behind_a_symlinked_target_is_not_read(tmp_path: Path) -> None:
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "catalog.json").write_text(
+        '{"metadata": {"generated_at": "LEAK"}, "nodes": {}}', encoding="utf-8"
+    )
+    cache = tmp_path / "dbt"
+    (cache / "colibri").mkdir(parents=True)
+    (cache / "colibri/index.html").write_text("<html/>", encoding="utf-8")
+    (cache / "target").symlink_to(outside)
+    out = tmp_path / "stage"
+    g.gen_dbt_docs(out, cache)
+    assert "LEAK" not in (out / "reference/dbt-docs.md").read_text("utf-8")

@@ -4,10 +4,12 @@ repos:
     hooks:
       # data/sample is a byte-faithful slice of the source dataset: review comments carry
       # trailing spaces and these hooks would silently rewrite the data.
+      # The official logo files in handbook/docs/diagrams/_icons are kept byte for byte: their
+      # sha256 in LICENSES.md is the source checksum.
       - id: trailing-whitespace
-        exclude: ^data/sample/
+        exclude: ^(data/sample/|handbook/docs/diagrams/_icons/)
       - id: end-of-file-fixer
-        exclude: ^data/sample/
+        exclude: ^(data/sample/|handbook/docs/diagrams/_icons/)
       - id: check-yaml
       - id: check-json
       - id: check-added-large-files

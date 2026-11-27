@@ -59,29 +59,40 @@ diagram_dirs() {
   find docs/diagrams -mindepth 1 -maxdepth 1 -type d ! -name prototypes ! -name '_*' | sort
 }
 
-# PNG is the slow part (several seconds each): redo it only when a .d2 of the folder or the
-# shared styles are newer than the existing file.
+# PNG is the slow part (several seconds each): redo it only when a .d2 of the folder, the
+# shared styles or tools/png_source.py are newer than the existing file (icons are not in a PNG).
 render_png() {
   local source="$1" out="$2" dir="$3"
-  if [[ -f "$out" && -z "$(find "$dir" docs/diagrams/_style -name '*.d2' -newer "$out" -print -quit)" ]]; then
+  if [[ -f "$out" &&
+    -z "$(find "$dir" docs/diagrams/_style -name '*.d2' -newer "$out" -print -quit)" &&
+    -z "$(find tools/png_source.py -newer "$out" -print -quit)" ]]; then
     return 0
   fi
   "$cache/bin/d2" "$source" "$out"
 }
 
+# Link anchors need target="_top": the page embeds each SVG with an object tag.
 render_diagrams() {
-  local d2="$cache/bin/d2" dir name style
+  local d2="$cache/bin/d2" dir name style png_source
   mkdir -p "$media"
   while read -r dir; do
     name="$(basename "$dir")"
     for style in enterprise sketch; do
       if [[ -f "$dir/$style.d2" ]]; then
         "$d2" "$dir/$style.d2" "$dir/$style.svg"
-        render_png "$dir/$style.d2" "$media/$name-$style.png" "$dir"
+        py tools/svg_links.py "$dir/$style.svg"
+        # Posts carry no logos: with icons.d2 the PNG comes from a copy without the icons import.
+        if [[ "$style" == enterprise ]]; then
+          png_source="$(py tools/png_source.py "$dir/enterprise.d2" "$here/.cache/png-src")"
+        else
+          png_source="$(py tools/png_source.py --plain "$dir/$style.d2")"
+        fi
+        render_png "$png_source" "$media/$name-$style.png" "$dir"
       fi
     done
     if [[ -f "$dir/dark.d2" ]]; then
-      render_png "$dir/dark.d2" "$media/$name-dark.png" "$dir"
+      png_source="$(py tools/png_source.py --plain "$dir/dark.d2")"
+      render_png "$png_source" "$media/$name-dark.png" "$dir"
     fi
   done < <(diagram_dirs)
 }
@@ -104,6 +115,10 @@ check_svg_drift() {
 
 check_links() {
   "$cache/bin/lychee" --config lychee.toml site
+}
+
+check_svg_links() {
+  py tools/check_svg_links.py site
 }
 
 check_typos() {
@@ -138,6 +153,7 @@ step "build site" build_site
 if [[ "$mode" == "check" ]]; then
   step "diagram drift" check_svg_drift
   step "links (offline)" check_links
+  step "links inside SVG" check_svg_links
   step "typos" check_typos
   step "tests" run_tests
 fi

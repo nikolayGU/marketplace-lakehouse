@@ -11,6 +11,12 @@ A bare file name (`replay.py`) is resolved against the paths already seen in the
 against the repo when exactly one file has that name; several candidates is an error. Other names
 without an extension (host:port pairs such as `localhost:8080`) are not file references and are
 skipped. Fenced code blocks are skipped.
+A short reference that is a single number of four or more digits is a port (`:8090`), not a line,
+unless it comes directly after another reference (only spaces, commas or semicolons between them,
+as in `compose.yaml:302`, `:3110`): then it is a line number and is checked. A port written
+after a path in the same cell but separated by prose is still a port.
+A name written like an alias (two to four capitals) that the file does not declare is an error,
+and so is any name with a `/`, an extension or an extensionless basename that does not resolve.
 """
 
 import re
@@ -76,7 +82,7 @@ def check_facts(facts: Path, repo: Path, files: set[str]) -> list[str]:
             where = f"{facts.name}: `{ref}`"
             if name == "":
                 if spec.isdigit() and len(spec) >= 4 and not attached:
-                    continue  # a port in a cell without a file path, not a line
+                    continue  # a port: not directly after another reference
                 target: str | None = current or default
                 if target is None:
                     problems.append(f"{where} short reference and no default file in the facts")
