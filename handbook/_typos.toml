@@ -1,0 +1,22 @@
+[files]
+extend-exclude = [
+  "*.svg",
+  "*.bpmn",
+  "*.png",
+]
+
+[default]
+# Git short hashes quoted in facts tables.
+extend-ignore-re = [
+  "\\b[0-9a-f]{7,40}\\b",
+]
+
+[default.extend-words]
+# Truncated SQL in a diagram caption (UPDATE cut to fit a box).
+UPDAT = "UPDAT"
+# Recovery time objective.
+RTO = "RTO"
+# Olist column names product_name_lenght and product_description_lenght (misspelled in the source).
+lenght = "lenght"
+# Split of the plural PNGs.
+PN = "PN"

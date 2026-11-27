@@ -1,6 +1,6 @@
 # Замеры этапа 1: команды и вывод
 
-Пакет 23. Машина: WSL2, 11 GB видно, около 6 GB свободно при работающем стеке. Формат времени
+Пакет 23. Машина: WSL2; `free -g` 26.11 при работающих 13 контейнерах: total 11, available 6. Формат времени
 `/usr/bin/time -f "%e_s,%M_KB"`: секунды и пик памяти главного процесса. `$SCRATCH`: временная папка
 сессии вне репо; `$REPO`: корень репозитория. Один прогон на каждую строку.
 
@@ -80,3 +80,24 @@ dbt/target/manifest.json и dbt/logs/dbt.log: время изменения до
 Playwright и Chromium для BPMN: замер агента в
 `handbook/docs/diagrams/prototypes/order-process-bpmn/facts.md` (раздел Tools and measurements).
 Медиа (VHS, ttyd, ffmpeg): только оценки в `tooling-evaluation.md`, раздел 4.
+
+## serve, 27.11 (UTC), после этапа 2
+
+```text
+$ cd handbook && ./build.sh serve        # stage, затем uvx zensical==0.1.3 serve на 8000
+$ curl -s -o /dev/null -w "index %{http_code}\n" http://localhost:8000/index.html
+index 200
+$ curl -s -o /dev/null -w "context %{http_code}\n" http://localhost:8000/architecture/context.html
+context 200
+lang="ru"; страница context содержит div bpmn-diagram (1)
+после остановки процесса: curl даёт 000, процесса zensical нет
+```
+
+## build.sh --check, 27.11 (UTC), после круга исправлений этапа 2
+
+```text
+==> build site     No issues found
+==> links (offline) 6015 Total, 5792 OK, 0 Errors, 223 Excluded
+==> tests          41 passed
+build ok (check, 3 s)        # тёплый кэш инструментов
+```

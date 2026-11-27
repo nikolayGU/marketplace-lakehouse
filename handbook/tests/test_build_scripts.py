@@ -1,0 +1,107 @@
+"""Tests of the SVG drift check and of fetch.sh, on temporary trees."""
+
+import hashlib
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+
+import check_svg
+
+TOOLS = Path(__file__).resolve().parents[1] / "tools"
+
+
+def git(repo: Path, *args: str) -> None:
+    subprocess.run(["git", *args], cwd=repo, check=True, capture_output=True)
+
+
+@pytest.fixture
+def repo(tmp_path: Path) -> Path:
+    git(tmp_path, "init", "-q")
+    return tmp_path
+
+
+def diagram(repo: Path, rel: str, text: str = "<svg/>") -> Path:
+    path = repo / "handbook/docs/diagrams" / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def problems(repo: Path) -> list[str]:
+    return check_svg.check(repo, repo / "handbook/docs/diagrams")
+
+
+def test_svg_never_added_to_git_is_a_finding(repo: Path) -> None:
+    diagram(repo, "d1/enterprise.d2", "a")
+    diagram(repo, "d1/enterprise.svg")
+    assert any("not tracked" in p for p in problems(repo))
+
+
+def test_tracked_unchanged_svg_passes_and_staged_counts(repo: Path) -> None:
+    diagram(repo, "d1/enterprise.d2", "a")
+    diagram(repo, "d1/enterprise.svg")
+    git(repo, "add", "-A")
+    assert problems(repo) == []
+
+
+def test_changed_svg_is_a_finding(repo: Path) -> None:
+    diagram(repo, "d1/enterprise.d2", "a")
+    svg = diagram(repo, "d1/enterprise.svg")
+    git(repo, "add", "-A")
+    svg.write_text("<svg>new</svg>", encoding="utf-8")
+    assert any("differs" in p for p in problems(repo))
+
+
+def test_svg_without_d2_source_is_a_finding(repo: Path) -> None:
+    diagram(repo, "d1/enterprise.svg")
+    git(repo, "add", "-A")
+    assert any("source" in p for p in problems(repo))
+
+
+def test_bpmn_export_with_bpmn_source_passes(repo: Path) -> None:
+    diagram(repo, "d1/process.bpmn", "<x/>")
+    diagram(repo, "d1/process.svg")
+    git(repo, "add", "-A")
+    assert problems(repo) == []
+
+
+def test_prototypes_and_style_folders_are_skipped(repo: Path) -> None:
+    diagram(repo, "prototypes/p/x.svg")
+    diagram(repo, "_style/x.svg")
+    assert problems(repo) == []
+
+
+def fetch_env(tmp_path: Path, payload: Path) -> tuple[dict[str, str], Path]:
+    digest = hashlib.sha256(payload.read_bytes()).hexdigest()
+    versions = tmp_path / "versions.txt"
+    versions.write_text(f"thing file {digest} vendor/thing.js {payload.as_uri()}\n")
+    cache = tmp_path / "cache"
+    env = {
+        "PATH": "/usr/bin:/bin",
+        "HANDBOOK_CACHE": str(cache),
+        "HANDBOOK_VERSIONS": str(versions),
+    }
+    return env, cache
+
+
+def run_fetch(env: dict[str, str]) -> str:
+    result = subprocess.run(
+        [str(TOOLS / "fetch.sh")], env=env, capture_output=True, text=True, check=True
+    )
+    return result.stdout
+
+
+def test_fetch_is_idempotent_and_repairs_a_tampered_install(tmp_path: Path) -> None:
+    payload = tmp_path / "payload.js"
+    payload.write_text("good", encoding="utf-8")
+    env, cache = fetch_env(tmp_path, payload)
+    assert "1 new" in run_fetch(env)
+    assert "0 new" in run_fetch(env)
+    installed = cache / "vendor/thing.js"
+    installed.write_text("evil", encoding="utf-8")
+    assert "1 new" in run_fetch(env)
+    assert installed.read_text(encoding="utf-8") == "good"

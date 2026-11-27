@@ -1,4 +1,4 @@
-# Следующая сессия: пакет 23, этап 2
+# Следующая сессия: пакет 23, этап 3
 
 Запуск из корня репо в WSL: `claude --model opus --permission-mode acceptEdits` (не `--bare`,
 не `bypassPermissions`). Текст ниже копируется в сессию как есть.
@@ -11,20 +11,22 @@ AGENTS.md, docs/planning/13-harness.md; план: docs/planning/23-handbook/READ
 на Sonnet, проверяют независимо на Opus; ты распределяешь, сводишь, коммитишь.
 
 Холодный старт, только чтение, вывод в отчёт: git status --short; git branch --show-current (если
-не study/handbook, спросить владельца); git log --oneline -3 (последний коммит: этап 1 пакета 23);
-docker ps --format '{{.Names}} {{.Status}}' | sort; make verify-fast.
+не study/handbook, спросить владельца); git log --oneline -3 (два последних: этапы 2 и 1);
+docker ps --format '{{.Names}} {{.Status}}' | sort; make verify-fast; cd handbook &&
+./build.sh --check (ждём build ok). Просмотр: ./build.sh serve, http://localhost:8000/.
 
-Этап 1 закоммичен. Решения владельца 27.11 в implementation-plan.md, «Решения владельца»: стиль
-enterprise (для постов dark, sequence в sketch); .gitignore и строка индекса планов разрешены;
-dbt docs generate --static и colibri на этапе 3; порядок этапов 2, 3, 5, 4, 6, 7. Если «ок» на
-этап 2 ещё нет в журнале «ок» HANDOFF, спроси его; первый шаг этапа 2: «Остаток ревью этапа 1»
-(О1-О8) в выбранном стиле. Просмотр: cd handbook && uvx zensical==0.1.3 serve, страница
-http://localhost:8000/prototypes.html.
+Этапы 1 и 2 закоммичены. Порядок этапов по решению владельца: 2, 3, 5, 4, 6, 7. Следующий этап 3
+(implementation-plan.md): главы arc42 3-8, 10, 11 по-английски; Start Here и Glossary (термин EN,
+объяснение RU); страницы Data Reference; новые схемы D01 Context, D04 Deployment, D09 ERD gold в
+стиле enterprise с dark для постов; dbt docs generate --static и lineage dbt-colibri (владелец
+разрешил 27.11: только чтение Trino, dbt compile и docs generate с --target-path во временную
+папку, dbt/target не трогать). Спроси «ок» на этап 3, если его нет в журнале «ок» HANDOFF; если
+в implementation-plan.md есть «Остаток ревью этапа 2», закрой его первым шагом.
 
 Стенд: 7 контейнеров с кодом 127 после перезапуска хоста 26.11 (superset, superset-mcp,
 airflow-scheduler, kafka-connect, три экспортера); без «ок» не поднимать и не чинить. Подъём
 kafka-connect допишет в bronze, подъём airflow-scheduler сразу запустит silver_upsert, dbt_build и
-iceberg_maintenance, то есть записи в silver и gold: в «ок» на этап 4 называть это поимённо.
-verify-fast Connect не проверяет. dbt compile владелец разрешил 26.11, повторы входят в «ок» на
-этап. Хук остановки просит make verify-fast после правок исходников и картинок в handbook/.
+iceberg_maintenance (записи в silver и gold): в «ок» называть это поимённо. verify-fast Connect
+не проверяет. Хук остановки просит make verify-fast после правок исходников и картинок в
+handbook/. Отчёт ревьюера для отметки: ровно одна строка «Вердикт:», «Предмет: код», «Дерево:».
 ```

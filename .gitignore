@@ -22,3 +22,6 @@ docs/HANDOFF.local.md
 .claude/settings.local.json
 # MCP client settings stay local (claude mcp add --scope local), never in the repository.
 .mcp.json
+# Package 23 handbook: site build output and the staging and media cache (handbook/build.sh).
+handbook/site/
+handbook/.cache/

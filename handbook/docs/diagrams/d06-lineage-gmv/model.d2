@@ -1,0 +1,135 @@
+direction: down
+# Content only. Classes come from ../_style/*.d2.
+
+title: |md
+  # Column lineage: GMV back to order_items.price
+  Follows one money column from the source table to the GMV metric, with the exact text applied on each hop.
+  Key hops only. gmv also exists in mart_seller_performance (per seller, not traced here).
+  Skipped: join to dim_sellers for seller_state, cast to purchase_date, the incremental date filter of mart_daily_sales.
+| {near: top-center; class: title}
+
+legend: {
+  near: bottom-center
+  label: Legend
+  class: legendbox
+  grid-columns: 4
+  a: "storage hop (table and column type)" {class: silver}
+  b: "text applied on the hop (from the repo)" {class: code; shape: code; style.font-size: 19}
+  c: "the type changes here" {class: changed}
+  d: "arrow label = who runs the step" {style: {opacity: 0; stroke-width: 0; font-size: 18}}
+}
+
+h1: "1. Postgres: shop.order_items.price" {
+  class: zone
+  label.near: outside-top-left
+  t: "type: numeric(10, 2) not null" {class: source; style.font-size: 22}
+  c: |sql
+    price numeric(10, 2) not null,
+  |{class: code; shape: code; style.font-size: 19}
+}
+
+h2: "2. Kafka topic oltp.shop.order_items" {
+  class: zone
+  label.near: outside-top-left
+  t: "type: JSON number (double)\nno schema in the message" {class: changed; style.font-size: 22}
+  c: |json
+    "decimal.handling.mode": "double",
+    "value.converter.schemas.enable": "false"
+  |{class: code; shape: code; style.font-size: 19}
+}
+
+h3: "3. Bronze: lake.bronze.cdc_events.after" {
+  class: zone
+  label.near: outside-top-left
+  t: "type: string (the row image as JSON text)\nprice is not typed in bronze" {class: bronze; style.font-size: 22}
+  c: |python
+    StructField("after", StringType())
+  |{class: code; shape: code; style.font-size: 19}
+}
+
+h4: "4. Silver: lake.silver.order_items.price" {
+  class: zone
+  label.near: outside-top-left
+  t: "type: decimal(10,2), plus _is_deleted boolean" {class: changed; style.font-size: 22}
+  c: |python
+    # contracts/silver/order_items.json: wire "number" (Double), silver decimal(10,2)
+    payload = when(op == "d", before).otherwise(after)
+    from_json(payload, wire_schema)            # price as DoubleType
+    try_cast(`_p`.`price` as decimal(10,2))    # out of range -> null -> quarantine
+    # quarantine type_mismatch applies only when op != 'd'; a delete is checked for its key only
+    _is_deleted = (op == "d")                  # soft delete, row stays
+    MERGE ... when matched and s._is_deleted and newer then update set t._is_deleted = true
+  |{class: code; shape: code; style.font-size: 19}
+}
+
+h5: "5. dbt staging view: stg_order_items" {
+  class: zone
+  label.near: outside-top-left
+  t: "type: decimal(10,2), unchanged" {class: gold; style.font-size: 22}
+  c: |sql
+    price,
+    _is_deleted as is_deleted
+    from {{ source('silver', 'order_items') }}
+  |{class: code; shape: code; style.font-size: 19}
+}
+
+h6: "6. dbt mart: fct_order_items" {
+  class: zone
+  label.near: outside-top-left
+  t: "type: decimal(10,2), unchanged; deleted items are kept" {class: goldmart; style.font-size: 22}
+  c: |sql
+    i.price, i.is_deleted, o.order_status, o.purchase_date
+    from stg_order_items i left join fct_orders o on i.order_id = o.order_id
+    -- fct_orders keeps live orders only (int_orders_enriched: where not is_deleted)
+  |{class: code; shape: code; style.font-size: 19}
+}
+
+h7: "7. dbt intermediate view: int_daily_sales" {
+  class: zone
+  label.near: outside-top-left
+  t: "type: sum over decimal(10,2) values; the GMV filter is applied here" {class: goldint; style.font-size: 22}
+  c: |sql
+    sum(case
+          when not i.is_deleted
+           and o.order_status not in ('canceled', 'unavailable')
+          then i.price end) as gmv
+    -- o = fct_orders (inner join on order_id); i = fct_order_items
+    -- grain: purchase_date, seller_state; outer select: coalesce(i.gmv, 0) as gmv
+  |{class: code; shape: code; style.font-size: 19}
+}
+
+h8: "8. dbt mart: mart_daily_sales.gmv" {
+  class: zone
+  label.near: outside-top-left
+  t: "type: sum over decimal(10,2) values; incremental delete+insert by purchase_date" {class: goldmart; style.font-size: 22}
+  c: |sql
+    select d.purchase_date, d.seller_state, ..., d.gmv, ...
+    from int_daily_sales as d
+  |{class: code; shape: code; style.font-size: 19}
+}
+
+h9: "9. Definition (dbt/models/docs.md, block gmv)" {
+  class: zone
+  label.near: outside-top-left
+  c: |md
+    GMV: the sum of `price` over live (not deleted) items of orders whose status is neither `canceled` nor `unavailable`. Freight is a separate metric, `freight_value`.
+  | {class: code}
+}
+
+readers: "Read by" {
+  class: zone
+  label.near: outside-top-right
+  superset: "Superset dashboard\nmarketplace_superset" {class: consumer}
+  grafana: "Grafana dashboard\nmarketplace_grafana" {class: consumer}
+}
+
+h1 -> h2: "Debezium shop-connector (WAL, pgoutput)" {class: [flow; hop]}
+h2 -> h3: "spark-bronze stream (bronze_cdc_ingest)" {class: [flow; hop]}
+h3 -> h4: "silver_upsert (Spark MERGE)" {class: [flow; hop]}
+h4 -> h5: "dbt on Trino" {class: [flow; hop]}
+h5 -> h6: "dbt on Trino" {class: [flow; hop]}
+h6 -> h7: "dbt on Trino" {class: [flow; hop]}
+h7 -> h8: "dbt on Trino" {class: [flow; hop]}
+h8 -> h9: "definition of the column" {class: [flow; hop]}
+h8 -> readers.superset: "exposure depends_on mart_daily_sales" {class: [flow; hop]}
+h8 -> readers.grafana {class: flow}

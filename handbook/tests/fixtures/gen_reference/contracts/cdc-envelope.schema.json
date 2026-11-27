@@ -1,0 +1,14 @@
+{
+  "title": "Fake envelope",
+  "type": "object",
+  "required": ["op", "source"],
+  "properties": {
+    "op": {"enum": ["c", "d"]},
+    "before": {"type": ["object", "null"]},
+    "source": {
+      "type": "object",
+      "required": ["lsn"],
+      "properties": {"lsn": {"type": ["integer", "null"], "description": "null on | snapshot"}}
+    }
+  }
+}

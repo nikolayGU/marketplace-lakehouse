@@ -1,0 +1,55 @@
+title: |md
+  # One order update, from Postgres to silver
+  Level: data flow, end to end. Orange notes mark where a duplicate or a late event is absorbed; pink notes where a duplicate arises or passes on.
+
+  Delivery is at-least-once and the sinks are idempotent, so silver equals the source (effectively-once),
+
+  as long as Kafka retention and the slot outlive any consumer outage, the source has one writer per key and a restored checkpoint matches its table.
+| {near: top-center; style.font-size: 30}
+
+seq: "" {
+  shape: sequence_diagram
+
+  rep: "replayer\n(make replay-*)" {style.font-size: 28}
+  pg: "postgres-oltp\nWAL, slot\nshop_slot" {style.font-size: 28}
+  dbz: "Debezium\n(Kafka Connect)" {style.font-size: 28}
+  kf: "Kafka topic\noltp.shop.orders" {style.font-size: 28}
+  sb: "spark-bronze\nmicro-batch 20 s" {style.font-size: 28}
+  br: "Iceberg\nbronze" {style.font-size: 28}
+  su: "silver_upsert\nAirflow,\nAvailableNow" {style.font-size: 28}
+  sv: "Iceberg\nsilver.orders" {style.font-size: 28}
+  rc: "make verify,\nmake reconcile\n(on demand)" {style.font-size: 28}
+
+  rep -> pg: "UPDATE\nshop.orders" {style.font-size: 28}
+  pg.n1: "WAL record holds old and\nnew row (REPLICA IDENTITY\nFULL), lsn = its start.\nDecoded after the\ntransaction commits" {class: n-state}
+  pg -> dbz: "pgoutput\nchange" {style.font-size: 28}
+  dbz -> kf: "produce key=order_id\nop=u, source.lsn" {style.font-size: 28}
+  kf.n3: "partition p, offset n" {class: n-state}
+  dbz.n2: "Hard stop of Connect:\nsame event re-sent,\nsame lsn, new offset" {class: n-pass}
+  sb -> kf: "poll oltp.shop.*" {style.stroke-dash: 4; style.font-size: 28}
+  sb -> br: "append: offset,\nlsn, before, after" {style.font-size: 28}
+  sb.n4: "Checkpoint holds offsets.\nSnapshot records queryId\nand epochId: a restart\nskips a committed epoch" {class: n-absorb}
+  br.n5: "Journal: a repeat of\nan event is allowed" {class: n-pass}
+  su.n6: "Every 5 min a DAG task asks\nTrino for the latest bronze\nsnapshot: none new, run skipped.\nThe Spark job itself reads all\nbronze snapshots after its\ncheckpoint" {class: n-state}
+  su -> br: "read all snapshots\nafter the checkpoint" {style.stroke-dash: 4; style.font-size: 28}
+  su.n7: "one row per key:\nlsn desc nulls last,\nts_ms desc,\nkafka_offset desc" {class: n-absorb}
+  su.n10: "Replayer duplicate UPDATE:\nnew WAL record, higher lsn,\nnot dropped: row rewritten,\nsame values, new _last_lsn" {class: n-pass}
+  su -> sv: "MERGE WHEN MATCHED AND\n(t._last_lsn IS NULL OR\ns._last_lsn > t._last_lsn)" {style.font-size: 28}
+  sv.n8: "same lsn (re-sent event)\nor lower (late event):\nrow untouched.\nop=d: only _is_deleted,\n_last_lsn, _updated_at" {class: n-absorb}
+  "on demand, not a pipeline step": {
+  rc -> pg: "fingerprint of\nthe source" {style.font-size: 28}
+  rc -> sv: "same, rows with\nNOT _is_deleted" {style.font-size: 28}
+  rc.n9: "equal for 7 tables:\nverify ok" {class: n-ok}
+  }
+}
+
+legend: "Legend" {
+  near: bottom-center
+  a: "solid arrow: write or call" {shape: text; style.font-size: 26}
+  b: "dashed arrow: read or poll" {shape: text; style.font-size: 26}
+  c: "yellow note: state, position" {class: n-state; style.font-size: 26}
+  d: "orange note: duplicate or late event absorbed" {class: n-absorb; style.font-size: 26}
+  f: "pink note: duplicate arises or passes on, not dropped" {class: n-pass; style.font-size: 26}
+  e: "green note: check passes" {class: n-ok; style.font-size: 26}
+  grid-columns: 3
+}

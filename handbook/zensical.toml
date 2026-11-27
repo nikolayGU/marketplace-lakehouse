@@ -2,15 +2,88 @@
 site_url = ""
 site_name = "Marketplace Lakehouse: handbook"
 site_dir = "site"
+# Pages are built from the staging tree made by tools/stage.py (build.sh runs it first).
+docs_dir = ".cache/stage"
 use_directory_urls = false
 
 nav = [
   { "Главная" = "index.md" },
-  { "Прототипы диаграмм" = "prototypes.md" },
+  { "Start Here" = [
+    "start/index.md",
+    { "Что это за платформа" = "start/what-is-this.md" },
+    { "Архитектура за 5 минут" = "start/architecture-in-5-minutes.md" },
+    { "Первый запуск" = "start/first-run.md" },
+    { "Glossary" = "start/glossary.md" },
+  ] },
+  { "Учебный маршрут" = ["learn/index.md"] },
+  { "Маршруты по ролям" = [
+    "roles/index.md",
+    { "Ученик" = "roles/student.md" },
+    { "Аналитик" = "roles/analyst.md" },
+    { "Инженер данных" = "roles/data-engineer.md" },
+    { "Platform и DevOps" = "roles/platform.md" },
+    { "Бизнес-аналитик" = "roles/business-analyst.md" },
+    { "Новичок" = "roles/newcomer.md" },
+  ] },
+  { "Architecture" = [
+    "architecture/index.md",
+    "architecture/goals-constraints.md",
+    "architecture/context.md",
+    "architecture/strategy.md",
+    "architecture/building-blocks.md",
+    "architecture/runtime.md",
+    "architecture/deployment.md",
+    "architecture/concepts.md",
+    "architecture/decisions.md",
+    "architecture/quality.md",
+    "architecture/risks.md",
+    { "ARCHITECTURE.md" = "repo/ARCHITECTURE.md" },
+    { "DECISIONS.md" = "repo/DECISIONS.md" },
+  ] },
+  { "Data Reference" = [
+    "data/index.md",
+    "data/erd.md",
+    "data/metrics.md",
+    "data/lineage.md",
+    { "Column dictionary" = "reference/columns.md" },
+    { "Data contracts" = "reference/contracts.md" },
+  ] },
+  { "Operations" = [
+    "operations/index.md",
+    { "OPERATIONS.md" = "repo/OPERATIONS.md" },
+    { "Alerts" = "reference/alerts.md" },
+    { "Failure scenarios" = "repo/docs/failure-scenarios.md" },
+  ] },
+  { "Engineering Reference" = [
+    "engineering/index.md",
+    "engineering/dags.md",
+    "engineering/make-commands.md",
+    "engineering/ports-profiles.md",
+    "engineering/tests.md",
+  ] },
+  { "Evidence" = [
+    { "Evidence" = "repo/docs/evidence.md" },
+    { "Interview notes" = "repo/docs/interview-notes.md" },
+  ] },
+  { "Схемы" = [
+    "diagrams/index.md",
+    { "Прототипы этапа 1" = "prototypes.md" },
+  ] },
 ]
 
-# extra_css = ["stylesheets/extra.css"]
-# extra_javascript = ["javascripts/extra.js"]
+# Zensical loads Mermaid from a CDN unless a global `mermaid` exists: the vendored file
+# (fetched by tools/fetch.sh) defines it, so diagrams render offline. Order matters.
+extra_javascript = [
+  "assets/vendor/mermaid.min.js",
+  "assets/vendor/bpmn-viewer.production.min.js",
+  "assets/js/bpmn-init.js",
+]
+
+# Mirrored documents link to process files that are not in the site (see tools/stage.py).
+# Missing targets are caught by lychee on the built site, with exact-path exclusions;
+# anchors stay validated by Zensical.
+[project.validation]
+not_found = "ignore"
 
 [project.theme]
 # variant = "classic"
@@ -81,6 +154,8 @@ def_list = {}
 footnotes = {}
 md_in_html = {}
 toc.permalink = true
+# Keep Cyrillic in anchors, like GitHub heading anchors.
+toc.slugify = { object = "pymdownx.slugs.slugify", kwds = { case = "lower" } }
 pymdownx.arithmatex.generic = true
 pymdownx.betterem = {}
 pymdownx.caret = {}

@@ -1,0 +1,18 @@
+groups:
+  - name: g1
+    rules:
+      - alert: FirstAlert
+        expr: up == 0
+        for: 1m
+        labels:
+          severity: page
+        annotations:
+          summary: 'First is down'
+          runbook_url: docs/runbooks/first.md
+      - alert: SecondAlert
+        expr: up == 1
+        labels:
+          severity: ticket
+        annotations:
+          summary: Second
+          runbook_url: docs/runbooks/first.md

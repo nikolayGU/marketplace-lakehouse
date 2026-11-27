@@ -11,7 +11,7 @@
 `auditor` (факты страниц и схем по коду), `reviewer` (diff перед коммитом). Оркестратор
 распределяет, сводит, коммитит. Параллельно пишут только в разные папки.
 
-## Этап 1. Аудит, план, прототипы (этот)
+## Этап 1. Аудит, план, прототипы (закоммичен, `12c7745`)
 
 Готово: семь документов и `measurements.md` в `docs/planning/23-handbook/`, прототипы шести схем
 в пяти папках `handbook/docs/diagrams/prototypes/`, каркас сайта `handbook/` (`zensical.toml`, две
@@ -40,13 +40,13 @@
 | О7 | Пунктир в легенде назван «Optional profile», хотя bi, obs, orchestrate нарисованы сплошной | `arch-container/model.d2` |
 | О8 | Мелочи: «около 6 GB свободно» взято из ТЗ без замера; Mermaid 12.3.0 указан, а грузится `mermaid@12`; «serve отвечает 200» без вывода; отказы Structurizr, Backstage, Elementary, dbt-osmosis, Vale, markdownlint без источника; следы процесса в `facts.md` («named in the fact check», цитаты из AGENTS.md) | `tooling-evaluation.md`, `facts.md` |
 
-## Этап 2. Фундамент сайта
+## Этап 2. Фундамент сайта (закоммичен 27.11)
 
 | Что | Файлы |
 |---|---|
 | Сборка одной командой: инструменты закреплённых версий в пользовательский кэш по SHA256, рендер схем, генерация, копия подключённых документов, `zensical build`, проверки | `handbook/build.sh`, `handbook/tools/fetch.sh`, `handbook/tools/versions.txt` |
 | Подключение документов репо без копии в Git (раздел 3 `documentation-architecture.md`) | `handbook/tools/stage.py` |
-| Генераторы справочника на стандартной библиотеке Python: колонки из `contracts/*.json`, алерты из `alerts.yml`, команды из `Makefile`, порты и профили из `docker/compose.yaml`, DAG из `airflow/dags` | `handbook/tools/gen_*.py`, тесты `handbook/tests/` |
+| Генераторы справочника на Python (стандартная библиотека и PyYAML через `uv run --no-project --with`, без правки `pyproject.toml`): колонки из `contracts/*.json`, алерты из `alerts.yml`, команды из `Makefile`, порты и профили из `docker/compose.yaml`, DAG из `airflow/dags` | `handbook/tools/gen_*.py`, тесты `handbook/tests/` |
 | Единый стиль D2 по выбору владельца, общая легенда | `handbook/docs/diagrams/_style/*.d2` |
 | Mermaid и bpmn-js локальными файлами, без CDN | `handbook/docs/assets/js/` |
 | Конфиги проверок | `handbook/_typos.toml`, `handbook/lychee.toml` |
@@ -60,6 +60,15 @@
 `.sh` из `handbook/`; тест гигиены покрывает отслеживаемый Markdown, риск R7), `reviewer` на diff.
 Для работы стенд не нужен; для коммита гейт требует отметку `make verify-fast`, то есть работающий
 core (только чтение). Оценка: 6-9 часов агентов.
+
+## Остаток ревью этапа 2
+
+Три ревью кода и проверка фактов, два круга исправлений; итог «принять с замечаниями», два низких:
+
+| # | Что | Где |
+|---|---|---|
+| Р1 | `--handbook` с путём вне репо падает трейсбеком `ValueError` вместо понятной ошибки (отказ безопасный, выход 1, сборка по умолчанию не затронута): `parser.error` или убрать ключ | `handbook/tools/stage.py`, `main` |
+| Р2 | `render_bpmn.py` пишет SVG без перевода строки в конце, pre-commit `end-of-file-fixer` дописывает его при коммите: писать `\n` в конце файла | `handbook/docs/diagrams/d12-order-process/render_bpmn.py` |
 
 ## Этап 3. Архитектура (arc42) и справочник данных
 

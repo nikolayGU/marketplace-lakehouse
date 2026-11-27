@@ -1,0 +1,130 @@
+#!/usr/bin/env bash
+# Build the handbook site. Run from handbook/ (or anywhere: the script locates itself).
+#   ./build.sh            fetch tools, render diagrams, stage, build the site into site/
+#   ./build.sh --check    the same, then diagram drift, offline links, typos, unit tests
+#   ./build.sh serve      stage, then `zensical serve` (restart to pick up edited pages)
+set -euo pipefail
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+repo="$(cd "$here/.." && pwd)"
+cache="${HANDBOOK_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/lakehouse-handbook}"
+export HANDBOOK_CACHE="$cache"
+# Reproducible resolution: versions are pinned and nothing newer than this date is accepted.
+exclude_newer="2026-11-27"
+offline=()
+media="$here/.cache/media"
+mode="build"
+case "${1:-}" in
+  "") ;;
+  --check) mode="check" ;;
+  serve) mode="serve" ;;
+  *)
+    echo "usage: build.sh [--check | serve]" >&2
+    exit 2
+    ;;
+esac
+
+cd "$here"
+
+step() {
+  local name="$1"
+  shift
+  local start=$SECONDS
+  echo "==> $name"
+  "$@"
+  echo "    $name: $((SECONDS - start)) s"
+}
+
+# --no-project: nothing is written to the repo's .venv, and a fresh clone needs no `uv sync`.
+uv_env=(--no-project --exclude-newer "$exclude_newer" --with pyyaml==6.0.3)
+py() { uv run "${offline[@]}" "${uv_env[@]}" python "$@"; }
+zensical() { uvx "${offline[@]}" --exclude-newer "$exclude_newer" zensical==0.1.3 "$@"; }
+
+# Use the uv cache without touching PyPI when it already holds everything; otherwise say so.
+choose_network() {
+  if uv run --offline "${uv_env[@]}" --with pytest==9.1.1 python -c pass >/dev/null 2>&1 &&
+    zensical_probe; then
+    offline=(--offline)
+  else
+    echo "note: uv cache is incomplete, fetching from PyPI once (needs network)" >&2
+  fi
+}
+zensical_probe() { uvx --offline --exclude-newer "$exclude_newer" zensical==0.1.3 --version >/dev/null 2>&1; }
+
+diagram_dirs() {
+  find docs/diagrams -mindepth 1 -maxdepth 1 -type d ! -name prototypes ! -name '_*' | sort
+}
+
+# PNG is the slow part (several seconds each): redo it only when a .d2 of the folder or the
+# shared styles are newer than the existing file.
+render_png() {
+  local source="$1" out="$2" dir="$3"
+  if [[ -f "$out" && -z "$(find "$dir" docs/diagrams/_style -name '*.d2' -newer "$out" -print -quit)" ]]; then
+    return 0
+  fi
+  "$cache/bin/d2" "$source" "$out"
+}
+
+render_diagrams() {
+  local d2="$cache/bin/d2" dir name style
+  mkdir -p "$media"
+  while read -r dir; do
+    name="$(basename "$dir")"
+    for style in enterprise sketch; do
+      if [[ -f "$dir/$style.d2" ]]; then
+        "$d2" "$dir/$style.d2" "$dir/$style.svg"
+        render_png "$dir/$style.d2" "$media/$name-$style.png" "$dir"
+      fi
+    done
+    if [[ -f "$dir/dark.d2" ]]; then
+      render_png "$dir/dark.d2" "$media/$name-dark.png" "$dir"
+    fi
+  done < <(diagram_dirs)
+}
+
+stage_site() {
+  py tools/stage.py --repo "$repo"
+}
+
+build_site() {
+  local strict=()
+  if [[ "$mode" == "check" ]]; then
+    strict=(--strict)
+  fi
+  zensical build "${strict[@]}"
+}
+
+check_svg_drift() {
+  py tools/check_svg.py --repo "$repo"
+}
+
+check_links() {
+  "$cache/bin/lychee" --config lychee.toml site
+}
+
+check_typos() {
+  "$cache/bin/typos" --config _typos.toml docs tools
+}
+
+run_tests() {
+  (cd "$repo" && uv run "${offline[@]}" "${uv_env[@]}" --with pytest==9.1.1 \
+    python -m pytest -p no:cacheprovider handbook/tests -q)
+}
+
+total=$SECONDS
+step "fetch" ./tools/fetch.sh
+choose_network
+if [[ "$mode" == "serve" ]]; then
+  step "stage" stage_site
+  exec uvx "${offline[@]}" --exclude-newer "$exclude_newer" zensical==0.1.3 serve
+fi
+step "render diagrams" render_diagrams
+step "stage" stage_site
+step "build site" build_site
+if [[ "$mode" == "check" ]]; then
+  step "diagram drift" check_svg_drift
+  step "links (offline)" check_links
+  step "typos" check_typos
+  step "tests" run_tests
+fi
+echo "build ok ($mode, $((SECONDS - total)) s)"

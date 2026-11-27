@@ -1,0 +1,42 @@
+# Shared dark style for handbook diagrams (package 23). Each diagram keeps its content in
+# model.d2 and imports this file from a thin wrapper: `...@../_style/dark` then `...@model`.
+vars: {d2-config: {layout-engine: elk; theme-id: 200}}
+style: {fill: "#0b0d10"; fill-pattern: dots; stroke: "#0b0d10"}
+classes: {
+  title: {style: {font-size: 28; bold: true; font-color: "#f1f5f9"}}
+  person: {style: {font-size: 13; fill: "#1e293b"; font-color: "#f1f5f9"; stroke: "#38bdf8"; stroke-width: 2; border-radius: 16}}
+  zone: {style: {fill: "#12151a"; stroke: "#3f4752"; stroke-width: 2; font-size: 24; bold: true; font-color: "#e5e7eb"; border-radius: 14}}
+  group: {style: {fill: "#181c22"; stroke: "#5b6470"; stroke-dash: 3; font-size: 18; font-color: "#9ca3af"; border-radius: 10}}
+  container: {shape: rectangle; style: {fill: "#1b1f26"; font-color: "#f3f4f6"; stroke: "#4b5563"; stroke-width: 2; font-size: 20; border-radius: 10}}
+  db: {shape: cylinder; style: {fill: "#1b1f26"; font-color: "#f3f4f6"; stroke: "#34d399"; stroke-width: 2; font-size: 20}}
+  queue: {shape: queue; style: {fill: "#1b1f26"; font-color: "#f3f4f6"; stroke: "#f472b6"; stroke-width: 2; font-size: 20}}
+  optional: {shape: rectangle; style: {fill: "#0b0d10"; font-color: "#d1d5db"; stroke: "#9ca3af"; stroke-dash: 4; stroke-width: 2; font-size: 20; border-radius: 10}}
+  flow: {style: {stroke: "#e5e7eb"; stroke-width: 2; font-size: 18; font-color: "#e5e7eb"}}
+  control: {style: {stroke: "#fbbf24"; stroke-width: 2; stroke-dash: 6; font-size: 18; font-color: "#fbbf24"}}
+  telemetry: {style: {stroke: "#6b7280"; stroke-width: 2; stroke-dash: 2; animated: false; font-size: 18; font-color: "#9ca3af"}}
+  optionalflow: {style: {stroke: "#e5e7eb"; stroke-width: 2; stroke-dash: 4; font-size: 18; font-color: "#e5e7eb"}}
+  legendbox: {style: {fill: "#12151a"; stroke: "#3f4752"; font-size: 20; font-color: "#e5e7eb"; border-radius: 14}}
+  legrow: {style: {opacity: 0; stroke-width: 0}}
+  wrap: {style: {opacity: 0; stroke-width: 0; fill: "#0b0d10"}}
+  dot: {width: 120; height: 10; style: {opacity: 0}}
+  # layers (data flow, lineage, ERD): one hue per layer, same in every diagram
+  source: {style: {fill: "#13233f"; stroke: "#60a5fa"; font-color: "#e5e7eb"; font-size: 18}}
+  transport: {style: {fill: "#1f1638"; stroke: "#a78bfa"; font-color: "#e5e7eb"; font-size: 18}}
+  bronze: {style: {fill: "#2b1d0e"; stroke: "#f59e0b"; font-color: "#e5e7eb"; font-size: 18}}
+  silver: {style: {fill: "#1f2329"; stroke: "#9ca3af"; font-color: "#e5e7eb"; font-size: 18}}
+  gold: {style: {fill: "#2a230b"; stroke: "#facc15"; font-color: "#e5e7eb"; font-size: 18}}
+  consumer: {style: {fill: "#0f2a1c"; stroke: "#34d399"; font-color: "#e5e7eb"; font-size: 18}}
+  observe: {style: {fill: "#181c22"; stroke: "#64748b"; font-color: "#e5e7eb"; font-size: 18}}
+  note: {shape: page; style: {fill: "#2b2108"; stroke: "#fbbf24"; font-color: "#f3f4f6"; font-size: 16}}
+  code: {style: {fill: "#0f1115"; stroke: "#4b5563"; font-color: "#e5e7eb"; font-size: 15; font: mono}}
+  # added for d05/d06
+  reject: {style: {fill: "#3a1414"; stroke: "#f87171"; font-color: "#e5e7eb"; font-size: 18}}
+  goldint: {style: {fill: "#2a230b"; stroke: "#facc15"; stroke-dash: 3; font-color: "#e5e7eb"; font-size: 18}}
+  goldmart: {style: {fill: "#3a300a"; stroke: "#fde047"; stroke-width: 4; font-color: "#f9fafb"; font-size: 18}}
+  seed: {style: {fill: "#0b0d10"; stroke: "#facc15"; stroke-dash: 3; font-color: "#e5e7eb"; font-size: 18}}
+  hop: {style: {font-size: 22; bold: true}}
+  rejectflow: {style: {stroke: "#f87171"; stroke-width: 2; font-size: 22; bold: true; font-color: "#f87171"}}
+  dashedflow: {style: {stroke-dash: 4}}
+  hopbox: {style: {fill: "#12151a"; stroke: "#3f4752"; font-size: 20; font-color: "#e5e7eb"; border-radius: 10}}
+  changed: {style: {fill: "#3a1414"; stroke: "#f87171"; font-color: "#e5e7eb"; font-size: 20}}
+}

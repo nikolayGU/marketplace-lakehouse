@@ -1,0 +1,23 @@
+# Architecture (arc42)
+
+Map of the architecture chapters of the platform, following the arc42 template. Each chapter is a short page that explains and links; facts stay in the repository documents listed under Sources. Audience: data and platform engineers, anyone who needs to see how the system fits together. Chapter 12 (Glossary) lives in [Start Here](../start/glossary.md) so that a learner meets it first.
+
+| arc42 chapter | Page | Main sources | Diagram |
+|---|---|---|---|
+| 1 Goals, 2 Constraints | [Goals and constraints](goals-constraints.md) | README, ARCHITECTURE, ADR-029 | none |
+| 3 Context and scope | [Context and scope](context.md) | README, ADR-001 | D01 planned, D12 order process |
+| 4 Solution strategy | [Solution strategy](strategy.md) | DECISIONS | none |
+| 5 Building blocks | [Building blocks](building-blocks.md) | ARCHITECTURE, compose | D02, D03 planned |
+| 6 Runtime | [Runtime](runtime.md) | ADR-007, 021, 022, failure scenarios | D10 (D11, D14 planned) |
+| 7 Deployment | [Deployment](deployment.md) | OPERATIONS | D04 planned |
+| 8 Cross-cutting concepts | [Cross-cutting concepts](concepts.md) | ARCHITECTURE, contracts | none |
+| 9 Decisions | [Decisions](decisions.md) | DECISIONS | none |
+| 10 Quality | [Quality](quality.md) | OPERATIONS, evidence | none |
+| 11 Risks and limits | [Risks and limits](risks.md) | ARCHITECTURE, README, evidence | none |
+
+## Sources
+
+- [ARCHITECTURE](../../../ARCHITECTURE.md)
+- [DECISIONS](../../../DECISIONS.md)
+- [OPERATIONS](../../../OPERATIONS.md)
+- [README](../../../README.md)
