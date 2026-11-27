@@ -166,3 +166,61 @@ def test_commands_refuse_a_cache_symlinked_into_dbt(tmp_path: Path) -> None:
     (handbook / ".cache").symlink_to(repo / "dbt")
     with pytest.raises(ValueError):
         dbt_docs.commands(repo, handbook, "2026-11-27")
+
+
+def test_symlinked_artifact_folder_is_not_followed(tmp_path: Path) -> None:
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "static_index.html").write_text("SECRET", encoding="utf-8")
+    (outside / "index.html").write_text("SECRET", encoding="utf-8")
+    cache = tmp_path / "dbt"
+    cache.mkdir()
+    (cache / "target").symlink_to(outside)
+    (cache / "colibri").symlink_to(outside)
+    out = tmp_path / "stage"
+    g.gen_dbt_docs(out, cache)
+    assert not (out / "dbt-docs").exists() and not (out / "lineage-colibri").exists()
+    assert "not generated in this build" in (out / "reference/dbt-docs.md").read_text("utf-8")
+
+
+def test_symlinked_cache_root_publishes_nothing_and_reads_no_manifest(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    real = tmp_path / "elsewhere"
+    (real / "target").mkdir(parents=True)
+    (real / "colibri").mkdir()
+    (real / "target/static_index.html").write_text("SECRET", encoding="utf-8")
+    (real / "colibri/index.html").write_text("SECRET", encoding="utf-8")
+    (real / "target/manifest.json").write_text('{"nodes": {}}', encoding="utf-8")
+    cache = tmp_path / "dbt"
+    cache.symlink_to(real)
+    out = tmp_path / "stage"
+    g.gen_dbt_docs(out, cache)
+    text = (out / "reference/dbt-docs.md").read_text("utf-8")
+    assert not (out / "dbt-docs").exists() and not (out / "lineage-colibri").exists()
+    assert "not generated in this build" in text and "Models" not in text
+
+
+def test_manifest_behind_a_symlinked_target_is_not_read(tmp_path: Path) -> None:
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "manifest.json").write_text(
+        '{"metadata": {"generated_at": "LEAK"}, "nodes": {}}', encoding="utf-8"
+    )
+    cache = tmp_path / "dbt"
+    (cache / "colibri").mkdir(parents=True)
+    (cache / "colibri/index.html").write_text("<html/>", encoding="utf-8")
+    (cache / "target").symlink_to(outside)
+    out = tmp_path / "stage"
+    g.gen_dbt_docs(out, cache)
+    assert "LEAK" not in (out / "reference/dbt-docs.md").read_text("utf-8")
+
+
+def test_manifest_with_wrong_types_is_unreadable_not_a_crash(tmp_path: Path) -> None:
+    cache = tmp_path / "dbt"
+    (cache / "target").mkdir(parents=True)
+    (cache / "target/static_index.html").write_text("<html/>", encoding="utf-8")
+    (cache / "target/manifest.json").write_text('{"nodes": {}, "sources": 5}', encoding="utf-8")
+    out = tmp_path / "stage"
+    g.gen_dbt_docs(out, cache)
+    assert "manifest unreadable" in (out / "reference/dbt-docs.md").read_text("utf-8")

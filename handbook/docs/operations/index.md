@@ -1,10 +1,11 @@
 # Operations
 
-Entry page for operations: the working document is `OPERATIONS.md`, the step-by-step actions are in the runbooks. This section adds navigation only. Audience: platform engineers and on-call staff.
+Entry page for operations: the working document is `OPERATIONS.md`, the step-by-step actions are in the runbooks. This page only links: it has no text of its own beyond the lists. Audience: platform engineers and on-call staff.
 
 - [OPERATIONS](../../../OPERATIONS.md): profiles, ports, daily commands, jobs, observability, maintenance, backup
 - [Alerts](../reference/alerts.md): generated from the Prometheus rules
-- [Failure scenarios](../../../docs/failure-scenarios.md): ten scenarios and their checks
+- [Failure scenarios](../../../docs/failure-scenarios.md): eleven written scenarios, covered by ten chaos scripts, and their checks
+- [Failure and recovery (D14)](../architecture/runtime.md#failure-and-recovery): the diagram of 4 of the 11 scenarios (1, 6, 7, 10b)
 - [Evidence](../../../docs/evidence.md): measurements and status
 
 ## Runbooks
@@ -22,5 +23,3 @@ Entry page for operations: the working document is `OPERATIONS.md`, the step-by-
 
 - [OPERATIONS, Alerts](../../../OPERATIONS.md#alerts)
 - [OPERATIONS, Runbooks](../../../OPERATIONS.md#runbooks)
-
-Content: planned.

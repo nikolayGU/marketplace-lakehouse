@@ -5,10 +5,10 @@ Map of the architecture chapters of the platform, following the arc42 template. 
 | arc42 chapter | Page | Main sources | Diagram |
 |---|---|---|---|
 | 1 Goals, 2 Constraints | [Goals and constraints](goals-constraints.md) | README, ARCHITECTURE, ADR-029 | none |
-| 3 Context and scope | [Context and scope](context.md) | README, ADR-001 | D01 context, D12 order process |
+| 3 Context and scope | [Context and scope](context.md) | README, ADR-001 | D01 context, D12 order process, D13 order states |
 | 4 Solution strategy | [Solution strategy](strategy.md) | DECISIONS | none |
-| 5 Building blocks | [Building blocks](building-blocks.md) | ARCHITECTURE, compose | D02 containers, D03 planned |
-| 6 Runtime | [Runtime](runtime.md) | ADR-007, 021, 022, failure scenarios | D10 (D11, D14 planned) |
+| 5 Building blocks | [Building blocks](building-blocks.md) | ARCHITECTURE, compose | D02 containers, D03 components |
+| 6 Runtime | [Runtime](runtime.md) | ADR-007, 021, 022, failure scenarios | D10 sequence, D11 activity, D14 failures |
 | 7 Deployment | [Deployment](deployment.md) | OPERATIONS | D04 deployment |
 | 8 Cross-cutting concepts | [Cross-cutting concepts](concepts.md) | ARCHITECTURE, contracts | none |
 | 9 Decisions | [Decisions](decisions.md) | DECISIONS | none |

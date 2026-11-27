@@ -8,7 +8,13 @@ Chapter 5 of arc42: the containers of the platform and the internals of the stre
 
 [Facts behind the diagram](../diagrams/d02-containers/facts.md).
 
-The component view of streaming bronze and `silver_upsert` (D03) is planned.
+## Component view of the Spark jobs (D03)
+
+![D03, components of the bronze and silver jobs](../diagrams/d03-components/enterprise.svg)
+
+[Facts behind the diagram](../diagrams/d03-components/facts.md).
+
+D03 opens the two Spark containers of D02 down to modules and functions. Both jobs build their Iceberg session through the same catalog module, and the silver job also loads the JSON Schema contracts that type the columns. The Airflow task that starts the merge is drawn as the caller. Not drawn, and listed under Gaps in the facts: the silver job has no Prometheus endpoint (only the bronze job has a listener).
 
 ## How to read the containers
 
@@ -30,7 +36,7 @@ The layer table with the idempotency key of each layer stays in [ARCHITECTURE, L
 
 ## Streaming bronze and silver, in words
 
-Until D03 is drawn, the internals of the two Spark jobs in one paragraph each. The steps are in [ARCHITECTURE, Data flow](../../../ARCHITECTURE.md#data-flow), items 3 and 4.
+The internals of the two Spark jobs in one paragraph each; the same jobs as modules are in D03 above. The steps are in [ARCHITECTURE, Data flow](../../../ARCHITECTURE.md#data-flow), items 3 and 4.
 
 **Bronze (`bronze_cdc_ingest`)** is one long-running streaming query (micro-batches of 20 s) that subscribes to all `oltp.shop.*` topics and appends the raw envelopes. It keeps no business logic, so it has no reason to fail on content. It resumes from its checkpoint after a crash ([OPERATIONS, Bronze ingest](../../../OPERATIONS.md#bronze-ingest)).
 

@@ -1,0 +1,129 @@
+direction: down
+# Content only. Classes come from ../_style/*.d2 (imported by enterprise.d2 and dark.d2).
+
+title: |md
+  # silver_upsert and dbt_build: one run through the Airflow Asset lake.silver
+  UML activity view: task steps in order, the branches, the Asset event that starts dbt_build, and the two writer pools.
+  Level: orchestration of two DAGs (code, not data).
+| {
+  near: top-center
+  class: title
+}
+
+su: "DAG silver_upsert\nevery 5 min, max_active_runs 1, run timeout 30 min, 1 retry per task" {
+  class: zone
+  s0: "" {class: container; shape: circle; width: 30; height: 30}
+  t1: "bronze_has_new_snapshot\n[@task.short_circuit, 10 min]\nTrino: latest snapshot id of\nlake.bronze.cdc_events\$snapshots;\ncompare with Variable\nsilver_upsert_last_bronze_snapshot" {class: container}
+  d1: "new snapshot?" {class: hopbox; shape: diamond}
+  skip: "downstream tasks skipped\nmerge not started,\nno Asset event" {class: reject}
+  e1: "run ends,\ndbt_build sleeps" {class: hopbox; shape: circle}
+  t2: "merge\n[DockerOperator, pool lake_writers, 10 min]\ncontainer lakehouse-silver-merge,\nspark-silver runs silver_upsert\n(AvailableNow, MERGE per table)" {class: container}
+  d2: "merge succeeded?" {class: hopbox; shape: diamond}
+  fail: "task fails after one retry:\nno Asset event, no Variable change;\nthe next run reads the newest bronze snapshot and Spark\nresumes from its checkpoint" {class: reject}
+  e2: "run failed" {class: hopbox; shape: circle}
+  t3: "remember_snapshot\n[@task]\nVariable.set the snapshot id\nread before the merge" {class: container}
+  e3: "run ends" {class: hopbox; shape: circle}
+
+  s0 -> t1: "" {class: flow}
+  t1 -> d1: "" {class: flow}
+  d1 -> skip: "no" {class: rejectflow; style.font-size: 20}
+  skip -> e1: "" {class: rejectflow}
+  d1 -> t2: "yes" {class: flow; style.font-size: 20}
+  t2 -> d2: "" {class: flow}
+  d2 -> fail: "no" {class: rejectflow; style.font-size: 20}
+  fail -> e2: "" {class: rejectflow}
+  d2 -> t3: "yes" {class: flow; style.font-size: 20}
+  t3 -> e3: "" {class: flow}
+}
+
+asset: "Asset lake.silver\n[outlet of merge]\nevent on a successful merge" {class: queue}
+
+db: "DAG dbt_build\nschedule: Asset lake.silver, max_active_runs 1, run timeout 20 min, no retries" {
+  class: zone
+  q0: "" {class: container; shape: circle; width: 30; height: 30}
+  d3: "dbt_build DAG paused?" {class: hopbox; shape: diamond}
+  lost: "no event queued, none replayed\non unpause: gold stays behind\nsilver until the next merge with\nevents or a manual trigger" {class: reject}
+  e4: "no run" {class: hopbox; shape: circle}
+  t4: "dbt_build\n[BashOperator, pool gold_writers, 15 min]\ndbt build of lake.gold through Trino,\nmodels and tests together" {class: container}
+  d4: "build and tests pass?" {class: hopbox; shape: diamond}
+  red: "task fails, no retry:\na failed test stays failed" {class: reject}
+  e5: "run failed" {class: hopbox; shape: circle}
+  ok: "gold marts rebuilt" {class: gold}
+  e6: "run ends" {class: hopbox; shape: circle}
+
+  q0 -> d3: "" {class: flow}
+  d3 -> lost: "yes" {class: rejectflow; style.font-size: 20}
+  lost -> e4: "" {class: rejectflow}
+  d3 -> t4: "no" {class: flow; style.font-size: 20}
+  t4 -> d4: "" {class: flow}
+  d4 -> red: "no" {class: rejectflow; style.font-size: 20}
+  red -> e5: "" {class: rejectflow}
+  d4 -> ok: "yes" {class: flow; style.font-size: 20}
+  ok -> e6: "" {class: flow}
+}
+
+pools: "Writer pools (1 slot each)" {
+  class: group
+  p1: "lake_writers\nsilver_upsert merge and the silver\nand bronze tasks of iceberg_maintenance\nand iceberg_orphans" {class: code}
+  p2: "gold_writers\ndbt_build and the gold\nmaintenance" {class: code}
+}
+
+note: "Variable silver_upsert_last_bronze_snapshot\nis also read by dq_checks, to tell\nrest from work in flight" {class: note}
+
+su.t2 -> asset: "outlet, on success" {class: control}
+asset -> db.q0: "triggers a run" {class: control}
+su.t2 -> pools.p1: "takes a slot" {class: telemetry}
+db.t4 -> pools.p2: "takes a slot" {class: telemetry}
+
+legend: Legend {
+  near: bottom-center
+  class: legendbox
+  grid-columns: 4
+  horizontal-gap: 20
+  vertical-gap: 10
+  k1: "Task" {class: container; width: 130; height: 50}
+  k2: "Decision" {class: hopbox; shape: diamond; width: 130; height: 70}
+  k3: "Start" {class: container; shape: circle; width: 40; height: 40}
+  k4: "End" {class: hopbox; shape: circle; width: 70; height: 70}
+  k5: "Asset" {class: queue; width: 130; height: 50}
+  k6: "Failure, skip or\nno-op branch" {class: reject; width: 200; height: 60}
+  k7: "Result" {class: gold; width: 150; height: 50}
+  k8: "Pool" {class: code; width: 150; height: 50}
+  k9: "Note" {class: note; width: 150; height: 50}
+  r1: "" {
+    class: legrow
+    width: 250
+    height: 44
+    direction: right
+    s: "" {class: dot}
+    e: "" {class: dot}
+    s -> e: "Control flow" {class: flow}
+  }
+  r2: "" {
+    class: legrow
+    width: 250
+    height: 44
+    direction: right
+    s: "" {class: dot}
+    e: "" {class: dot}
+    s -> e: "Asset event" {class: control}
+  }
+  r3: "" {
+    class: legrow
+    width: 250
+    height: 44
+    direction: right
+    s: "" {class: dot}
+    e: "" {class: dot}
+    s -> e: "Failure path" {class: rejectflow}
+  }
+  r4: "" {
+    class: legrow
+    width: 250
+    height: 44
+    direction: right
+    s: "" {class: dot}
+    e: "" {class: dot}
+    s -> e: "Uses a pool" {class: telemetry}
+  }
+}

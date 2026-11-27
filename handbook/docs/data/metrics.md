@@ -10,7 +10,7 @@ The definitions are in one file, [`dbt/models/docs.md`](../../../dbt/models/docs
 | Canceled GMV | `mart_daily_sales.canceled_gmv` | [`canceled_gmv`](../../../dbt/models/docs.md) | [GMV path](lineage.md#gmv-step-by-step), same model `int_daily_sales` |
 | Orders | `mart_daily_sales.orders_count`, `mart_seller_performance.orders_count`; Superset metric `orders`, `COUNT(*)` on the dataset `fct_orders` ([`fct_orders.yaml`](../../../docker/superset/dashboards/datasets/Lakehouse_Trino_lake_ro/fct_orders.yaml), lines 34 to 40) | [`orders`](../../../dbt/models/docs.md), scope: [`name_scopes`](../../../dbt/models/docs.md) | [data flow](lineage.md#data-flow-d05) |
 | Purchase date | `purchase_date` in `fct_orders`, `mart_daily_sales` | [`purchase_date`](../../../dbt/models/docs.md) | [data flow](lineage.md#data-flow-d05) |
-| On-time rate | `mart_delivery_sla.on_time_rate` | [`on_time_rate`](../../../dbt/models/docs.md) | [data flow](lineage.md#data-flow-d05), D07 planned |
+| On-time rate | `mart_delivery_sla.on_time_rate` | [`on_time_rate`](../../../dbt/models/docs.md) | [data flow](lineage.md#data-flow-d05), [purchase date and on-time rate](lineage.md#purchase-date-and-on-time-rate-d07) |
 | Delivered orders | `mart_delivery_sla.delivered_orders` | [`delivered_orders`](../../../dbt/models/docs.md) | [data flow](lineage.md#data-flow-d05) |
 | Average delivery days | `mart_delivery_sla.avg_delivery_days` | [`avg_delivery_days`](../../../dbt/models/docs.md) | [data flow](lineage.md#data-flow-d05) |
 | Late orders, late rate | `mart_seller_performance.late_rate` (late orders counted in the model) | [`late_orders`](../../../dbt/models/docs.md) | [data flow](lineage.md#data-flow-d05) |
@@ -20,6 +20,8 @@ The definitions are in one file, [`dbt/models/docs.md`](../../../dbt/models/docs
 | Freight share | not a gold column: a Superset metric on the dataset `fct_orders` ([`fct_orders.yaml`](../../../docker/superset/dashboards/datasets/Lakehouse_Trino_lake_ro/fct_orders.yaml), line 60) | [`freight_share`](../../../dbt/models/docs.md) | same as AOV |
 
 AOV and freight share are computed in Superset, as metrics of the dataset `fct_orders` ([`fct_orders.yaml`](../../../docker/superset/dashboards/datasets/Lakehouse_Trino_lake_ro/fct_orders.yaml), lines 50 to 69). Their definitions are in `dbt/models/docs.md`, and the dbt exposure `marketplace_superset` lists the doc blocks in its description ([`_exposures.yml`](../../../dbt/models/marts/_exposures.yml)), but no gold model computes them, so there is no gold column to trace. Superset also computes its own GMV on `fct_orders` with the same filter as the mart.
+
+Several of these metrics depend on `order_status` (GMV, on-time rate, delivered orders); the eight statuses and the transitions observed in the replayed part of the history are in [Order states (D13)](../architecture/context.md#order-states-d13).
 
 Same column name, different scope: `orders_count` and `items_count` mean different things in different marts. Read the `name_scopes` block before summing across rows.
 

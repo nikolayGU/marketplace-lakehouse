@@ -140,3 +140,21 @@ def test_lychee_skips_generated_dbt_pages_but_checks_the_rest(tmp_path: Path) ->
     assert run().returncode == 0
     (site / "ok.html").unlink()
     assert run().returncode != 0
+
+
+def test_serve_port_is_not_a_published_compose_port() -> None:
+    import re
+
+    import yaml
+
+    script = (HANDBOOK / "build.sh").read_text(encoding="utf-8")
+    match = re.search(r"serve_addr=\"[\d.]+:(\d+)\"", script)
+    assert match, "build.sh must define serve_addr=host:port"
+    assert 'serve -a "$serve_addr"' in script
+    compose = yaml.safe_load((HANDBOOK.parent / "docker/compose.yaml").read_text(encoding="utf-8"))
+    published = set()
+    for service in compose["services"].values():
+        for item in service.get("ports") or []:
+            parts = re.sub(r"\$\{[^}]*\}:", "", str(item)).split(":")
+            published.add(int(parts[-2] if len(parts) > 1 else parts[0]))
+    assert int(match.group(1)) not in published

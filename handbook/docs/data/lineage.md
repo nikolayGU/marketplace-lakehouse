@@ -34,7 +34,13 @@ Nine hops in one chain. Each hop shows the column type and the exact text applie
 
 Grafana reads `mart_daily_sales.gmv` for the per-day panels, and its panel "GMV by category, top 10" sums `price` over `fct_order_items` with `NOT is_deleted` and the same status filter (both in [`marketplace.json`](../../../observability/grafana/dashboards/marketplace.json), the category panel near line 133). Superset does not: its 13 charts use the datasets `fct_orders`, `fct_order_items` and `mart_delivery_sla`, and its GMV metric is computed on `fct_orders` as `SUM(CASE WHEN order_status NOT IN ('canceled', 'unavailable') THEN items_value END)` ([`fct_orders.yaml`](../../../docker/superset/dashboards/datasets/Lakehouse_Trino_lake_ro/fct_orders.yaml), lines 26 to 33). The dbt exposure `marketplace_superset` still lists `mart_daily_sales` in `depends_on` ([`_exposures.yml`](../../../dbt/models/marts/_exposures.yml)), but no Superset chart uses that dataset. So the exposure over-declares, and the Superset GMV follows the same rule from a different model.
 
-The lineage of the purchase date and on-time rate (D07) is planned.
+## Purchase date and on-time rate (D07)
+
+![D07, column lineage of the purchase date and the on-time rate](../diagrams/d07-lineage-date/enterprise.svg)
+
+[Facts behind the diagram](../diagrams/d07-lineage-date/facts.md).
+
+D07 follows `order_purchase_timestamp` from the shifted source column to `purchase_date` in `fct_orders`, and from there to `mart_delivery_sla.on_time_rate`. The readers differ: the Superset chart `on_time_by_month` reads `mart_delivery_sla`, while `kpi_on_time` and the Grafana panel "Delivery SLA by state" read `fct_orders`. The date is business time; `_updated_at` is processing time and is a separate column. On this path `is_delivered` is the only order status filter, so a non-delivered order is in neither part of the ratio; the statuses are in [Order states (D13)](../architecture/context.md#order-states-d13). The Superset metric `on_time_rate` has two definitions, one per dataset (see Gaps in the facts).
 
 ## Full graph
 

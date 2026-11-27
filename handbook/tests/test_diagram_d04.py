@@ -16,6 +16,8 @@ KEY = r"[\w.-]+"
 LABEL = r'"((?:[^"\\]|\\.)*)"'
 LEAF = re.compile(rf"^\s*({KEY}):\s*{LABEL}\s*(?:\{{([^}}\n]*)\}})?\s*$")
 OPENER = re.compile(rf"^\s*(?:{KEY}:\s*(?:{LABEL})?[^{{]*|\|)\{{\s*$")
+# A leaf with one of these classes is a container node wherever it sits, except in the legend.
+SERVICE_CLASSES = {"container", "db", "queue", "optional"}
 TOKENS = re.compile(r"\bmem \d+M\b|no memory limit|\bports? \d+|no port")
 # Started by a make target other than `make start`, so drawn dashed whatever its restart policy.
 STARTED_ON_REQUEST = {"oltp-replayer"}
@@ -37,15 +39,31 @@ class Block:
         self.children = 0
 
 
+KNOWN_ATTR = re.compile(
+    r"^\s*(?:class|label|width|height|grid-[\w-]+|[\w-]+-gap|style\.[\w.-]+):\s*[^{}]*$"
+)
+
+
+def allowed_attr(line: str) -> bool:
+    """Known attributes only; a dashed outline must come from class optional, never from style."""
+    return bool(KNOWN_ATTR.match(line)) and "stroke-dash" not in line
+
+
 def parse_nodes(model: str) -> list[Node]:
+    return parse_model(model)[0]
+
+
+def parse_model(model: str) -> tuple[list[Node], list[str]]:
     """Every container node and the profile group around it.
 
     A group is a block whose label starts with `profile <name>`. Every labelled leaf inside such
     a group is a container, with or without `{...}`, on one line or several; its label must then
     carry the memory and port tokens (checked in `problems`). Leaves outside profile groups
-    (title, note, legend) are not containers unless their label carries those tokens.
+    (title, note) are not containers unless their label carries those tokens or their class is a
+    service class; the legend (blocks of class legendbox) is exempt.
     """
     found: list[Node] = []
+    strays: list[str] = []
     stack: list[Block] = []
 
     def profile_of() -> str | None:
@@ -53,7 +71,9 @@ def parse_nodes(model: str) -> list[Node]:
 
     def add(label: str, cls: str, in_profile: bool) -> None:
         text = label.replace("\\n", "\n")
-        if not (in_profile or TOKENS.search(text)):
+        legend = any(b.cls == "legendbox" for b in stack)
+        drawn_as_service = cls in SERVICE_CLASSES and not legend
+        if not (in_profile or drawn_as_service or TOKENS.search(text)):
             return
         first = re.match(r"[\w-]+", text.strip())
         found.append(Node(first.group(0) if first else "", text, cls, profile_of()))
@@ -62,6 +82,8 @@ def parse_nodes(model: str) -> list[Node]:
         leaf = LEAF.match(line)
         if leaf:
             cls = re.search(r"class:\s*(\w+)", leaf.group(3) or "")
+            if profile_of() is not None and "stroke-dash" in (leaf.group(3) or ""):
+                strays.append(line.strip())
             if stack:
                 stack[-1].children += 1
             add(leaf.group(2), cls.group(1) if cls else "", profile_of() is not None)
@@ -73,6 +95,8 @@ def parse_nodes(model: str) -> list[Node]:
             named = re.match(r"profile (\w+)", label or "")
             if stack:
                 stack[-1].children += 1
+            if label is None and profile_of() is not None:
+                strays.append(line.strip())
             stack.append(Block(label, named.group(1) if named else None, profile_of() is not None))
         elif line.strip() == "}" and stack:
             block = stack.pop()
@@ -88,7 +112,9 @@ def parse_nodes(model: str) -> list[Node]:
             cls = re.match(r"\s*class:\s*(\w+)\s*$", line)
             if cls:
                 stack[-1].cls = cls.group(1)
-    return found
+            elif profile_of() is not None and line.strip() and not allowed_attr(line):
+                strays.append(line.strip())
+    return found, strays
 
 
 def memory_limit(service: dict) -> str | None:
@@ -113,7 +139,8 @@ def label_ports(label: str) -> set[int]:
 
 def problems(model: str, services: dict[str, dict]) -> list[str]:
     found: list[str] = []
-    nodes = parse_nodes(model)
+    nodes, strays = parse_model(model)
+    found += [f"unrecognised line inside a profile group: {line!r}" for line in strays]
     counts: dict[str, int] = {}
     for node in nodes:
         counts[node.name] = counts.get(node.name, 0) + 1
@@ -222,3 +249,64 @@ def test_multiline_leaf_is_still_a_node_and_is_checked() -> None:
 def test_label_without_port_token_is_caught() -> None:
     found = problems(mutate("\\nport 8085", "\\nweb UI"), compose_services())
     assert any(p.startswith("kafka-ui:") for p in found)
+
+
+def inside(model_line_before: str, line: str) -> str:
+    return mutate(model_line_before, line + "\n" + model_line_before)
+
+
+def stray_found(line: str) -> bool:
+    found = problems(inside(PROM, line), compose_services())
+    return any("unrecognised line" in p for p in found)
+
+
+def test_unquoted_label_with_braces_is_caught() -> None:
+    assert stray_found("      ghost: ghost-service {class: container}")
+
+
+def test_label_less_node_is_caught() -> None:
+    assert stray_found("      ghost: {class: container}")
+
+
+def test_bare_key_is_caught() -> None:
+    assert stray_found("      ghost")
+
+
+def test_unquoted_label_without_braces_is_caught() -> None:
+    assert stray_found("      ghost: ghost service")
+
+
+def test_unlabelled_block_is_caught() -> None:
+    assert stray_found("      ghost: ghost {\n        class: container\n      }")
+
+
+def test_known_attributes_inside_a_group_are_not_strays() -> None:
+    text = MODEL.read_text(encoding="utf-8")
+    assert "unrecognised line" not in "\n".join(problems(text, compose_services()))
+
+
+def test_container_class_leaf_outside_any_group_is_caught() -> None:
+    model = MODEL.read_text(encoding="utf-8")
+    ghost = '  ghost: "ghost-service" {class: container}\n'
+    anchor = '  profiles: "" {'
+    found = problems(model.replace(anchor, ghost + anchor, 1), compose_services())
+    assert any(p.startswith("ghost-service: node on the diagram, not in compose") for p in found)
+
+
+def test_container_class_leaf_in_the_legend_is_exempt() -> None:
+    model = MODEL.read_text(encoding="utf-8")
+    ghost = '    ghost: "ghost-service" {class: container; width: 10; height: 10}\n'
+    anchor = next(line for line in model.splitlines() if re.match(r"\s*k1: ", line)) + "\n"
+    mutated = model.replace(anchor, ghost + anchor, 1)
+    assert mutated != model
+    assert problems(mutated, compose_services()) == []
+
+
+def test_inline_stroke_dash_inside_a_profile_group_is_caught() -> None:
+    inline = PROM.replace("{class: container;", "{class: container; style.stroke-dash: 4;")
+    assert any("unrecognised line" in p for p in problems(mutate(PROM, inline), compose_services()))
+    block = (
+        '      prom: "prometheus\\nmem 300M\\nport 9090" {\n'
+        "        class: container\n        style.stroke-dash: 4\n      }"
+    )
+    assert any("unrecognised line" in p for p in problems(mutate(PROM, block), compose_services()))

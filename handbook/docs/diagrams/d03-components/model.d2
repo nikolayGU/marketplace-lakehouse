@@ -1,0 +1,140 @@
+direction: right
+# Content only. Classes come from ../_style/*.d2 (imported by enterprise.d2 and dark.d2).
+
+title: |md
+  # C4 Component view (level 3): streaming jobs
+  Modules and functions of the two Spark jobs, bronze streaming and silver_upsert, and what each talks to.
+| {
+  near: top-center
+  class: title
+}
+
+kafka: "kafka\n[Apache Kafka]\ntopics oltp.shop.*" {class: queue}
+
+bronze_job: "spark-bronze\n[container, Spark Structured Streaming, profile core]\nlong-running, 20 s micro-batch" {
+  class: zone
+  b_main: "bronze_cdc_ingest.main\n[function]\nreadStream (Kafka) to writeStream\n(Iceberg), trigger 20 s,\nstartingOffsets earliest,\nfailOnDataLoss true" {class: container}
+  b_to: "to_bronze, ENVELOPE\n[function, schema]\nKafka record to bronze row;\nbefore and after stay JSON text;\nraw kept when op is null" {class: container}
+  b_ens: "ensure_table\n[function]\ncreate table if not exists,\nadds missing columns" {class: container}
+  b_met: "metrics.start_metrics\n[PrometheusListener, :4041]\nKafka lag, last batch time" {class: container}
+}
+
+silver_job: "spark-silver\n[container of the same image, Spark Trigger.AvailableNow]\nAirflow starts it as lakehouse-silver-merge, make silver by hand (profile jobs); exits when done" {
+  class: zone
+  s_main: "silver_upsert.main, run\n[functions]\nreadStream (Iceberg bronze),\nforeachBatch, availableNow,\ncheckpoint silver_upsert" {class: container}
+  s_ens: "ensure_table,\nconverge_layout\n[functions]\nsilver tables from contracts;\nfails on a column mismatch" {class: container}
+  s_batch: "merge_batch\n[function]\ngroups the batch\nby source_table" {class: container}
+  s_tbl: "merge_table\n[function]\none table of the batch:\nreject, dedup, merge" {class: container}
+  s_img: "row_images, reason\n[functions]\ntyped columns and the\nrejection reason" {class: container}
+  s_latest: "latest_per_key\n[function]\nnewest event per key:\nlsn, ts_ms, kafka_offset" {class: container}
+  s_merge: "merge_sql\n[function]\nMERGE INTO with the\n_last_lsn guard" {class: container}
+  s_q: "quarantine,\nquarantine_rows\n[functions]\nMERGE on topic, partition,\noffset" {class: container}
+}
+
+shared: "spark_jobs shared modules (same image lakehouse/spark:dev)" {
+  class: group
+  catalog: "catalog.build_session\n[module catalog]\nIceberg catalog lake (REST),\nS3A pointed at MinIO" {class: container}
+  contracts_mod: "contracts.load_contracts\n[module contracts]\nJSON Schema to wire schema\nand silver casts" {class: container}
+  offsets: "offsets.kafka_lag\n[module offsets]\nlatest minus end offset\nper partition" {class: container}
+  settings: "settings.Settings\n[module settings]\nenvironment variables\nof both jobs" {class: container}
+}
+
+airflow: "airflow DAG silver_upsert\n[task merge, DockerOperator,\npool lake_writers]\nevery 5 min" {class: optional}
+contracts_files: "contracts/silver/*.json\n[7 JSON Schemas in the image]\nwire type, silver type, PK" {class: db}
+lk: "lakekeeper\n[Iceberg REST catalog]" {class: container}
+minio: "minio\n[S3-compatible]\nwarehouse/ and checkpoints/" {class: db}
+prom: "prometheus\n[scrape spark-bronze:4041]" {class: container}
+
+tables: "Iceberg tables, catalog lake" {
+  class: group
+  bronze: "bronze.cdc_events\nappend-only journal" {class: db}
+  silver: "silver.* (7 tables)\ntyped, soft deletes" {class: db}
+  quarantine_t: "silver.quarantine\none row per Kafka record" {class: reject; shape: cylinder}
+}
+
+legend: Legend {
+  near: bottom-center
+  class: legendbox
+  grid-columns: 3
+  grid-rows: 4
+  horizontal-gap: 20
+  vertical-gap: 10
+  r1: "" {
+    class: legrow
+    width: 250
+    height: 44
+    direction: right
+    s: "" {class: dot}
+    e: "" {class: dot}
+    s -> e: "Data flow" {class: flow}
+  }
+  r2: "" {
+    class: legrow
+    width: 250
+    height: 44
+    direction: right
+    s: "" {class: dot}
+    e: "" {class: dot}
+    s -> e: "Call, catalog, start" {class: control}
+  }
+  r3: "" {
+    class: legrow
+    width: 250
+    height: 44
+    direction: right
+    s: "" {class: dot}
+    e: "" {class: dot}
+    s -> e: "Telemetry" {class: telemetry}
+  }
+  r4: "" {
+    class: legrow
+    width: 250
+    height: 44
+    direction: right
+    s: "" {class: dot}
+    e: "" {class: dot}
+    s -> e: "Quarantine path" {class: rejectflow}
+  }
+  k1: "Component\n(module or function)" {class: container; width: 220; height: 60}
+  k2: "Table or\nobject store" {class: db; width: 150; height: 60}
+  k3: "Message broker" {class: queue; width: 170; height: 50}
+  k4: "Actor outside\nthe two jobs" {class: optional; width: 190; height: 60}
+  k5: "Container boundary" {class: zone; width: 250; height: 40}
+  k6: "Quarantine table" {class: reject; shape: cylinder; width: 200; height: 50}
+}
+
+# bronze path
+kafka -> bronze_job.b_main: "subscribePattern oltp.shop.*" {class: flow}
+bronze_job.b_main -> bronze_job.b_to: "each micro-batch" {class: control}
+bronze_job.b_main -> bronze_job.b_ens: "at start" {class: control}
+bronze_job.b_main -> bronze_job.b_met: "addListener" {class: control}
+bronze_job.b_main -> tables.bronze: "Iceberg append" {class: flow}
+bronze_job.b_ens -> tables.bronze: "DDL" {class: control}
+bronze_job.b_met -> shared.offsets: "kafka_lag" {class: control}
+bronze_job.b_met -> prom: "/metrics" {class: telemetry}
+bronze_job.b_main -> minio: "checkpoint bronze_cdc_ingest" {class: flow}
+
+# silver path
+airflow -> silver_job.s_main: "docker run, command silver_upsert" {class: control}
+tables.bronze -> silver_job.s_main: "snapshots after the checkpoint" {class: flow}
+silver_job.s_main -> silver_job.s_ens: "at start" {class: control}
+silver_job.s_main -> silver_job.s_batch: "foreachBatch" {class: control}
+silver_job.s_main -> minio: "checkpoint silver_upsert" {class: flow}
+silver_job.s_batch -> silver_job.s_tbl: "table with a contract" {class: control}
+silver_job.s_batch -> silver_job.s_q: "no_contract" {class: rejectflow; style.font-size: 18; style.bold: false}
+silver_job.s_tbl -> silver_job.s_img: "" {class: control}
+silver_job.s_tbl -> silver_job.s_latest: "" {class: control}
+silver_job.s_tbl -> silver_job.s_merge: "" {class: control}
+silver_job.s_tbl -> silver_job.s_q: "rejected events" {class: rejectflow; style.font-size: 18; style.bold: false}
+silver_job.s_merge -> tables.silver: "MERGE INTO" {class: flow}
+silver_job.s_q -> tables.quarantine_t: "MERGE, insert if new" {class: rejectflow; style.font-size: 18; style.bold: false}
+silver_job.s_ens -> tables.silver: "DDL, layout" {class: control}
+
+# contracts and shared modules
+contracts_files -> shared.contracts_mod: "read at start" {class: control}
+silver_job.s_main -> shared.contracts_mod: "load_contracts" {class: control}
+bronze_job.b_main -> shared.catalog: "build_session" {class: control}
+silver_job.s_main -> shared.catalog: "build_session" {class: control}
+shared.catalog -> lk: "Iceberg REST" {class: control}
+shared.catalog -> minio: "S3A" {class: control}
+tables.bronze -> minio: "data files" {class: flow}

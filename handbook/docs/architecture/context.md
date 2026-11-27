@@ -1,6 +1,6 @@
 # Context and scope
 
-Chapter 3 of arc42: who and what is outside the platform, and where its boundary runs, plus the order process of the marketplace in BPMN. Audience: business and system analysts, engineers new to the project.
+Chapter 3 of arc42: who and what is outside the platform, and where its boundary runs, plus the order process of the marketplace in BPMN and the order states. Audience: business and system analysts, engineers new to the project.
 
 ## System context (D01)
 
@@ -24,6 +24,34 @@ The internal structure behind the boundary is the next level of detail: [Buildin
 Static fallback: [order-process.svg](../diagrams/d12-order-process/order-process.svg). [Facts behind the diagram](../diagrams/d12-order-process/facts.md).
 
 The process is the business view of the data that the replayer writes. Of the history, 80% is bulk-loaded as final rows and the remaining 20% is replayed: for that part each step of the process (created, approved, shipped, delivered, canceled) is written to the source as a real statement and travels the pipeline as a CDC change ([ARCHITECTURE, Data flow](../../../ARCHITECTURE.md#data-flow), item 1).
+
+## Order states (D13)
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> created: INSERT into shop.orders
+    created --> approved: 19 815 orders
+    created --> canceled: 73
+    approved --> shipped: 19 655
+    approved --> canceled: 90
+    approved --> invoiced: 39
+    approved --> unavailable: 30
+    approved --> processing: 1
+    shipped --> delivered: 19 501
+
+    note right of shipped
+        Replayed share of the history only.
+        154 orders stay in shipped.
+        The other 80% are loaded at once
+        with the final status, no transitions.
+        Canceled before shipping also deletes the items.
+    end note
+```
+
+[Facts behind the diagram](../diagrams/d13-order-states/facts.md).
+
+The source allows eight order statuses. The diagram shows the transitions observed in the replayed part of the history, the 20% that the replayer writes step by step; the other 80% is loaded at once with its final status, so it has no transitions to draw. Most replayed orders walk created, approved, shipped, delivered; canceled, unavailable, invoiced and processing are reached by one extra update when the dataset ends on one of them. The code allows more than the data shows, for example a skipped step or other targets of the extra update; those paths are listed under Gaps in the facts, together with the orders that stay in shipped.
 
 ## Sources
 

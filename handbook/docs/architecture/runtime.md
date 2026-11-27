@@ -8,8 +8,6 @@ Chapter 6 of arc42: how a single change travels from PostgreSQL to silver in tim
 
 [Facts behind the diagram](../diagrams/d10-cdc-sequence/facts.md).
 
-The activity view of `silver_upsert` and `dbt_build` (D11) and the failure flowcharts (D14) are planned.
-
 How to read D10: the notes on the diagram mark where a repeat of an event arises and where it is absorbed. A repeat is allowed in bronze and is absorbed in silver by the key and the LSN guard. The facts behind each element of the diagram are in its `facts.md` in the diagrams folder. The step list of the same path is [ARCHITECTURE, Data flow](../../../ARCHITECTURE.md#data-flow), items 1 to 4.
 
 ## A silver run in time
@@ -22,6 +20,12 @@ Three things decide what a `silver_upsert` run does, and none of them is visible
 
 ## From silver to gold
 
+![D11, a silver_upsert run and the dbt_build run it starts through the Asset](../diagrams/d11-silver-dbt-run/enterprise.svg)
+
+[Facts behind the diagram](../diagrams/d11-silver-dbt-run/facts.md).
+
+D11 is an activity diagram of one `silver_upsert` run and the `dbt_build` run that its Asset event starts, with the branches: no new snapshot, a failed merge, a paused `dbt_build`, failed tests. The retry is shown in the header of the DAG, not as a loop; a manual `dbt_build` run with variables is not drawn; its timeouts are configured limits, not measured durations (see its Gaps).
+
 A successful merge publishes the Asset `lake.silver`, which triggers `dbt_build`. dbt builds the models and runs its tests in the same run ([ARCHITECTURE, Data flow](../../../ARCHITECTURE.md#data-flow), item 6; [ADR-030](../../../DECISIONS.md#adr-030-gold-dbt-on-trino-tables-per-run-one-incremental-mart)). Label: **Implemented** (`airflow/dags/dbt_build.py:15`); the chain is shown by dated manual runs, not by CI ([evidence, CI and smoke](../../../docs/evidence.md#ci-and-smoke)), live runs from 2026-10-29 ([evidence, Status](../../../docs/evidence.md#status)).
 
 One behaviour is easy to miss. A paused `dbt_build` misses the Asset event of a merge and does not catch up when it is unpaused, so gold stays behind silver until the DAG is triggered by hand; the reason and the detection are in [ARCHITECTURE, Data flow](../../../ARCHITECTURE.md#data-flow), item 6. The alert `GoldStaleAtRest` is **Verified** by promtool only, it has not been shown firing live ([evidence, Alerts](../../../docs/evidence.md#alerts-and-time-to-fire)).
@@ -30,7 +34,13 @@ Delay from a write in Postgres to a row in gold, end to end: **Not proven**, it 
 
 ## Failure and recovery
 
-Ten chaos scripts break one thing each and end in a check of their own invariant. The table of dates and measured results is [evidence, Failure scenarios](../../../docs/evidence.md#failure-scenarios) and the write-ups are in [failure scenarios](../../../docs/failure-scenarios.md). Two paths show the shape of recovery:
+![D14, four failure scenarios and how each is recovered](../diagrams/d14-failures/enterprise.svg)
+
+[Facts behind the diagram](../diagrams/d14-failures/facts.md).
+
+D14 draws four of the eleven written scenarios, one column each, from symptom to measured result: [1](../../../docs/failure-scenarios.md#1-spark-bronze-killed-mid-batch), [6](../../../docs/failure-scenarios.md#6-connector-stopped-for-30-minutes-wal-growth), [7](../../../docs/failure-scenarios.md#7-corrupted-event-in-topic) and [10b](../../../docs/failure-scenarios.md#10b-silver-merge-killed-between-two-tables). The diagram uses the same numbers. Times on it come from single live runs, not averages, and scenario 7 has no alert and no runbook.
+
+Ten chaos scripts cover the eleven written scenarios (2a and 2b are one script, `connect-restart.sh` with `MODE=restart` or `kill`; scenario 10, Trino memory pressure, has no script). Each script breaks one thing and ends in a check of its own invariant. The table of dates and measured results is [evidence, Failure scenarios](../../../docs/evidence.md#failure-scenarios) and the write-ups are in [failure scenarios](../../../docs/failure-scenarios.md). Two paths show the shape of recovery:
 
 - **Spark bronze killed mid-batch.** Spark replays the batch from the checkpoint; no duplicate and no missing offset. Label: **Measured**, 2026-10-07, [evidence, Failure scenarios](../../../docs/evidence.md#failure-scenarios), [scenario 1 write-up](../../../docs/failure-scenarios.md#1-spark-bronze-killed-mid-batch). The skip of an already committed epoch is **Verified** by a unit test (`tests/unit/test_iceberg_sink.py`), not by a live run ([ARCHITECTURE, Delivery guarantees](../../../ARCHITECTURE.md#delivery-guarantees-effectively-once)).
 - **Silver merge killed between two tables.** Silver is partly merged right after the kill and level again after the Airflow retry. Label: **Measured**, 2026-11-06, [evidence, Failure scenarios](../../../docs/evidence.md#failure-scenarios), [scenario 10b write-up](../../../docs/failure-scenarios.md#10b-silver-merge-killed-between-two-tables).

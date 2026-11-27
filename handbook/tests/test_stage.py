@@ -374,3 +374,23 @@ def test_dbt_cache_is_passed_to_the_generator(tree: dict[str, Path], tmp_path: P
         )
         argv = log.read_text(encoding="utf-8")
         assert (expected in argv) if expected else ("--dbt-cache" not in argv)
+
+
+def test_main_passes_the_dbt_cache_to_the_generator(
+    tree: dict[str, Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    subprocess.run(["git", "add", "-A"], cwd=tree["repo"], check=True)
+    calls: list[list[str]] = []
+    real_run = subprocess.run
+
+    def fake_run(argv: list[str], **kwargs: object) -> object:
+        if argv[0] == sys.executable:  # the generator; git calls stay real
+            calls.append(argv)
+            return None
+        return real_run(argv, **kwargs)  # type: ignore[call-overload]
+
+    monkeypatch.setattr(stage.subprocess, "run", fake_run)
+    stage.main(["--repo", str(tree["repo"]), "--vendor", str(tree["vendor"])])
+    argv = calls[0]
+    expected = (tree["repo"] / "handbook/.cache/dbt").resolve()
+    assert argv[argv.index("--dbt-cache") + 1] == str(expected)

@@ -2,7 +2,7 @@
 # Build the handbook site. Run from handbook/ (or anywhere: the script locates itself).
 #   ./build.sh            fetch tools, render diagrams, stage, build the site into site/
 #   ./build.sh --check    the same, then diagram drift, offline links, typos, unit tests
-#   ./build.sh serve      stage, then `zensical serve` (restart to pick up edited pages)
+#   ./build.sh serve      stage, then `zensical serve` on 127.0.0.1:8008 (restart to pick up edited pages)
 #   ./build.sh dbt        manual only, needs Trino: dbt docs and column lineage into .cache/dbt
 set -euo pipefail
 
@@ -12,6 +12,8 @@ cache="${HANDBOOK_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/lakehouse-handbook}"
 export HANDBOOK_CACHE="$cache"
 # Reproducible resolution: versions are pinned and nothing newer than this date is accepted.
 exclude_newer="2026-11-27"
+# Not 8000: that port is the oltp-replayer (docker/compose.yaml), verify-fast and replay-burst need it.
+serve_addr="127.0.0.1:8008"
 offline=()
 media="$here/.cache/media"
 mode="build"
@@ -128,7 +130,7 @@ step "fetch" ./tools/fetch.sh
 choose_network
 if [[ "$mode" == "serve" ]]; then
   step "stage" stage_site
-  exec uvx "${offline[@]}" --exclude-newer "$exclude_newer" zensical==0.1.3 serve
+  exec uvx "${offline[@]}" --exclude-newer "$exclude_newer" zensical==0.1.3 serve -a "$serve_addr"
 fi
 step "render diagrams" render_diagrams
 step "stage" stage_site
