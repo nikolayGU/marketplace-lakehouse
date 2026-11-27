@@ -1,0 +1,270 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:collaboration id="Collab_1">
+    <bpmn:participant id="Pool_Order" name="Marketplace order" processRef="Process_Order" />
+  </bpmn:collaboration>
+  <bpmn:process id="Process_Order" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_1">
+      <bpmn:lane id="Lane_Customer" name="Customer">
+        <bpmn:flowNodeRef>Start</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_Place</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_Answer</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_Closed</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Market" name="Marketplace">
+        <bpmn:flowNodeRef>T_Approve</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>G_Outcome</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_Cancel</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_Canceled</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_Unavail</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_Unavail</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>G_Review</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_NoReview</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_Survey</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Seller" name="Seller">
+        <bpmn:flowNodeRef>T_Prepare</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Carrier" name="Carrier">
+        <bpmn:flowNodeRef>T_Pickup</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_Deliver</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>G_Late</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>G_Join</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="Start" name="Customer buys">
+      <bpmn:outgoing>F1</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:task id="T_Place" name="Place order and pay">
+      <bpmn:incoming>F1</bpmn:incoming>
+      <bpmn:outgoing>F2</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="A_D_Purchase"><bpmn:targetRef>D_Purchase_ref</bpmn:targetRef></bpmn:dataOutputAssociation>
+    </bpmn:task>
+    <bpmn:task id="T_Answer" name="Answer the survey with a score">
+      <bpmn:incoming>F20</bpmn:incoming>
+      <bpmn:outgoing>F21</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="A_D_Answer"><bpmn:targetRef>D_Answer_ref</bpmn:targetRef></bpmn:dataOutputAssociation>
+    </bpmn:task>
+    <bpmn:endEvent id="End_Closed" name="Order closed">
+      <bpmn:incoming>F21</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:task id="T_Approve" name="Approve order">
+      <bpmn:incoming>F2</bpmn:incoming>
+      <bpmn:outgoing>F3</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="A_D_Approved"><bpmn:targetRef>D_Approved_ref</bpmn:targetRef></bpmn:dataOutputAssociation>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="G_Outcome" name="Order outcome?" gatewayDirection="Diverging">
+      <bpmn:incoming>F3</bpmn:incoming>
+      <bpmn:outgoing>F4</bpmn:outgoing>
+      <bpmn:outgoing>F5</bpmn:outgoing>
+      <bpmn:outgoing>F6</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:task id="T_Cancel" name="Mark order canceled">
+      <bpmn:incoming>F4</bpmn:incoming>
+      <bpmn:outgoing>F7</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="A_D_Cancel"><bpmn:targetRef>D_Cancel_ref</bpmn:targetRef></bpmn:dataOutputAssociation>
+    </bpmn:task>
+    <bpmn:endEvent id="End_Canceled" name="Order canceled">
+      <bpmn:incoming>F7</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:task id="T_Unavail" name="Mark order unavailable">
+      <bpmn:incoming>F5</bpmn:incoming>
+      <bpmn:outgoing>F11</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="A_D_Unavail"><bpmn:targetRef>D_Unavail_ref</bpmn:targetRef></bpmn:dataOutputAssociation>
+    </bpmn:task>
+    <bpmn:endEvent id="End_Unavail" name="Order unavailable">
+      <bpmn:incoming>F11</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:exclusiveGateway id="G_Review" name="Review recorded?" gatewayDirection="Diverging">
+      <bpmn:incoming>F17</bpmn:incoming>
+      <bpmn:outgoing>F18</bpmn:outgoing>
+      <bpmn:outgoing>F19</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="End_NoReview" name="Closed without review">
+      <bpmn:incoming>F19</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:task id="T_Survey" name="Send satisfaction survey">
+      <bpmn:incoming>F18</bpmn:incoming>
+      <bpmn:outgoing>F20</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="A_D_Survey"><bpmn:targetRef>D_Survey_ref</bpmn:targetRef></bpmn:dataOutputAssociation>
+    </bpmn:task>
+    <bpmn:task id="T_Prepare" name="Assign items to the seller">
+      <bpmn:incoming>F6</bpmn:incoming>
+      <bpmn:outgoing>F12</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="A_D_Items"><bpmn:targetRef>D_Items_ref</bpmn:targetRef></bpmn:dataOutputAssociation>
+    </bpmn:task>
+    <bpmn:task id="T_Pickup" name="Pick up from seller">
+      <bpmn:incoming>F12</bpmn:incoming>
+      <bpmn:outgoing>F13</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="A_D_Carrier"><bpmn:targetRef>D_Carrier_ref</bpmn:targetRef></bpmn:dataOutputAssociation>
+    </bpmn:task>
+    <bpmn:task id="T_Deliver" name="Deliver to customer">
+      <bpmn:incoming>F13</bpmn:incoming>
+      <bpmn:outgoing>F14</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="A_D_Customer"><bpmn:targetRef>D_Customer_ref</bpmn:targetRef></bpmn:dataOutputAssociation>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="G_Late" name="Delivered by estimated date?" gatewayDirection="Diverging">
+      <bpmn:incoming>F14</bpmn:incoming>
+      <bpmn:outgoing>F15</bpmn:outgoing>
+      <bpmn:outgoing>F16</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="G_Join" gatewayDirection="Converging">
+      <bpmn:incoming>F15</bpmn:incoming>
+      <bpmn:incoming>F16</bpmn:incoming>
+      <bpmn:outgoing>F17</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sequenceFlow id="F1" sourceRef="Start" targetRef="T_Place" />
+    <bpmn:sequenceFlow id="F2" sourceRef="T_Place" targetRef="T_Approve" />
+    <bpmn:sequenceFlow id="F3" sourceRef="T_Approve" targetRef="G_Outcome" />
+    <bpmn:sequenceFlow id="F4" name="canceled" sourceRef="G_Outcome" targetRef="T_Cancel" />
+    <bpmn:sequenceFlow id="F5" name="unavailable" sourceRef="G_Outcome" targetRef="T_Unavail" />
+    <bpmn:sequenceFlow id="F6" name="otherwise" sourceRef="G_Outcome" targetRef="T_Prepare" />
+    <bpmn:sequenceFlow id="F7" sourceRef="T_Cancel" targetRef="End_Canceled" />
+    <bpmn:sequenceFlow id="F11" sourceRef="T_Unavail" targetRef="End_Unavail" />
+    <bpmn:sequenceFlow id="F12" sourceRef="T_Prepare" targetRef="T_Pickup" />
+    <bpmn:sequenceFlow id="F13" sourceRef="T_Pickup" targetRef="T_Deliver" />
+    <bpmn:sequenceFlow id="F14" sourceRef="T_Deliver" targetRef="G_Late" />
+    <bpmn:sequenceFlow id="F15" name="on time" sourceRef="G_Late" targetRef="G_Join" />
+    <bpmn:sequenceFlow id="F16" name="late" sourceRef="G_Late" targetRef="G_Join" />
+    <bpmn:sequenceFlow id="F17" sourceRef="G_Join" targetRef="G_Review" />
+    <bpmn:sequenceFlow id="F18" name="yes" sourceRef="G_Review" targetRef="T_Survey" />
+    <bpmn:sequenceFlow id="F19" name="no" sourceRef="G_Review" targetRef="End_NoReview" />
+    <bpmn:sequenceFlow id="F20" sourceRef="T_Survey" targetRef="T_Answer" />
+    <bpmn:sequenceFlow id="F21" sourceRef="T_Answer" targetRef="End_Closed" />
+    <bpmn:dataObjectReference id="D_Purchase_ref" dataObjectRef="D_Purchase" />
+    <bpmn:dataObject id="D_Purchase" />
+    <bpmn:dataObjectReference id="D_Approved_ref" dataObjectRef="D_Approved" />
+    <bpmn:dataObject id="D_Approved" />
+    <bpmn:dataObjectReference id="D_Cancel_ref" dataObjectRef="D_Cancel" />
+    <bpmn:dataObject id="D_Cancel" />
+    <bpmn:dataObjectReference id="D_Unavail_ref" dataObjectRef="D_Unavail" />
+    <bpmn:dataObject id="D_Unavail" />
+    <bpmn:dataObjectReference id="D_Items_ref" dataObjectRef="D_Items" />
+    <bpmn:dataObject id="D_Items" />
+    <bpmn:dataObjectReference id="D_Carrier_ref" dataObjectRef="D_Carrier" />
+    <bpmn:dataObject id="D_Carrier" />
+    <bpmn:dataObjectReference id="D_Customer_ref" dataObjectRef="D_Customer" />
+    <bpmn:dataObject id="D_Customer" />
+    <bpmn:dataObjectReference id="D_Survey_ref" dataObjectRef="D_Survey" />
+    <bpmn:dataObject id="D_Survey" />
+    <bpmn:dataObjectReference id="D_Answer_ref" dataObjectRef="D_Answer" />
+    <bpmn:dataObject id="D_Answer" />
+    <bpmn:textAnnotation id="N_D_Purchase"><bpmn:text>orders.order_purchase_timestamp&#10;payments.payment_type, payment_value</bpmn:text></bpmn:textAnnotation>
+    <bpmn:association id="As_D_Purchase" sourceRef="D_Purchase_ref" targetRef="N_D_Purchase" />
+    <bpmn:textAnnotation id="N_D_Approved"><bpmn:text>orders.order_approved_at&#10;order_status = approved</bpmn:text></bpmn:textAnnotation>
+    <bpmn:association id="As_D_Approved" sourceRef="D_Approved_ref" targetRef="N_D_Approved" />
+    <bpmn:textAnnotation id="N_D_Cancel"><bpmn:text>orders.order_status&#10;= canceled</bpmn:text></bpmn:textAnnotation>
+    <bpmn:association id="As_D_Cancel" sourceRef="D_Cancel_ref" targetRef="N_D_Cancel" />
+    <bpmn:textAnnotation id="N_D_Unavail"><bpmn:text>orders.order_status = unavailable</bpmn:text></bpmn:textAnnotation>
+    <bpmn:association id="As_D_Unavail" sourceRef="D_Unavail_ref" targetRef="N_D_Unavail" />
+    <bpmn:textAnnotation id="N_D_Items"><bpmn:text>order_items.seller_id, shipping_limit_date&#10;written when the order is created (assignment,&#10;deadline), not a time of dispatch</bpmn:text></bpmn:textAnnotation>
+    <bpmn:association id="As_D_Items" sourceRef="D_Items_ref" targetRef="N_D_Items" />
+    <bpmn:textAnnotation id="N_D_Carrier"><bpmn:text>orders.order_delivered_carrier_date&#10;order_status = shipped</bpmn:text></bpmn:textAnnotation>
+    <bpmn:association id="As_D_Carrier" sourceRef="D_Carrier_ref" targetRef="N_D_Carrier" />
+    <bpmn:textAnnotation id="N_D_Customer"><bpmn:text>orders.order_delivered_customer_date&#10;order_status = delivered</bpmn:text></bpmn:textAnnotation>
+    <bpmn:association id="As_D_Customer" sourceRef="D_Customer_ref" targetRef="N_D_Customer" />
+    <bpmn:textAnnotation id="N_D_Survey"><bpmn:text>reviews.review_creation_date</bpmn:text></bpmn:textAnnotation>
+    <bpmn:association id="As_D_Survey" sourceRef="D_Survey_ref" targetRef="N_D_Survey" />
+    <bpmn:textAnnotation id="N_D_Answer"><bpmn:text>reviews.review_score&#10;reviews.review_answer_timestamp</bpmn:text></bpmn:textAnnotation>
+    <bpmn:association id="As_D_Answer" sourceRef="D_Answer_ref" targetRef="N_D_Answer" />
+    <bpmn:textAnnotation id="N_Title"><bpmn:text>Marketplace order lifecycle (Olist data, replayed into the shop schema). Purpose: show how one order moves between customer, marketplace, seller and carrier, and which column records each step. Only steps present in the data are drawn.</bpmn:text></bpmn:textAnnotation>
+    <bpmn:textAnnotation id="N_Status"><bpmn:text>Statuses invoiced and processing exist only as a last known status of some orders. They have no timestamp column, so they are not drawn as steps.</bpmn:text></bpmn:textAnnotation>
+    <bpmn:textAnnotation id="N_Cancel"><bpmn:text>The data keeps only the final status: no cancel time, no initiator. The replayer writes canceled or unavailable 1 minute after the last step the order reached, so approval may be missing.</bpmn:text></bpmn:textAnnotation>
+    <bpmn:textAnnotation id="N_Release"><bpmn:text>Replayer, not in Olist data: a cancel before carrier pickup also deletes the order_items rows (2 minutes later), only for replayed orders.</bpmn:text></bpmn:textAnnotation>
+    <bpmn:association id="As_N_Release" sourceRef="T_Cancel" targetRef="N_Release" />
+    <bpmn:textAnnotation id="N_Late"><bpmn:text>on time: date(order_delivered_customer_date) &lt;= date(order_estimated_delivery_date)</bpmn:text></bpmn:textAnnotation>
+    <bpmn:association id="As_N_Late" sourceRef="G_Late" targetRef="N_Late" />
+    <bpmn:textAnnotation id="N_AnyStatus"><bpmn:text>Reviews exist for orders of any status, not only delivered. Drawn after delivery for readability.</bpmn:text></bpmn:textAnnotation>
+    <bpmn:textAnnotation id="N_Withdraw"><bpmn:text>Replayer, not in Olist data: about 1 review in 256 is deleted 3 days after creation.</bpmn:text></bpmn:textAnnotation>
+    <bpmn:association id="As_N_Withdraw" sourceRef="T_Survey" targetRef="N_Withdraw" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_1"><bpmndi:BPMNPlane id="Plane_1" bpmnElement="Collab_1">
+    <bpmndi:BPMNShape id="S_Pool" bpmnElement="Pool_Order" isHorizontal="true"><dc:Bounds x="160" y="80" width="1830" height="930" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="S_Lane_Customer" bpmnElement="Lane_Customer" isHorizontal="true"><dc:Bounds x="190" y="80" width="1800" height="200" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="S_Lane_Market" bpmnElement="Lane_Market" isHorizontal="true"><dc:Bounds x="190" y="280" width="1800" height="340" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="S_Lane_Seller" bpmnElement="Lane_Seller" isHorizontal="true"><dc:Bounds x="190" y="620" width="1800" height="160" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="S_Lane_Carrier" bpmnElement="Lane_Carrier" isHorizontal="true"><dc:Bounds x="190" y="780" width="1800" height="230" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="S_Start" bpmnElement="Start"><dc:Bounds x="237" y="182" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="210" y="222" width="90" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="S_T_Place" bpmnElement="T_Place"><dc:Bounds x="300" y="165" width="120" height="70" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="S_T_Answer" bpmnElement="T_Answer"><dc:Bounds x="1580" y="165" width="120" height="70" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="S_End_Closed" bpmnElement="End_Closed"><dc:Bounds x="1772" y="182" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="1745" y="222" width="90" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="S_T_Approve" bpmnElement="T_Approve"><dc:Bounds x="480" y="485" width="120" height="70" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="S_G_Outcome" bpmnElement="G_Outcome" isMarkerVisible="true"><dc:Bounds x="655" y="495" width="50" height="50" /><bpmndi:BPMNLabel><dc:Bounds x="588" y="462" width="88" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="S_T_Cancel" bpmnElement="T_Cancel"><dc:Bounds x="760" y="315" width="120" height="70" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="S_End_Canceled" bpmnElement="End_Canceled"><dc:Bounds x="922" y="332" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="962" y="343" width="90" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="S_T_Unavail" bpmnElement="T_Unavail"><dc:Bounds x="800" y="485" width="120" height="70" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="S_End_Unavail" bpmnElement="End_Unavail"><dc:Bounds x="982" y="502" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="1022" y="506" width="90" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="S_G_Review" bpmnElement="G_Review" isMarkerVisible="true"><dc:Bounds x="1475" y="495" width="50" height="50" /><bpmndi:BPMNLabel><dc:Bounds x="1395" y="548" width="90" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="S_End_NoReview" bpmnElement="End_NoReview"><dc:Bounds x="1482" y="402" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="1380" y="405" width="90" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="S_T_Survey" bpmnElement="T_Survey"><dc:Bounds x="1580" y="485" width="120" height="70" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="S_T_Prepare" bpmnElement="T_Prepare"><dc:Bounds x="620" y="665" width="120" height="70" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="S_T_Pickup" bpmnElement="T_Pickup"><dc:Bounds x="620" y="825" width="120" height="70" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="S_T_Deliver" bpmnElement="T_Deliver"><dc:Bounds x="860" y="825" width="120" height="70" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="S_G_Late" bpmnElement="G_Late" isMarkerVisible="true"><dc:Bounds x="1265" y="835" width="50" height="50" /><bpmndi:BPMNLabel><dc:Bounds x="1305" y="892" width="100" height="40" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="S_G_Join" bpmnElement="G_Join" isMarkerVisible="true"><dc:Bounds x="1415" y="835" width="50" height="50" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNEdge id="E_F1" bpmnElement="F1"><di:waypoint x="273" y="200" /><di:waypoint x="300" y="200" /></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="E_F2" bpmnElement="F2"><di:waypoint x="360" y="235" /><di:waypoint x="360" y="520" /><di:waypoint x="480" y="520" /></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="E_F3" bpmnElement="F3"><di:waypoint x="600" y="520" /><di:waypoint x="655" y="520" /></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="E_F4" bpmnElement="F4"><di:waypoint x="680" y="495" /><di:waypoint x="680" y="350" /><di:waypoint x="760" y="350" /><bpmndi:BPMNLabel><dc:Bounds x="690" y="430" width="55" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="E_F5" bpmnElement="F5"><di:waypoint x="705" y="520" /><di:waypoint x="800" y="520" /><bpmndi:BPMNLabel><dc:Bounds x="712" y="500" width="80" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="E_F6" bpmnElement="F6"><di:waypoint x="680" y="545" /><di:waypoint x="680" y="665" /><bpmndi:BPMNLabel><dc:Bounds x="690" y="600" width="55" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="E_F7" bpmnElement="F7"><di:waypoint x="880" y="350" /><di:waypoint x="922" y="350" /></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="E_F11" bpmnElement="F11"><di:waypoint x="920" y="520" /><di:waypoint x="982" y="520" /></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="E_F12" bpmnElement="F12"><di:waypoint x="680" y="735" /><di:waypoint x="680" y="825" /></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="E_F13" bpmnElement="F13"><di:waypoint x="740" y="860" /><di:waypoint x="860" y="860" /></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="E_F14" bpmnElement="F14"><di:waypoint x="980" y="860" /><di:waypoint x="1265" y="860" /></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="E_F15" bpmnElement="F15"><di:waypoint x="1315" y="860" /><di:waypoint x="1415" y="860" /><bpmndi:BPMNLabel><dc:Bounds x="1330" y="840" width="60" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="E_F16" bpmnElement="F16"><di:waypoint x="1290" y="885" /><di:waypoint x="1290" y="990" /><di:waypoint x="1440" y="990" /><di:waypoint x="1440" y="885" /><bpmndi:BPMNLabel><dc:Bounds x="1350" y="972" width="30" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="E_F17" bpmnElement="F17"><di:waypoint x="1465" y="860" /><di:waypoint x="1500" y="860" /><di:waypoint x="1500" y="545" /></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="E_F18" bpmnElement="F18"><di:waypoint x="1525" y="520" /><di:waypoint x="1580" y="520" /><bpmndi:BPMNLabel><dc:Bounds x="1535" y="500" width="24" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="E_F19" bpmnElement="F19"><di:waypoint x="1500" y="495" /><di:waypoint x="1500" y="438" /><bpmndi:BPMNLabel><dc:Bounds x="1508" y="462" width="20" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="E_F20" bpmnElement="F20"><di:waypoint x="1640" y="485" /><di:waypoint x="1640" y="235" /></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="E_F21" bpmnElement="F21"><di:waypoint x="1700" y="200" /><di:waypoint x="1772" y="200" /></bpmndi:BPMNEdge>
+    <bpmndi:BPMNShape id="S_D_Purchase" bpmnElement="D_Purchase_ref"><dc:Bounds x="320" y="100" width="28" height="36" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="S_N_D_Purchase" bpmnElement="N_D_Purchase"><dc:Bounds x="358" y="96" width="300" height="44" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNEdge id="E_As_D_Purchase" bpmnElement="As_D_Purchase"><di:waypoint x="348" y="114" /><di:waypoint x="358" y="114" /></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="E_A_D_Purchase" bpmnElement="A_D_Purchase"><di:waypoint x="350" y="165" /><di:waypoint x="334" y="136" /></bpmndi:BPMNEdge>
+    <bpmndi:BPMNShape id="S_D_Approved" bpmnElement="D_Approved_ref"><dc:Bounds x="425" y="395" width="28" height="36" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="S_N_D_Approved" bpmnElement="N_D_Approved"><dc:Bounds x="463" y="391" width="190" height="44" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNEdge id="E_As_D_Approved" bpmnElement="As_D_Approved"><di:waypoint x="453" y="409" /><di:waypoint x="463" y="409" /></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="E_A_D_Approved" bpmnElement="A_D_Approved"><di:waypoint x="500" y="485" /><di:waypoint x="439" y="431" /></bpmndi:BPMNEdge>
+    <bpmndi:BPMNShape id="S_D_Cancel" bpmnElement="D_Cancel_ref"><dc:Bounds x="770" y="400" width="28" height="36" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="S_N_D_Cancel" bpmnElement="N_D_Cancel"><dc:Bounds x="808" y="396" width="150" height="44" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNEdge id="E_As_D_Cancel" bpmnElement="As_D_Cancel"><di:waypoint x="798" y="414" /><di:waypoint x="808" y="414" /></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="E_A_D_Cancel" bpmnElement="A_D_Cancel"><di:waypoint x="790" y="385" /><di:waypoint x="784" y="400" /></bpmndi:BPMNEdge>
+    <bpmndi:BPMNShape id="S_D_Unavail" bpmnElement="D_Unavail_ref"><dc:Bounds x="810" y="565" width="28" height="36" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="S_N_D_Unavail" bpmnElement="N_D_Unavail"><dc:Bounds x="848" y="561" width="230" height="30" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNEdge id="E_As_D_Unavail" bpmnElement="As_D_Unavail"><di:waypoint x="838" y="579" /><di:waypoint x="848" y="579" /></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="E_A_D_Unavail" bpmnElement="A_D_Unavail"><di:waypoint x="830" y="555" /><di:waypoint x="824" y="565" /></bpmndi:BPMNEdge>
+    <bpmndi:BPMNShape id="S_D_Items" bpmnElement="D_Items_ref"><dc:Bounds x="770" y="690" width="28" height="36" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="S_N_D_Items" bpmnElement="N_D_Items"><dc:Bounds x="808" y="686" width="390" height="58" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNEdge id="E_As_D_Items" bpmnElement="As_D_Items"><di:waypoint x="798" y="704" /><di:waypoint x="808" y="704" /></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="E_A_D_Items" bpmnElement="A_D_Items"><di:waypoint x="740" y="700" /><di:waypoint x="770" y="708" /></bpmndi:BPMNEdge>
+    <bpmndi:BPMNShape id="S_D_Carrier" bpmnElement="D_Carrier_ref"><dc:Bounds x="600" y="915" width="28" height="36" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="S_N_D_Carrier" bpmnElement="N_D_Carrier"><dc:Bounds x="638" y="911" width="270" height="44" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNEdge id="E_As_D_Carrier" bpmnElement="As_D_Carrier"><di:waypoint x="628" y="929" /><di:waypoint x="638" y="929" /></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="E_A_D_Carrier" bpmnElement="A_D_Carrier"><di:waypoint x="640" y="895" /><di:waypoint x="614" y="915" /></bpmndi:BPMNEdge>
+    <bpmndi:BPMNShape id="S_D_Customer" bpmnElement="D_Customer_ref"><dc:Bounds x="920" y="915" width="28" height="36" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="S_N_D_Customer" bpmnElement="N_D_Customer"><dc:Bounds x="958" y="911" width="290" height="44" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNEdge id="E_As_D_Customer" bpmnElement="As_D_Customer"><di:waypoint x="948" y="929" /><di:waypoint x="958" y="929" /></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="E_A_D_Customer" bpmnElement="A_D_Customer"><di:waypoint x="930" y="895" /><di:waypoint x="934" y="915" /></bpmndi:BPMNEdge>
+    <bpmndi:BPMNShape id="S_D_Survey" bpmnElement="D_Survey_ref"><dc:Bounds x="1590" y="565" width="28" height="36" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="S_N_D_Survey" bpmnElement="N_D_Survey"><dc:Bounds x="1628" y="561" width="250" height="30" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNEdge id="E_As_D_Survey" bpmnElement="As_D_Survey"><di:waypoint x="1618" y="579" /><di:waypoint x="1628" y="579" /></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="E_A_D_Survey" bpmnElement="A_D_Survey"><di:waypoint x="1610" y="555" /><di:waypoint x="1604" y="565" /></bpmndi:BPMNEdge>
+    <bpmndi:BPMNShape id="S_D_Answer" bpmnElement="D_Answer_ref"><dc:Bounds x="1590" y="92" width="28" height="36" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="S_N_D_Answer" bpmnElement="N_D_Answer"><dc:Bounds x="1628" y="88" width="260" height="44" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNEdge id="E_As_D_Answer" bpmnElement="As_D_Answer"><di:waypoint x="1618" y="106" /><di:waypoint x="1628" y="106" /></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="E_A_D_Answer" bpmnElement="A_D_Answer"><di:waypoint x="1610" y="165" /><di:waypoint x="1604" y="128" /></bpmndi:BPMNEdge>
+    <bpmndi:BPMNShape id="S_N_Title" bpmnElement="N_Title"><dc:Bounds x="160" y="10" width="900" height="60" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="S_N_Status" bpmnElement="N_Status"><dc:Bounds x="240" y="650" width="340" height="60" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="S_N_Cancel" bpmnElement="N_Cancel"><dc:Bounds x="240" y="562" width="420" height="52" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="S_N_Release" bpmnElement="N_Release"><dc:Bounds x="1080" y="318" width="300" height="70" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNEdge id="E_As_N_Release" bpmnElement="As_N_Release"><di:waypoint x="840" y="315" /><di:waypoint x="840" y="300" /><di:waypoint x="1230" y="300" /><di:waypoint x="1230" y="318" /></bpmndi:BPMNEdge>
+    <bpmndi:BPMNShape id="S_N_Late" bpmnElement="N_Late"><dc:Bounds x="1170" y="780" width="330" height="36" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNEdge id="E_As_N_Late" bpmnElement="As_N_Late"><di:waypoint x="1290" y="835" /><di:waypoint x="1290" y="816" /></bpmndi:BPMNEdge>
+    <bpmndi:BPMNShape id="S_N_AnyStatus" bpmnElement="N_AnyStatus"><dc:Bounds x="1140" y="565" width="240" height="52" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="S_N_Withdraw" bpmnElement="N_Withdraw"><dc:Bounds x="1730" y="410" width="240" height="50" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNEdge id="E_As_N_Withdraw" bpmnElement="As_N_Withdraw"><di:waypoint x="1700" y="490" /><di:waypoint x="1750" y="460" /></bpmndi:BPMNEdge>
+  </bpmndi:BPMNPlane></bpmndi:BPMNDiagram>
+</bpmn:definitions>

@@ -1,0 +1,189 @@
+vars: {
+  d2-config: {
+    layout-engine: elk
+    pad: 40
+  }
+}
+direction: down
+
+title: |md
+  # Marketplace lakehouse: medallion data flow, table level
+  Purpose: shows which table feeds which, and which component moves the data between zones.
+  Detail level: 7 source tables, 7 Kafka topics, 1 bronze table, 7 silver tables + quarantine, 17 dbt models (7 staging, 2 intermediate, 8 marts), 2 dashboards (Superset, Grafana).
+| {near: top-center}
+
+legend: {
+  near: bottom-center
+  label: Legend
+  grid-columns: 3
+  style: {stroke-dash: 3; fill: transparent; font-size: 18}
+  a: "source table (Postgres)" {style.fill: "#cfe2f7"; style.stroke: "#4a7fb5"}
+  b: "Kafka topic" {style.fill: "#e4d3f0"; style.stroke: "#8a5fb0"}
+  c: "bronze (raw journal)" {style.fill: "#d9a441"; style.stroke: "#8a6414"}
+  d: "silver (typed, current state)" {style.fill: "#d9d9d9"; style.stroke: "#777"}
+  q: "silver.quarantine (rejects)" {style.fill: "#f2c4c4"; style.stroke: "#a04040"}
+  e1: "gold staging (views)" {style.fill: "#fff2cc"; style.stroke: "#b8962e"}
+  e2: "gold intermediate (views, dashed)" {style.fill: "#ffd966"; style.stroke: "#b8962e"; style.stroke-dash: 3}
+  e3: "gold marts (tables, thick border)" {style.fill: "#ffc933"; style.stroke: "#8a6414"; style.stroke-width: 3}
+  f: "consumer (BI)" {style.fill: "#c9e8c9"; style.stroke: "#4f8f4f"}
+  g: "arrow label = who moves the data (shown once per hop)" {style.fill: transparent; style.stroke: transparent}
+}
+
+pg: "postgres-oltp, schema shop\n(Postgres, source of truth)" {
+  style: {stroke-dash: 5; stroke: "#4a7fb5"; fill: "#f3f8fd"; font-size: 22}
+  customers: customers
+  sellers: sellers
+  products: products
+  orders: orders
+  order_items: order_items
+  payments: payments
+  reviews: reviews
+}
+
+kafka: "Kafka topics\nprefix oltp.shop." {
+  style: {stroke-dash: 5; stroke: "#8a5fb0"; fill: "#f8f3fc"; font-size: 22}
+  customers: oltp.shop.customers
+  sellers: oltp.shop.sellers
+  products: oltp.shop.products
+  orders: oltp.shop.orders
+  order_items: oltp.shop.order_items
+  payments: oltp.shop.payments
+  reviews: oltp.shop.reviews
+}
+
+bronze: "Bronze\ncatalog lake, schema bronze" {
+  style: {stroke-dash: 5; stroke: "#a67c1a"; fill: "#fbf3e0"; font-size: 22}
+  cdc: "cdc_events\none append-only table\npartitioned by source_table, days(ingest_ts)"
+}
+
+silver: "Silver\ncatalog lake, schema silver" {
+  style: {stroke-dash: 5; stroke: "#888"; fill: "#f4f4f4"; font-size: 22}
+  customers: customers
+  sellers: sellers
+  products: products
+  orders: orders
+  order_items: order_items
+  payments: payments
+  reviews: reviews
+  quarantine: "quarantine\n(events that cannot be typed)"
+}
+
+gold: "Gold\ncatalog lake, schema gold\nbuilt by dbt on Trino" {
+  style: {stroke-dash: 5; stroke: "#b8962e"; fill: "#fffbe8"; font-size: 22}
+  stg_customers: stg_customers
+  stg_sellers: stg_sellers
+  stg_products: stg_products
+  stg_orders: stg_orders
+  stg_order_items: stg_order_items
+  stg_payments: stg_payments
+  stg_reviews: stg_reviews
+  int_orders_enriched: int_orders_enriched
+  int_daily_sales: int_daily_sales
+  category_translation: "category_translation\n(dbt seed)"
+  dim_customers: dim_customers
+  dim_products: dim_products
+  dim_sellers: dim_sellers
+  fct_orders: fct_orders
+  fct_order_items: fct_order_items
+  mart_daily_sales: "mart_daily_sales\n(holds GMV, incremental)"
+  mart_delivery_sla: mart_delivery_sla
+  mart_seller_performance: mart_seller_performance
+}
+
+bi: "Consumers" {
+  style: {stroke-dash: 5; stroke: "#4f8f4f"; fill: "#f2faf2"; font-size: 22}
+  superset: "Superset dashboard\nmarketplace_superset"
+  grafana: "Grafana dashboard\nmarketplace_grafana"
+}
+
+# styles
+pg.*.style: {fill: "#cfe2f7"; stroke: "#4a7fb5"}
+kafka.*.style: {fill: "#e4d3f0"; stroke: "#8a5fb0"}
+bronze.cdc.style: {fill: "#d9a441"; stroke: "#8a6414"}
+silver.*.style: {fill: "#d9d9d9"; stroke: "#777"}
+silver.quarantine.style: {fill: "#f2c4c4"; stroke: "#a04040"}
+gold.stg_*.style: {fill: "#fff2cc"; stroke: "#b8962e"}
+gold.int_*.style: {fill: "#ffd966"; stroke: "#b8962e"; stroke-dash: 3}
+gold.category_translation.style: {fill: "#ffffff"; stroke: "#b8962e"; stroke-dash: 3}
+gold.dim_*.style: {fill: "#ffc933"; stroke: "#8a6414"; stroke-width: 3}
+gold.fct_*.style: {fill: "#ffc933"; stroke: "#8a6414"; stroke-width: 3}
+gold.mart_*.style: {fill: "#ffc933"; stroke: "#8a6414"; stroke-width: 3}
+bi.*.style: {fill: "#c9e8c9"; stroke: "#4f8f4f"}
+
+# Postgres -> Kafka (Debezium)
+pg.customers -> kafka.customers: "Debezium\nshop-connector\n(WAL, pgoutput)" {style.font-size: 26; style.bold: true; style.font-color: "#222"}
+pg.sellers -> kafka.sellers
+pg.products -> kafka.products
+pg.orders -> kafka.orders
+pg.order_items -> kafka.order_items
+pg.payments -> kafka.payments
+pg.reviews -> kafka.reviews
+
+# Kafka -> bronze (spark-bronze stream)
+kafka.customers -> bronze.cdc: "spark-bronze stream\nbronze_cdc_ingest\n(subscribePattern oltp.shop.*)" {style.font-size: 26; style.bold: true; style.font-color: "#222"}
+kafka.sellers -> bronze.cdc
+kafka.products -> bronze.cdc
+kafka.orders -> bronze.cdc
+kafka.order_items -> bronze.cdc
+kafka.payments -> bronze.cdc
+kafka.reviews -> bronze.cdc
+
+# bronze -> silver (silver_upsert)
+bronze.cdc -> silver.customers: "silver_upsert\nMERGE per table\n(AvailableNow)" {style.font-size: 26; style.bold: true; style.font-color: "#222"}
+bronze.cdc -> silver.sellers
+bronze.cdc -> silver.products
+bronze.cdc -> silver.orders
+bronze.cdc -> silver.order_items
+bronze.cdc -> silver.payments
+bronze.cdc -> silver.reviews
+bronze.cdc -> silver.quarantine: "rejected events" {style.stroke: "#a04040"; style.font-size: 26; style.bold: true; style.font-color: "#a04040"}
+
+# silver -> staging (dbt on Trino)
+silver.customers -> gold.stg_customers: "dbt on Trino\nsource('silver', ...)" {style.font-size: 26; style.bold: true; style.font-color: "#222"}
+silver.sellers -> gold.stg_sellers
+silver.products -> gold.stg_products
+silver.orders -> gold.stg_orders
+silver.order_items -> gold.stg_order_items
+silver.payments -> gold.stg_payments
+silver.reviews -> gold.stg_reviews
+
+# dbt refs
+gold.stg_orders -> gold.int_orders_enriched
+gold.stg_customers -> gold.int_orders_enriched
+gold.stg_order_items -> gold.int_orders_enriched
+gold.stg_payments -> gold.int_orders_enriched
+gold.int_orders_enriched -> gold.fct_orders
+gold.stg_orders -> gold.dim_customers
+gold.stg_customers -> gold.dim_customers
+gold.stg_products -> gold.dim_products
+gold.category_translation -> gold.dim_products
+gold.stg_sellers -> gold.dim_sellers
+gold.stg_order_items -> gold.fct_order_items
+gold.fct_orders -> gold.fct_order_items
+gold.dim_products -> gold.fct_order_items
+gold.dim_sellers -> gold.fct_order_items
+gold.fct_orders -> gold.int_daily_sales
+gold.fct_order_items -> gold.int_daily_sales
+gold.int_daily_sales -> gold.mart_daily_sales
+gold.fct_orders -> gold.mart_daily_sales: "incremental\nwatermark" {style.stroke-dash: 4; style.font-size: 26; style.bold: true; style.font-color: "#222"}
+gold.fct_orders -> gold.mart_delivery_sla
+gold.fct_orders -> gold.mart_seller_performance
+gold.fct_order_items -> gold.mart_seller_performance
+gold.stg_reviews -> gold.mart_seller_performance
+
+# exposures
+gold.fct_order_items -> bi.superset: "Trino, lake_ro" {style.font-size: 26; style.bold: true; style.font-color: "#222"}
+gold.fct_orders -> bi.superset
+gold.mart_daily_sales -> bi.superset
+gold.mart_delivery_sla -> bi.superset
+gold.fct_order_items -> bi.grafana
+gold.fct_orders -> bi.grafana
+gold.mart_daily_sales -> bi.grafana
+
+**.style.font-size: 24
+pg.label.near: top-left
+kafka.label.near: top-left
+bronze.label.near: top-left
+silver.label.near: top-left
+gold.label.near: top-left
+bi.label.near: top-left

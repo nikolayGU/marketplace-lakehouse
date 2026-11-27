@@ -1,0 +1,61 @@
+vars: {
+  d2-config: {
+    sketch: true
+    theme-id: 6
+    pad: 40
+  }
+}
+
+title: |md
+  # One order update, from Postgres to silver
+  Level: data flow, end to end. Amber notes mark where a duplicate or a late event is absorbed.
+
+  End state is effectively-once: at-least-once delivery plus idempotent sinks,
+
+  as long as Kafka retention and the slot outlive an outage, each key has one writer and a restored checkpoint matches its table.
+| {near: top-center; style.font-size: 30}
+
+seq: "" {
+  shape: sequence_diagram
+
+  rep: "replayer\n(make replay-*)" {style.font-size: 28}
+  pg: "postgres-oltp\nWAL, slot\nshop_slot" {style.font-size: 28}
+  dbz: "Debezium\n(Kafka Connect)" {style.font-size: 28}
+  kf: "Kafka topic\noltp.shop.orders" {style.font-size: 28}
+  sb: "spark-bronze\nmicro-batch 20 s" {style.font-size: 28}
+  br: "Iceberg\nbronze" {style.font-size: 28}
+  su: "silver_upsert\nAirflow,\nAvailableNow" {style.font-size: 28}
+  sv: "Iceberg\nsilver.orders" {style.font-size: 28}
+  rc: "make verify,\nmake reconcile\n(on demand)" {style.font-size: 28}
+
+  rep -> pg: "UPDATE\nshop.orders" {style.font-size: 28}
+  pg.n1: "WAL record holds old and\nnew row (REPLICA IDENTITY\nFULL), lsn = its start.\nDecoded after the\ntransaction commits" {style.fill: "#fff2cc"; style.font-color: "#222"; style.font-size: 28}
+  pg -> dbz: "pgoutput\nchange" {style.font-size: 28}
+  dbz -> kf: "produce key=order_id\nop=u, source.lsn" {style.font-size: 28}
+  kf.n3: "partition p, offset n" {style.fill: "#fff2cc"; style.font-color: "#222"; style.font-size: 28}
+  dbz.n2: "Hard stop of Connect:\nsame event re-sent,\nsame lsn, new offset" {style.fill: "#ffd8a8"; style.font-color: "#222"; style.font-size: 28}
+  sb -> kf: "poll oltp.shop.*" {style.stroke-dash: 4; style.font-size: 28}
+  sb -> br: "append: offset,\nlsn, before, after" {style.font-size: 28}
+  sb.n4: "Checkpoint holds offsets.\nSnapshot records queryId\nand epochId: a restart\nskips a committed epoch" {style.fill: "#ffd8a8"; style.font-color: "#222"; style.font-size: 28}
+  br.n5: "Journal: a repeat of\nan event is allowed" {style.fill: "#ffd8a8"; style.font-color: "#222"; style.font-size: 28}
+  su -> br: "every 5 min, if bronze\nhas a new snapshot:\nread it" {style.stroke-dash: 4; style.font-size: 28}
+  su.n7: "one row per key:\nlsn desc nulls last,\nts_ms desc,\nkafka_offset desc" {style.fill: "#ffd8a8"; style.font-color: "#222"; style.font-size: 28}
+  su.n10: "Replayer duplicate UPDATE:\nnew WAL record, higher lsn,\nnot dropped: row rewritten,\nsame values, new _last_lsn" {style.fill: "#ffd8a8"; style.font-color: "#222"; style.font-size: 28}
+  su -> sv: "MERGE WHEN MATCHED AND\n(t._last_lsn IS NULL OR\ns._last_lsn > t._last_lsn)" {style.font-size: 28}
+  sv.n8: "same lsn (re-sent event)\nor lower (late event):\nrow untouched.\nop=d: only _is_deleted,\n_last_lsn, _updated_at" {style.fill: "#ffd8a8"; style.font-color: "#222"; style.font-size: 28}
+  "on demand, not a pipeline step": {
+  rc -> pg: "fingerprint of\nthe source" {style.font-size: 28}
+  rc -> sv: "same, rows with\nNOT _is_deleted" {style.font-size: 28}
+  rc.n9: "equal for 7 tables:\nverify ok" {style.fill: "#c3e6cb"; style.font-color: "#222"; style.font-size: 28}
+  }
+}
+
+legend: "Legend" {
+  near: bottom-center
+  a: "solid arrow: write or call" {shape: text; style.font-size: 26}
+  b: "dashed arrow: read or poll" {shape: text; style.font-size: 26}
+  c: "yellow note: state, position" {style.fill: "#fff2cc"; style.font-color: "#222"; style.font-size: 26}
+  d: "amber note: duplicate or late event absorbed" {style.fill: "#ffd8a8"; style.font-color: "#222"; style.font-size: 26}
+  e: "green note: check passes" {style.fill: "#c3e6cb"; style.font-color: "#222"; style.font-size: 26}
+  grid-columns: 5
+}

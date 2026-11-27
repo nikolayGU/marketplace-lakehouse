@@ -1,21 +1,30 @@
-# Следующая сессия: проект принят, задач нет
+# Следующая сессия: пакет 23, этап 2
 
-Запуск из корня репо в WSL: `claude --model opus --permission-mode acceptEdits` (не `--bare`:
-он выключает хуки; не `bypassPermissions`). Текст ниже копируется в сессию как есть.
+Запуск из корня репо в WSL: `claude --model opus --permission-mode acceptEdits` (не `--bare`,
+не `bypassPermissions`). Текст ниже копируется в сессию как есть.
 
 ```text
-Ты оркестратор поддержки Marketplace Lakehouse (mini). Проект заморожен 21.11.2026 тегом v1.0, в
-тот же день прошёл продуктовую приёмку со статусом READY (docs/planning/22-acceptance-2026-11-21.md)
-и получил релиз v1.0.1: правки только документов. Бэклога нет. Правила: AGENTS.md (уже в
-контексте), как исполнять: docs/planning/13-harness.md.
+Ты оркестратор пакета 23 Marketplace Lakehouse: локальный сайт-справочник и схемы проекта для
+изучения владельцем и для его русского Telegram-канала. main заморожен на v1.0.1; пакет живёт в
+ветке study/handbook: коммиты можно, слияние в main и push нельзя без нового «ок». Правила:
+AGENTS.md, docs/planning/13-harness.md; план: docs/planning/23-handbook/README.md. Пишут агенты
+на Sonnet, проверяют независимо на Opus; ты распределяешь, сводишь, коммитишь.
 
-Холодный старт, только чтение, вывод каждой команды в отчёт:
-git status --short; git log --oneline -3; git describe --tags --exact-match HEAD; git status -sb
-(совпадает ли с origin); gh run list --workflow ci.yml --limit 1 и то же с --workflow smoke.yml
-(conclusion и headSha против git rev-parse HEAD); gh release view v1.0.1 --json tagName,isDraft;
-docker version --format '{{.Server.Version}}'; при Docker: make verify-fast. Ничего не коммитить.
+Холодный старт, только чтение, вывод в отчёт: git status --short; git branch --show-current (если
+не study/handbook, спросить владельца); git log --oneline -3 (последний коммит: этап 1 пакета 23);
+docker ps --format '{{.Names}} {{.Status}}' | sort; make verify-fast.
 
-Ответ владельцу: HEAD (равен ли v1.0.1), статус ci и smoke на нём, «открытых задач нет»;
-расхождение с HANDOFF записать в ответ и спросить владельца. «Известные ограничения» HANDOFF это
-не задачи. Новая работа только новым пакетом по решению владельца.
+Этап 1 закоммичен. Решения владельца 27.11 в implementation-plan.md, «Решения владельца»: стиль
+enterprise (для постов dark, sequence в sketch); .gitignore и строка индекса планов разрешены;
+dbt docs generate --static и colibri на этапе 3; порядок этапов 2, 3, 5, 4, 6, 7. Если «ок» на
+этап 2 ещё нет в журнале «ок» HANDOFF, спроси его; первый шаг этапа 2: «Остаток ревью этапа 1»
+(О1-О8) в выбранном стиле. Просмотр: cd handbook && uvx zensical==0.1.3 serve, страница
+http://localhost:8000/prototypes.html.
+
+Стенд: 7 контейнеров с кодом 127 после перезапуска хоста 26.11 (superset, superset-mcp,
+airflow-scheduler, kafka-connect, три экспортера); без «ок» не поднимать и не чинить. Подъём
+kafka-connect допишет в bronze, подъём airflow-scheduler сразу запустит silver_upsert, dbt_build и
+iceberg_maintenance, то есть записи в silver и gold: в «ок» на этап 4 называть это поимённо.
+verify-fast Connect не проверяет. dbt compile владелец разрешил 26.11, повторы входят в «ок» на
+этап. Хук остановки просит make verify-fast после правок исходников и картинок в handbook/.
 ```
