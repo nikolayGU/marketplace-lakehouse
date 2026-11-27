@@ -70,7 +70,10 @@ core (только чтение). Оценка: 6-9 часов агентов.
 | Р1 | `--handbook` с путём вне репо падает трейсбеком `ValueError` вместо понятной ошибки (отказ безопасный, выход 1, сборка по умолчанию не затронута): `parser.error` или убрать ключ | `handbook/tools/stage.py`, `main` |
 | Р2 | `render_bpmn.py` пишет SVG без перевода строки в конце, pre-commit `end-of-file-fixer` дописывает его при коммите: писать `\n` в конце файла | `handbook/docs/diagrams/d12-order-process/render_bpmn.py` |
 
-## Этап 3. Архитектура (arc42) и справочник данных
+Оба закрыты на этапе 3: Р1 (`parser.error`, тест `test_handbook_outside_repo_is_a_clean_usage_error`),
+Р2 (функция `write_svg`, тесты в `handbook/tests/test_render_bpmn.py`).
+
+## Этап 3. Архитектура (arc42) и справочник данных (закоммичен 27.11)
 
 Схемы P1 в выбранном стиле: D01 Context, D02 Container (из прототипа), D04 Deployment, D05 поток,
 D06 lineage GMV, D08 ERD silver, D09 ERD gold, D10 CDC sequence, D12 BPMN (`diagram-plan.md`).
@@ -81,6 +84,52 @@ D06 lineage GMV, D08 ERD silver, D09 ERD gold, D10 CDC sequence, D12 BPMN (`diag
 «ок», повторные входят в «ок» на этап 3); сайт dbt docs с актуальным каталогом требует
 `dbt docs generate` против Trino (только чтение, назвать в «ок» на этап 3), вывод во временную папку. Проверки: `auditor` сверяет каждую страницу и схему с кодом,
 `reviewer` на diff. Оценка: 8-12 часов агентов.
+
+Сделано 27.11 по «ок» владельца:
+
+| Что | Файлы |
+|---|---|
+| Схемы D01 Context, D04 Deployment, D09 ERD gold (enterprise, dark для постов, `facts.md`); D06: потребители GMV по факту (Superset считает по `fct_orders.items_value`, Grafana читает `mart_daily_sales.gmv` и `fct_order_items`) | `handbook/docs/diagrams/d01-context/`, `d04-deployment/`, `d09-erd-gold/`, `d06-lineage-gmv/` |
+| Start Here и Glossary (RU, термин EN) | `handbook/docs/start/` |
+| arc42 главы 1-11 (EN): метки состояния со ссылкой на evidence или тест, без пересказа | `handbook/docs/architecture/` |
+| Data Reference: ERD, метрики, lineage, путь от GMV до колонки источника | `handbook/docs/data/` |
+| dbt docs и colibri: ручной `./build.sh dbt` против Trino, вывод в `handbook/.cache/dbt`, страница `reference/dbt-docs.md`, копии HTML без абсолютных путей | `handbook/tools/dbt_docs.py`, `gen_reference.py`, `stage.py`, `build.sh` |
+| `{{ doc() }}` в словаре колонок; тест схемы D04 против `docker/compose.yaml` | `gen_reference.py`, `handbook/tests/test_diagram_d04.py` |
+
+Проверки: три аудита `auditor` (схемы; arc42; Start Here и Data) и две перепроверки свежими
+агентами, по два круга исправлений; `reviewer` «принять с замечаниями» (3 средних, 6 низких),
+один круг исправлений, повторный проход того же ревьюера по изменённым строкам «принять с
+замечаниями»: средние закрыты, 4 низких хвоста ниже; `./build.sh --check`, `make check`,
+`make verify-fast`. Замер `./build.sh dbt`: `measurements.md`.
+
+## Остаток ревью этапа 3
+
+Закрыть первым шагом этапа 5 (`implementer`, тест первым):
+
+| # | Что | Где |
+|---|---|---|
+| Р3-1 | Внутри группы `profile *` тест не видит узел без кавычек (`ghost: ghost-service {class: container}`), узел без подписи, голый ключ, многострочный блок без кавычек: считать ошибкой любую незнакомую строку в группе | `handbook/tests/test_diagram_d04.py`, `LEAF`, `OPENER` |
+| Р3-2 | `is_symlink()` проверяет только файл: симлинк на папку `.cache/dbt/target` или `colibri` уводит чужой файл на сайт; сверять `realpath` и вложенность в `dbt_cache.resolve()` | `handbook/tools/gen_reference.py`, `gen_dbt_docs` |
+| Р3-3 | Передача `--dbt-cache` проверена в `build_stage`, но не в `stage.main` | `handbook/tests/test_stage.py` |
+| Р3-4 | README, п. 2: нечитаемый manifest даёт предупреждение и пометку, а не ошибку; назвать замену `<dbt-cache>` и условие `<home>` | `handbook/README.md` |
+
+Остаток этапа 3, переносится:
+
+| # | Что | Куда |
+|---|---|---|
+| С1 | PNG схем 4000-6600 px против «около 2000 px» (`diagram-plan.md`, раздел 3) | этап 6 |
+| С2 | Сетевой журнал браузера для dbt docs и colibri (R5): по коду трекинг выключен, браузером не проверено | этап 6 (Playwright) |
+| С3 | Страница `engineering/tests.md` («Tests and checks») пустая | этап 5 |
+| С4 | `handbook/tests` не входят в `make check` и CI; гейт справочника `./build.sh --check` руками | решение владельца |
+
+Найдено в `main` по ходу аудита; `main` заморожен, правка только новым пакетом по решению владельца:
+
+| # | Что | Где |
+|---|---|---|
+| M1 | Exposure `marketplace_superset` объявляет `depends_on` на `mart_daily_sales`, но ни один график Superset на этом датасете не построен | `dbt/models/marts/_exposures.yml:34-38`, `docker/superset/dashboards/charts/` |
+| M2 | Порт 4042 `spark-silver` объявлен и описан как доступный во время `make silver`, но `make silver` идёт через `compose run` без `--service-ports`, Airflow порт тоже не публикует (вопрос AC-RUN пакета 22) | `docker/compose.yaml:414`, `OPERATIONS.md:70`, `Makefile:113` |
+| M3 | Таблица ADR-025 называет `expire_snapshots` ежедневным, DAG по умолчанию запускает только optimize (`expire_and_compact: False`) | `DECISIONS.md`, ADR-025; `airflow/dags/iceberg_maintenance.py:42`; `OPERATIONS.md:774-775` |
+| M4 | После перезапуска хоста Docker Desktop не поднял 7 контейнеров с bind mount одиночного файла (`not a directory`, гонка с WSL); `unless-stopped` повторно не стартует | `docker/compose.yaml`; разбор в HANDOFF 27.11 |
 
 ## Этап 4. Учебный маршрут
 

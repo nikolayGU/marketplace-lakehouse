@@ -119,8 +119,8 @@ h9: "9. Definition (dbt/models/docs.md, block gmv)" {
 readers: "Read by" {
   class: zone
   label.near: outside-top-right
-  superset: "Superset dashboard\nmarketplace_superset" {class: consumer}
-  grafana: "Grafana dashboard\nmarketplace_grafana" {class: consumer}
+  superset: "Superset dashboard marketplace_superset\nnot from this column: dataset metric gmv on fct_orders\nSUM(CASE WHEN order_status NOT IN (canceled, unavailable) THEN items_value END)" {class: consumer}
+  grafana: "Grafana dashboard marketplace_grafana\nGMV over time: sum(gmv) from mart_daily_sales" {class: consumer}
 }
 
 h1 -> h2: "Debezium shop-connector (WAL, pgoutput)" {class: [flow; hop]}
@@ -131,5 +131,4 @@ h5 -> h6: "dbt on Trino" {class: [flow; hop]}
 h6 -> h7: "dbt on Trino" {class: [flow; hop]}
 h7 -> h8: "dbt on Trino" {class: [flow; hop]}
 h8 -> h9: "definition of the column" {class: [flow; hop]}
-h8 -> readers.superset: "exposure depends_on mart_daily_sales" {class: [flow; hop]}
 h8 -> readers.grafana {class: flow}

@@ -1,6 +1,7 @@
 """Tests of the SVG drift check and of fetch.sh, on temporary trees."""
 
 import hashlib
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -105,3 +106,37 @@ def test_fetch_is_idempotent_and_repairs_a_tampered_install(tmp_path: Path) -> N
     installed.write_text("evil", encoding="utf-8")
     assert "1 new" in run_fetch(env)
     assert installed.read_text(encoding="utf-8") == "good"
+
+
+def handbook_cache() -> Path:
+    """The same lookup as build.sh and stage.default_vendor()."""
+    base = os.environ.get("HANDBOOK_CACHE") or str(
+        Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "lakehouse-handbook"
+    )
+    return Path(base)
+
+
+LYCHEE = handbook_cache() / "bin/lychee"
+HANDBOOK = Path(__file__).resolve().parents[1]
+
+
+@pytest.mark.skipif(not LYCHEE.is_file(), reason="lychee is not installed in the handbook cache")
+def test_lychee_skips_generated_dbt_pages_but_checks_the_rest(tmp_path: Path) -> None:
+    site = tmp_path / "site"
+    for rel in ("dbt-docs/index.html", "lineage-colibri/index.html"):
+        (site / rel).parent.mkdir(parents=True)
+        (site / rel).write_text('<a href="../overview">broken</a>', encoding="utf-8")
+    (site / "index.html").write_text('<a href="ok.html">ok</a>', encoding="utf-8")
+    (site / "ok.html").write_text("ok", encoding="utf-8")
+
+    def run() -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            [str(LYCHEE), "--config", str(HANDBOOK / "lychee.toml"), "site"],
+            cwd=tmp_path,
+            capture_output=True,
+            text=True,
+        )
+
+    assert run().returncode == 0
+    (site / "ok.html").unlink()
+    assert run().returncode != 0

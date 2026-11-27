@@ -31,21 +31,23 @@ The metric lives in `mart_daily_sales.gmv` (`dbt/models/marts/_marts.yml:40-41`)
 | 9. Final definition | `dbt/models/docs.md:8-11` | ``GMV: the sum of `price` over live (not deleted) items of orders whose status is neither `canceled` nor `unavailable`. Freight is a separate metric`` |
 | 9. Column doc points to the same block | `dbt/models/marts/_marts.yml:40-41` | `description: "{{ doc('gmv') }}"` |
 | Note: gmv also in mart_seller_performance | `dbt/models/marts/mart_seller_performance.sql:44,53,86` | `seller_gmv as (` ... `coalesce(g.gmv, 0) as gmv,` |
-
 | Arrow labels | same as the d05 rows for Debezium, bronze stream, silver_upsert and dbt on Trino (`../d05-data-flow/facts.md`) | |
-| 9. Consumer `marketplace_superset` (exposure depends on mart_daily_sales) | `dbt/models/marts/_exposures.yml:4,34-37` | `name: marketplace_superset`; `depends_on:` ... `ref('mart_daily_sales')` at line 37 |
-| 9. Consumer `marketplace_grafana` (exposure depends on mart_daily_sales) | `dbt/models/marts/_exposures.yml:39,47-50` | `name: marketplace_grafana`; `depends_on:` ... `ref('mart_daily_sales')` at line 50 |
+| 9. Grafana GMV panel reads this column | `observability/grafana/dashboards/marketplace.json:75` | `... sum(gmv) AS gmv FROM lake_ro.gold.mart_daily_sales GROUP BY purchase_date) g` (panel description `:28`: "GMV from lake_ro.gold.mart_daily_sales (summed over seller states)") |
+| 9. Grafana panel "GMV by category" reads `fct_order_items`, not this column | `observability/grafana/dashboards/marketplace.json:102,133` | `SELECT product_category AS category, sum(price) AS gmv FROM lake_ro.gold.fct_order_items WHERE NOT is_deleted AND order_status NOT IN ('canceled', 'unavailable')` |
+| 9. Superset does not read this column: its GMV is a dataset metric on `fct_orders` | `docker/superset/dashboards/datasets/Lakehouse_Trino_lake_ro/fct_orders.yaml:26-29`; `docker/superset/dashboards/charts/kpi_gmv.yaml`, `daily_sales.yaml` | `expression: "SUM(CASE WHEN order_status NOT IN ('canceled', 'unavailable') THEN items_value END)"`; both charts have `dataset_uuid: ab73c7d5-dce3-5791-a95e-6fbb48d0a084`, the `fct_orders` dataset (`fct_orders.yaml:16`) |
+| 9. `items_value` upstream of that metric | `dbt/models/intermediate/int_orders_enriched.sql:36` | `sum(case when not is_deleted then price end) as items_value,` |
+
+Superset charts by dataset (`dataset_uuid` in `docker/superset/dashboards/charts/*.yaml`, matched to `datasets/Lakehouse_Trino_lake_ro/*.yaml:16`): 11 charts on `fct_orders`, 1 (`gmv_by_category`) on `fct_order_items` (`uuid` 7053ca35-..., its `gmv` metric sums `price`, `fct_order_items.yaml:26-29`), 1 (`on_time_by_month`) on `mart_delivery_sla`. No chart uses the `mart_daily_sales` dataset.
 
 Where the type changes: numeric(10,2) to double on the wire (hop 2), double back to decimal(10,2) in
 silver (hop 4). The repository states the reason: row fingerprints match at two decimals
 (`DECISIONS.md:288-289`).
 
-Consumers: both dbt exposures list `mart_daily_sales` in `depends_on`, so both dashboards read GMV
-from this column: `marketplace_superset` (`_exposures.yml:4`, `depends_on` at `:34-37`) and
-`marketplace_grafana` (`_exposures.yml:39`, `depends_on` at `:47-50`).
+Consumers: the Grafana GMV-over-time panel reads `mart_daily_sales.gmv` (the "GMV by category" panel reads `fct_order_items`, so the Grafana box says "GMV over time"). Superset computes GMV in the dataset metric on `fct_orders` (same definition text, `items_value` summed over live items by the status filter), so on the diagram its box sits in "Read by" without an arrow from hop 8.
 
 ## Gaps
 
+- The dbt exposure `marketplace_superset` lists `mart_daily_sales` in `depends_on` (`dbt/models/marts/_exposures.yml:34-38`) although no Superset chart uses that dataset; `marketplace_grafana` lists it too (`:47-50`), which matches Grafana. The diagram follows the charts, not the exposure. This is a code question for the owner, not changed here.
 - Skipped on the lineage path, as stated on the diagram: the join to `dim_sellers` for `seller_state`
   (`dbt/models/marts/fct_order_items.sql:22`), the `purchase_date` cast
   (`dbt/models/marts/fct_orders.sql:20`), the incremental date filter of `mart_daily_sales`
@@ -54,14 +56,13 @@ from this column: `marketplace_superset` (`_exposures.yml:4`, `depends_on` at `:
   diagram says "sum over decimal(10,2) values" and does not name a precision.
 - Silver contract parsing at `streaming/spark_jobs/contracts.py:80` (wire type check) and the
   quarantine reasons other than `type_mismatch` are not drawn.
-- The mart's data refresh is the incremental `delete+insert` by `purchase_date`; the dashboards'
-  own SQL over the mart is not traced.
+- The mart's data refresh is the incremental `delete+insert` by `purchase_date`. The Grafana panel SQL over the mart is quoted above (`marketplace.json:75`); the other dashboard panels and Superset charts are not traced beyond which dataset they use.
 
 ## Layout
 
 One vertical chain of nine hops. Each hop is a zone with the type of the column (colored by layer,
-red where the type changes) next to the exact text applied. The two consumers sit at the end of the
-chain next to the definition, joined to hop 8 by short edges. Zone labels sit outside the border
+red where the type changes) next to the exact text applied. The two readers sit at the end of the
+chain next to the definition; only Grafana is joined to hop 8, Superset computes GMV on fct_orders. Zone labels sit outside the border
 (top left); the "Read by" label is short so that no edge crosses it.
 
 ## Render

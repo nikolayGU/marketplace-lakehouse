@@ -6,16 +6,47 @@ Where a number comes from: the table flow through bronze, silver and gold, and t
 
 ![D05, data flow by layer](../diagrams/d05-data-flow/enterprise.svg)
 
+Evidence for every node and edge: [facts of D05](../diagrams/d05-data-flow/facts.md).
+
+Read it top to bottom, one zone per layer: Postgres tables, Kafka topics, bronze (`cdc_events`, one append-only table), the seven silver tables, dbt staging views, intermediate views and marts, then the two dashboards. The label on an arrow names who moves the data and is shown once per hop. A dashed edge is the incremental watermark of `mart_daily_sales`. Dashboard edges follow the `depends_on` of the dbt exposures ([`_exposures.yml`](../../../dbt/models/marts/_exposures.yml)). Background: [ARCHITECTURE, Data flow](../../../ARCHITECTURE.md#data-flow).
+
 ## GMV column lineage (D06)
 
 ![D06, column lineage of GMV](../diagrams/d06-lineage-gmv/enterprise.svg)
 
+Evidence for every hop: [facts of D06](../diagrams/d06-lineage-gmv/facts.md).
+
+Nine hops in one chain. Each hop shows the column type and the exact text applied. The type changes twice: `numeric(10,2)` becomes a JSON number on the wire, and silver casts it back to `decimal(10,2)`.
+
+### GMV step by step
+
+1. Source: `price` in `shop.order_items`, [`oltp/migrations/001_schema.sql`](../../../oltp/migrations/001_schema.sql).
+2. Debezium serializes it as a JSON number: [`connect/shop-connector.json`](../../../connect/shop-connector.json).
+3. Bronze keeps the row as JSON text: [`bronze_cdc_ingest.py`](../../../streaming/spark_jobs/bronze_cdc_ingest.py).
+4. Silver types it as `decimal(10,2)`, reading `before` for a delete: [`silver_upsert.py`](../../../streaming/spark_jobs/silver_upsert.py), contract [`order_items.json`](../../../contracts/silver/order_items.json).
+5. Staging view: [`stg_order_items.sql`](../../../dbt/models/staging/stg_order_items.sql).
+6. Gold fact: [`fct_order_items.sql`](../../../dbt/models/marts/fct_order_items.sql) passes `price` and `is_deleted` through and joins `order_status` from [`fct_orders.sql`](../../../dbt/models/marts/fct_orders.sql), which holds live orders only. This join is where the status of the GMV filter in step 7 comes from: `order_status` of `fct_orders`, carried into `fct_order_items`. Deleted items stay in `fct_order_items`.
+7. Aggregation: [`int_daily_sales.sql`](../../../dbt/models/intermediate/int_daily_sales.sql) sums `price` over live items of orders that are neither canceled nor unavailable, per purchase date and seller state.
+8. Mart: [`mart_daily_sales.sql`](../../../dbt/models/marts/mart_daily_sales.sql), column `gmv`.
+9. Definition: block `gmv` in [`dbt/models/docs.md`](../../../dbt/models/docs.md); `mart_seller_performance.gmv` is a separate computation with the same filter ([`mart_seller_performance.sql`](../../../dbt/models/marts/mart_seller_performance.sql)).
+
+### Who reads it
+
+Grafana reads `mart_daily_sales.gmv` for the per-day panels, and its panel "GMV by category, top 10" sums `price` over `fct_order_items` with `NOT is_deleted` and the same status filter (both in [`marketplace.json`](../../../observability/grafana/dashboards/marketplace.json), the category panel near line 133). Superset does not: its 13 charts use the datasets `fct_orders`, `fct_order_items` and `mart_delivery_sla`, and its GMV metric is computed on `fct_orders` as `SUM(CASE WHEN order_status NOT IN ('canceled', 'unavailable') THEN items_value END)` ([`fct_orders.yaml`](../../../docker/superset/dashboards/datasets/Lakehouse_Trino_lake_ro/fct_orders.yaml), lines 26 to 33). The dbt exposure `marketplace_superset` still lists `mart_daily_sales` in `depends_on` ([`_exposures.yml`](../../../dbt/models/marts/_exposures.yml)), but no Superset chart uses that dataset. So the exposure over-declares, and the Superset GMV follows the same rule from a different model.
+
 The lineage of the purchase date and on-time rate (D07) is planned.
+
+## Full graph
+
+The complete dbt graph and the full column lineage are built by the manual `./build.sh dbt` against Trino; the regular build only copies the ready files: [dbt docs and column lineage](../reference/dbt-docs.md). Column names and types per table: [column dictionary](../reference/columns.md).
+
+## Status
+
+Implemented: every hop is code. Measured: `dbt build` of 2026-11-20, 0 errors, 4 warnings ([evidence, Status](../../../docs/evidence.md#status)); silver equals the source on 7 of 7 tables, `make reconcile`, 2026-10-29 (same table). Silver equality is the effectively-once claim of this project, a final state of silver, not an end-to-end transaction ([ARCHITECTURE](../../../ARCHITECTURE.md#delivery-guarantees-effectively-once)).
 
 ## Sources
 
 - [ARCHITECTURE, Data flow](../../../ARCHITECTURE.md#data-flow)
 - [dbt/models/docs.md](../../../dbt/models/docs.md)
 - [dbt/README.md](../../../dbt/README.md)
-
-Content: planned.
+- [Facts of D05](../diagrams/d05-data-flow/facts.md) and [facts of D06](../diagrams/d06-lineage-gmv/facts.md): every node and hop with file and line

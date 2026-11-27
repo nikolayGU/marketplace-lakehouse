@@ -130,6 +130,29 @@ def column_tests(column: dict[str, Any]) -> str:
     return ", ".join(names)
 
 
+DOC_BLOCK = re.compile(r"\{%-?\s*docs\s+(\w+)\s*-?%\}(.*?)\{%-?\s*enddocs\s*-?%\}", re.S)
+DOC_CALL = re.compile(r"\{\{\s*doc\(\s*['\"](\w+)['\"]\s*\)\s*\}\}")
+
+
+def doc_blocks(repo: Path) -> dict[str, str]:
+    blocks: dict[str, str] = {}
+    for path in sorted((repo / "dbt/models").glob("**/*.md")):
+        for name, body in DOC_BLOCK.findall(path.read_text(encoding="utf-8")):
+            blocks[name] = " ".join(body.split())
+    return blocks
+
+
+def resolve_docs(text: str, blocks: dict[str, str], where: str, problems: Problems) -> str:
+    def sub(match: re.Match[str]) -> str:
+        name = match.group(1)
+        if name not in blocks:
+            problems.append(f"{where}: doc block '{name}' is not defined in dbt/models/**/*.md")
+            return match.group(0)
+        return blocks[name]
+
+    return DOC_CALL.sub(sub, text)
+
+
 def gen_columns(repo: Path, problems: Problems) -> str:
     rows: list[list[object]] = []
     for path in sorted((repo / "contracts/silver").glob("*.json")):
@@ -176,16 +199,19 @@ def gen_columns(repo: Path, problems: Problems) -> str:
     tech = [[f"`{n}`", t, TECHNICAL_MEANING.get(n, "")] for n, t in technical_columns(repo)]
     body += table(["column", "type", "meaning"], tech)
     gold: list[list[object]] = []
+    blocks = doc_blocks(repo)
     for path in sorted((repo / "dbt/models").glob("**/*.yml")):
         data = load_yaml(repo, path, problems)
         for model in (data or {}).get("models") or []:
             for col in model.get("columns") or []:
-                gold.append(
-                    [model["name"], col["name"], col.get("description", ""), column_tests(col)]
-                )
+                where = f"{rel_of(repo, path)} {model['name']}.{col['name']}"
+                description = resolve_docs(str(col.get("description", "")), blocks, where, problems)
+                gold.append([model["name"], col["name"], description, column_tests(col)])
     body += ["", "## Gold", ""]
     body += table(["model", "column", "description", "tests"], gold)
-    return page("Column dictionary", [*SILVER_SOURCES, "dbt/models/**/*.yml"], body)
+    return page(
+        "Column dictionary", [*SILVER_SOURCES, "dbt/models/**/*.yml", "dbt/models/**/*.md"], body
+    )
 
 
 # ---------------------------------------------------------------- contracts
@@ -487,10 +513,115 @@ def gen_dags(repo: Path, problems: Problems) -> str:
     return page("DAGs", ["airflow/dags/*.py"], body)
 
 
+# ---------------------------------------------------------------- dbt docs (optional)
+
+DBT_REFRESH = "./build.sh dbt"
+DBT_SOURCES = ["optional dbt artifacts in handbook/.cache/dbt"]
+
+
+def manifest_stamp(path: Path) -> str:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return str(data["metadata"]["generated_at"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return "unknown"
+
+
+def scrub_paths(text: str, repo: Path | None, dbt_cache: Path | None) -> str:
+    """Replace absolute local paths (repo, cache, home) so the site does not leak them."""
+    pairs: list[tuple[str, str]] = []
+    if dbt_cache:
+        pairs += [(str(dbt_cache), "<dbt-cache>"), (str(dbt_cache.resolve()), "<dbt-cache>")]
+    if repo:
+        pairs += [(str(repo), "<repo>"), (str(repo.resolve()), "<repo>")]
+    home = Path.home()
+    if len(home.parts) >= 3:  # a home of "/" or "/root" would rewrite unrelated paths
+        pairs.append((str(home), "<home>"))
+    for old, new in sorted(set(pairs), key=lambda p: -len(p[0])):
+        text = text.replace(old, new).replace(old.replace("/", "\\/"), new)
+    return re.sub(r"/home/[\w.-]+", "<home>", text)
+
+
+def copy_scrubbed(source: Path, dest: Path, repo: Path | None, dbt_cache: Path | None) -> None:
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    text = source.read_text(encoding="utf-8", errors="replace")
+    dest.write_text(scrub_paths(text, repo, dbt_cache), encoding="utf-8")
+
+
+def gen_dbt_docs(out: Path, dbt_cache: Path | None, repo: Path | None = None) -> None:
+    """Page for the optional dbt docs and colibri artifacts; copies the HTML into the stage."""
+    target = dbt_cache / "target" if dbt_cache else None
+    docs_html = target / "static_index.html" if target else None
+    lineage_html = dbt_cache / "colibri" / "index.html" if dbt_cache else None
+    # Like stage.py, never follow a symlink: only real files in the cache are published.
+    has_docs = bool(docs_html and docs_html.is_file() and not docs_html.is_symlink())
+    has_lineage = bool(lineage_html and lineage_html.is_file() and not lineage_html.is_symlink())
+    refresh = [
+        f"To refresh, run `{DBT_REFRESH}` from `handbook/` with the stack up. "
+        "The command builds the documentation from the dbt project and the Trino catalog "
+        "metadata and does not run models. "
+        "The artifacts live in `handbook/.cache/dbt/` and are not committed.",
+    ]
+    if not (has_docs or has_lineage) or target is None:
+        body = [
+            "The dbt docs site and the column lineage graph are optional artifacts: they need a "
+            "running Trino and are not part of a clean build.",
+            "",
+            "Status: not generated in this build.",
+            "",
+            *refresh,
+        ]
+        write(out, "reference/dbt-docs.md", page("dbt docs and column lineage", DBT_SOURCES, body))
+        return
+    rows: list[list[object]] = []
+    manifest = target / "manifest.json"
+    try:
+        data = json.loads(manifest.read_text(encoding="utf-8"))
+        nodes = data.get("nodes", {})
+        counts = {"model": 0, "test": 0}
+        for node in nodes.values():
+            kind = node.get("resource_type")
+            if kind in counts:
+                counts[kind] += 1
+        rows = [
+            ["Models", counts["model"]],
+            ["Tests", counts["test"]],
+            ["Sources", len(data.get("sources", {}))],
+            ["Exposures", len(data.get("exposures", {}))],
+        ]
+    except (OSError, ValueError, AttributeError):
+        print(
+            f"gen_reference: warning: could not read {manifest.name}, counts skipped",
+            file=sys.stderr,
+        )
+    body = [
+        "dbt docs is the static documentation site generated by dbt from the project metadata. "
+        "The column lineage graph comes from dbt-colibri. Both open as standalone pages.",
+        "",
+        f"- Manifest generated at: {manifest_stamp(manifest)}",
+        f"- Catalog generated at: {manifest_stamp(target / 'catalog.json')}",
+        "",
+    ]
+    if rows:
+        body += [*table(["Object", "Count"], rows), ""]
+    else:
+        body += ["Counts: manifest unreadable.", ""]
+    if has_docs:
+        copy_scrubbed(docs_html, out / "dbt-docs" / "index.html", repo, dbt_cache)
+        body.append("- [dbt docs](../dbt-docs/index.html)")
+    if has_lineage:
+        copy_scrubbed(lineage_html, out / "lineage-colibri" / "index.html", repo, dbt_cache)
+        body.append("- [Column lineage (dbt-colibri)](../lineage-colibri/index.html)")
+    body += ["", *refresh]
+    write(out, "reference/dbt-docs.md", page("dbt docs and column lineage", DBT_SOURCES, body))
+
+
 # ---------------------------------------------------------------- main
 
 
-def generate(repo: Path, out: Path, tracked: set[str] | None = None) -> Problems:
+def generate(
+    repo: Path, out: Path, tracked: set[str] | None = None, dbt_cache: Path | None = None
+) -> Problems:
     problems: Problems = []
     if tracked is None:
         tracked = stage.tracked_files(repo)
@@ -500,6 +631,7 @@ def generate(repo: Path, out: Path, tracked: set[str] | None = None) -> Problems
     write(out, "engineering/make-commands.md", gen_make(repo, problems))
     write(out, "engineering/ports-profiles.md", gen_compose(repo, problems))
     write(out, "engineering/dags.md", gen_dags(repo, problems))
+    gen_dbt_docs(out, dbt_cache, repo)
     return problems
 
 
@@ -507,8 +639,10 @@ def main(argv: list[str] | None = None, tracked: set[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--dbt-cache", type=Path, help="folder with target/ and colibri/ artifacts")
     args = parser.parse_args(argv)
-    problems = generate(args.repo.resolve(), args.out.resolve(), tracked)
+    dbt_cache = args.dbt_cache.resolve() if args.dbt_cache else None
+    problems = generate(args.repo.resolve(), args.out.resolve(), tracked, dbt_cache)
     for problem in problems:
         print(f"gen_reference: {problem}", file=sys.stderr)
     return 1 if problems else 0

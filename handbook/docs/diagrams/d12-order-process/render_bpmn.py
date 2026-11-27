@@ -34,6 +34,10 @@ SET_WIDTH = """() => {
 }"""
 
 
+def write_svg(path: Path, svg: str) -> None:
+    path.write_text(svg.rstrip("\n") + "\n", encoding="utf-8")
+
+
 def main(bpmn: Path, viewer: Path, out: Path) -> None:
     xml = bpmn.read_text(encoding="utf-8")
     with sync_playwright() as playwright:
@@ -44,7 +48,7 @@ def main(bpmn: Path, viewer: Path, out: Path) -> None:
         page.set_content(PAGE)
         page.add_script_tag(content=viewer.read_text(encoding="utf-8"))
         result = page.evaluate(IMPORT_AND_EXPORT, xml)
-        (out / bpmn.with_suffix(".svg").name).write_text(result["svg"], encoding="utf-8")
+        write_svg(out / bpmn.with_suffix(".svg").name, result["svg"])
         # Re-render the exported SVG at its natural size for the PNG, 2000 px wide.
         page.set_content("<body style='margin:0;background:#fff'>" + result["svg"] + "</body>")
         page.evaluate(SET_WIDTH)

@@ -297,6 +297,7 @@ def build_stage(
     vendor: Path,
     generator: Path | None = None,
     tracked: set[str] | None = None,
+    dbt_cache: Path | None = None,
 ) -> None:
     repo, docs = repo.resolve(), docs.resolve()
     if tracked is None:
@@ -341,7 +342,15 @@ def build_stage(
         )
         return
     subprocess.run(
-        [sys.executable, str(generator), "--repo", str(repo), "--out", str(stage_dir)],
+        [
+            sys.executable,
+            str(generator),
+            "--repo",
+            str(repo),
+            "--out",
+            str(stage_dir),
+            *(["--dbt-cache", str(dbt_cache)] if dbt_cache else []),
+        ],
         check=True,
     )
 
@@ -363,6 +372,8 @@ def main(argv: list[str] | None = None) -> None:
 
     repo = args.repo.resolve()
     handbook = (args.handbook or repo / "handbook").resolve()
+    if not handbook.is_relative_to(repo):
+        parser.error(f"--handbook must be a folder inside the repo {repo}, got {handbook}")
     stage_dir = (args.stage or handbook / ".cache" / "stage").resolve()
     if not stage_dir.is_relative_to(handbook / ".cache") or stage_dir == handbook / ".cache":
         parser.error(f"--stage must be a folder inside {handbook / '.cache'}")
@@ -372,6 +383,7 @@ def main(argv: list[str] | None = None) -> None:
         stage_dir=stage_dir,
         vendor=args.vendor.resolve(),
         generator=Path(__file__).resolve().parent / "gen_reference.py",
+        dbt_cache=handbook / ".cache" / "dbt",
     )
     print(f"stage: ok ({stage_dir})")
 

@@ -1,12 +1,101 @@
 # Glossary
 
-Словарь терминов платформы: английский термин и русское объяснение. Слои описаны в таблице [ARCHITECTURE, Layers](../../../ARCHITECTURE.md#layers), а LSN, AvailableNow и MoR объяснены только в вопросах interview notes и в ADR; глоссарий собирает всё в одном месте и идёт первым. Читатель: новичок и ученик.
+Словарь терминов платформы: английский термин и русское объяснение. Слои описаны в таблице [ARCHITECTURE, Layers](../../../ARCHITECTURE.md#layers), а LSN, AvailableNow и MoR разбросаны по вопросам interview notes, ADR и OPERATIONS; глоссарий собирает всё в одном месте и идёт первым. Глоссарий двуязычный: термин по-английски, объяснение по-русски. Читатель: новичок и ученик.
+
+Термины сгруппированы по слою платформы, в порядке движения данных: источник и поток изменений, слои и хранилище, Spark, качество и гарантии, оркестрация и аналитика. Объяснения привязаны к этому проекту; общее определение термина оставлено там, где оно нужно для понимания. Подробности по ссылке в третьей колонке. Читаете впервые: сначала [архитектура за 5 минут](architecture-in-5-minutes.md).
+
+## Источник и поток изменений
+
+| Term (EN) | Объяснение (RU) | Где подробнее |
+|---|---|---|
+| CDC (change data capture) | Снятие каждого изменения (`INSERT`, `UPDATE`, `DELETE`) из базы-источника. Здесь CDC делает Debezium по журналу WAL, поэтому ловятся и удаления, и не нужен опрос по `updated_at`. | [interview notes, Kafka and CDC](../../../docs/interview-notes.md#kafka-and-cdc) |
+| WAL (write-ahead log) | Журнал PostgreSQL: сначала изменение пишется в него, потом в таблицу. Debezium читает именно WAL через плагин `pgoutput`. | [interview notes, Kafka and CDC](../../../docs/interview-notes.md#kafka-and-cdc) |
+| Logical replication slot | Слот в PostgreSQL, из-за которого сервер хранит WAL, пока читатель не подтвердил получение. В проекте слот `shop_slot`. Если коннектор остановлен, WAL копится, на это есть алерт `SlotWalRetainedHigh`. | [evidence, Failure scenarios](../../../docs/evidence.md#failure-scenarios), [interview notes](../../../docs/interview-notes.md#kafka-and-cdc) |
+| REPLICA IDENTITY FULL | Настройка таблицы: в WAL попадает вся старая строка, и поле `before` в событии `UPDATE` содержит все колонки. Включена на всех семи таблицах `shop`, цена за это: больше WAL. | [DECISIONS, ADR-018](../../../DECISIONS.md#adr-018-replica-identity-full-on-the-source-tables) |
+| LSN (log sequence number) | Позиция записи в WAL. Silver хранит LSN последнего применённого изменения строки в колонке `_last_lsn` и обновляет строку, только если хранимый LSN пуст или меньше пришедшего. LSN это начало записи WAL, а не момент коммита, поэтому порядок верен при одном писателе на ключ. У строки снимка (snapshot) LSN нет, и она проигрывает любому потоковому изменению. | [ARCHITECTURE, Data flow](../../../ARCHITECTURE.md#data-flow), [DECISIONS, ADR-021](../../../DECISIONS.md#adr-021-silver-upsert-one-availablenow-job-idempotent-merge-per-table) |
+| Debezium | Коннектор Kafka Connect для PostgreSQL: читает WAL через слот и пишет изменения в Kafka. Доставка at-least-once, после жёсткой остановки Connect события могут прийти повторно. | [ARCHITECTURE, Data flow](../../../ARCHITECTURE.md#data-flow), [interview notes](../../../docs/interview-notes.md#kafka-and-cdc) |
+| Kafka topic | Именованный журнал сообщений. Debezium пишет по одному топику на таблицу: `oltp.shop.<table>`. | [ARCHITECTURE, Data flow](../../../ARCHITECTURE.md#data-flow) |
+| Partition | Часть топика, упорядоченный журнал. Порядок Kafka гарантирует только внутри партиции. В проекте 3 партиции на топик, а bronze проверяется по всем партициям семи топиков. | [DECISIONS, ADR-003](../../../DECISIONS.md#adr-003-kafka-kraft-one-broker), [interview notes](../../../docs/interview-notes.md#kafka-and-cdc) |
+| Message key | Ключ сообщения. Debezium берёт первичный ключ строки, поэтому все изменения одной строки идут в одну партицию и читаются в порядке записи. | [interview notes](../../../docs/interview-notes.md#kafka-and-cdc) |
+| Offset | Номер сообщения внутри партиции. Bronze хранит его в `kafka_offset`, а проверка следит, чтобы ни один offset не попал дважды и не было дыр. Spark держит offsets в своём checkpoint, а не в группе потребителей, поэтому лаг Spark виден в Grafana, а не в `kafka-exporter`. | [ARCHITECTURE, Layers](../../../ARCHITECTURE.md#layers), [DECISIONS, ADR-013](../../../DECISIONS.md#adr-013-spark-metrics) |
+| Retention | Сколько Kafka хранит сообщения. Если читатель простоял дольше, непрочитанное удаляется. Здесь Spark настроен падать (`failOnDataLoss=true`), а не молча пропускать, и дыру закрывает инкрементальный снимок. | [DECISIONS, ADR-003](../../../DECISIONS.md#adr-003-kafka-kraft-one-broker), [DECISIONS, ADR-019](../../../DECISIONS.md#adr-019-incremental-snapshots-through-a-signal-table) |
+
+## Слои и хранилище
+
+| Term (EN) | Объяснение (RU) | Где подробнее |
+|---|---|---|
+| Medallion architecture | Организация озера слоями bronze, silver, gold: от сырых данных к проверенным витринам. | [ARCHITECTURE, Layers](../../../ARCHITECTURE.md#layers) |
+| Bronze | Сырой слой: таблица `bronze.cdc_events`, только дописывается, at-least-once, дубли допустимы. Полезная нагрузка хранится строкой JSON, чтобы изменение схемы в источнике не ломало приём. | [ARCHITECTURE, Layers](../../../ARCHITECTURE.md#layers), [DECISIONS, ADR-008](../../../DECISIONS.md#adr-008-bronze-keeps-the-payload-as-json-text) |
+| Silver | Типизированное текущее состояние: одна строка на ключ в таблицах `silver.<table>`, мягкие удаления. Строки сливаются по ключу и наибольшему LSN. | [ARCHITECTURE, Layers](../../../ARCHITECTURE.md#layers), [DECISIONS, ADR-021](../../../DECISIONS.md#adr-021-silver-upsert-one-availablenow-job-idempotent-merge-per-table) |
+| Gold | Слой витрин `lake.gold`: staging, промежуточные модели и витрины, которые строит dbt на Trino. Это перестраиваемый слой: его всегда можно собрать заново из silver. | [ARCHITECTURE, Layers](../../../ARCHITECTURE.md#layers), [DECISIONS, ADR-030](../../../DECISIONS.md#adr-030-gold-dbt-on-trino-tables-per-run-one-incremental-mart) |
+| Apache Iceberg | Формат таблиц поверх файлов в объектном хранилище: атомарные коммиты, снимки, `MERGE`. Таблицы Iceberg читают и Spark, и Trino. | [README, Stack](../../../README.md#stack), [interview notes, Iceberg](../../../docs/interview-notes.md#iceberg) |
+| Snapshot | Состояние таблицы Iceberg после одного коммита. Каждый микропакет bronze это один атомарный коммит. По политике ADR-025 silver и gold хранят снимки 7 дней, а снимки bronze не удаляются. По расписанию `expire_snapshots` не запускается: `iceberg_maintenance` делает по расписанию только `optimize`, а удаление снимков идёт вручную или с параметром `expire_and_compact: true`. | [DECISIONS, ADR-025](../../../DECISIONS.md#adr-025-iceberg-maintenance-policy), [OPERATIONS, Maintenance](../../../OPERATIONS.md#maintenance) |
+| Manifest | Файл-перечень в снимке Iceberg: какие файлы данных входят в таблицу. Цепочка такая: метаданные таблицы, снимок, список манифестов, манифесты, файлы данных. | [interview notes, Iceberg](../../../docs/interview-notes.md#iceberg) |
+| Time travel | Чтение таблицы на момент более раннего снимка. `make iceberg-demo` показывает это на песочнице `lake.demo.orders`. Глубже 7 дней на silver и gold истории не будет после удаления снимков по политике ADR-025, но по расписанию оно сейчас не запускается. | [interview notes, Iceberg](../../../docs/interview-notes.md#iceberg), [OPERATIONS, Maintenance](../../../OPERATIONS.md#maintenance) |
+| REST catalog (Lakekeeper) | Каталог сопоставляет имя таблицы с её текущими метаданными и делает коммит атомарным. Lakekeeper даёт Spark и Trino один HTTP-контракт. Он же владеет удалением: обычный `DROP TABLE` убирает таблицу из каталога сразу, а файлы удаляются через 7 дней; `DROP ... PURGE` и `force=true` удаляют файлы сразу. Таблицы bronze и silver защищены: на обычное удаление каталог отвечает 409, но `force=true` защиту обходит. | [DECISIONS, ADR-005](../../../DECISIONS.md#adr-005-catalog-jdbc-first-rest-as-should-have), [OPERATIONS, Lakekeeper](../../../OPERATIONS.md#lakekeeper-rest-catalog) |
+| Merge-on-read (MoR) | Режим записи Iceberg: вместо перезаписи файлов пишутся маленькие файлы удалений, а читатель их применяет. Пишется дёшево, читается дороже до уплотнения. Так устроена только `silver.orders`: её строки меняют статус по несколько раз. | [DECISIONS, ADR-010](../../../DECISIONS.md#adr-010-silver-layout-orders-merge-on-read-the-rest-copy-on-write), [evidence, ADR-010](../../../docs/evidence.md#adr-010-merge-on-read-against-copy-on-write) |
+| Copy-on-write (CoW) | Режим записи Iceberg: изменение перезаписывает все файлы, где есть изменённые строки. Читать дёшево, писать дорого. Так устроены остальные таблицы silver. | [DECISIONS, ADR-010](../../../DECISIONS.md#adr-010-silver-layout-orders-merge-on-read-the-rest-copy-on-write) |
+| Soft delete (`_is_deleted`) | Удаление пометкой: строка остаётся с `_is_deleted = true`, остальные значения сохраняются. Живые строки это `where not _is_deleted`, фильтрует потребитель. Колонка названа не `_deleted`, потому что это имя Iceberg зарезервировал. | [DECISIONS, ADR-009](../../../DECISIONS.md), [OPERATIONS, Silver upsert](../../../OPERATIONS.md#silver-upsert) |
+
+## Spark
+
+| Term (EN) | Объяснение (RU) | Где подробнее |
+|---|---|---|
+| Micro-batch | Модель Spark Structured Streaming: поток режется на небольшие пакеты, каждый планируется по offsets после предыдущего, выполняется и фиксируется в checkpoint. Bronze работает непрерывно, пакет каждые 20 секунд. | [interview notes, Spark](../../../docs/interview-notes.md#spark-structured-streaming), [OPERATIONS, Bronze ingest](../../../OPERATIONS.md#bronze-ingest) |
+| Checkpoint | Хранилище прогресса потокового запроса: запланированные offsets, отметка о коммите и состояние операторов. У bronze, silver и `orders_per_minute` свои checkpoint в MinIO под `checkpoints/`. Удаление checkpoint это blast radius. После удаления checkpoint silver следующий запуск перечитает весь bronze. Новый checkpoint bronze читает Kafka с `earliest` и дописывает всё заново: bronze только дописывается, поэтому появятся дубли, и `make verify` упадёт на проверке offsets. Восстановление ручное решение, в том числе `make cdc-snapshot` для истории, вышедшей из Kafka по retention. | [OPERATIONS, Silver upsert](../../../OPERATIONS.md#silver-upsert), [OPERATIONS, Bronze ingest](../../../OPERATIONS.md#bronze-ingest) |
+| foreachBatch | Режим Spark, в котором для каждого микропакета выполняется своя функция. Silver делает в ней `MERGE INTO`, потому что потоковый приёмник Iceberg рассчитан на дозапись, а `MERGE` прямо из потокового запроса ненадёжен. Функция может выполниться повторно, поэтому слияние идемпотентно. | [DECISIONS, ADR-007](../../../DECISIONS.md#adr-007-bronze-streaming-append-silver-batch-merge), [interview notes, Spark](../../../docs/interview-notes.md#spark-structured-streaming) |
+| AvailableNow | Триггер Spark: обработать всё доступное ограниченными микропакетами и завершиться. Так работает `silver_upsert`: Airflow запускает его раз в 5 минут, он читает новые снимки bronze и выходит. | [OPERATIONS, Silver upsert](../../../OPERATIONS.md#silver-upsert), [DECISIONS, ADR-007](../../../DECISIONS.md#adr-007-bronze-streaming-append-silver-batch-merge) |
+| ProcessingTime | Триггер Spark: долгоживущий запрос начинает новый пакет через заданный интервал. Так работает bronze (20 секунд); у `orders_per_minute` тоже есть режим `processing`. | [interview notes, Spark](../../../docs/interview-notes.md#spark-structured-streaming), [streaming README](../../../streaming/README.md#orders_per_minute) |
+| Watermark | Граница, после которой Spark считает опоздавшие данные потерянными для окна. В `orders_per_minute` она 5 минут. Опоздавшую строку Spark отбрасывает по watermark предыдущего пакета, поэтому пакет, сдвинувший watermark, ещё принимает запоздалое событие. | [streaming README](../../../streaming/README.md#orders_per_minute), [DECISIONS, ADR-024](../../../DECISIONS.md#adr-024-stateful-job-orders_per_minute) |
+| Stateful streaming | Потоковая обработка, которой нужно помнить прошлое: окна, счётчики. В проекте одно такое задание, `orders_per_minute`: окно в одну минуту по `order_purchase_timestamp`, режим `update`. Bronze и silver состояния не держат. | [DECISIONS, ADR-024](../../../DECISIONS.md#adr-024-stateful-job-orders_per_minute), [OPERATIONS, Stateful job](../../../OPERATIONS.md#stateful-job) |
+| MERGE INTO | Команда SQL: обновить совпавшие строки, вставить новые. Silver делает `MERGE INTO` по таблицам и обновляет совпавшую строку только когда `_last_lsn` в таблице пуст или меньше пришедшего. | [ARCHITECTURE, Data flow](../../../ARCHITECTURE.md#data-flow), [DECISIONS, ADR-021](../../../DECISIONS.md#adr-021-silver-upsert-one-availablenow-job-idempotent-merge-per-table) |
+
+## Качество и гарантии
+
+| Term (EN) | Объяснение (RU) | Где подробнее |
+|---|---|---|
+| Quarantine | Таблица `silver.quarantine` для событий, которые не удалось превратить в строку. У каждой записи есть причина (`unparsed_envelope`, `unknown_op`, `null_key`, `type_mismatch`, `null_required`; таблица без контракта целиком уходит с причиной `no_contract`). Ключ записи `(topic, kafka_partition, kafka_offset)`, поэтому повтор пакета ничего не добавляет. Повторно такие события не обрабатываются. | [OPERATIONS, Silver upsert](../../../OPERATIONS.md#silver-upsert), [interview notes, Data quality](../../../docs/interview-notes.md#data-quality) |
+| Data contract | Схема JSON Schema для каждой таблицы в `contracts/silver/`: какие поля приходят в событии и в какой тип silver они превращаются. Изменение контракта записывается в `DECISIONS.md`. | [contracts README](../../../contracts/README.md#silver-contract-format), [DECISIONS, ADR-020](../../../DECISIONS.md#adr-020-silver-contracts-and-timestamp-types) |
+| Reconcile | Сверка источника с хранилищем: `make reconcile` сравнивает Postgres и живые строки silver по 7 таблицам: число строк, множество первичных ключей, суммы decimal и отпечаток значений. Только читает. | [evidence, Reconciliation](../../../docs/evidence.md#reconciliation-source-against-silver) |
+| Row fingerprint | Отпечаток значений всех колонок контракта в строке. Им сравнивают источник с silver и silver с gold (проверка `dq_checks` и `reconcile`): совпадение значит, что не отличается ни одно значение. Время берётся с точностью до миллисекунд, деньги по масштабу контракта. | [evidence, ADR-020](../../../docs/evidence.md#adr-020-row-fingerprints), [interview notes, Data quality](../../../docs/interview-notes.md#data-quality) |
+| At-least-once | Гарантия доставки: каждое событие придёт хотя бы раз, повторы возможны. Так работают Debezium, Kafka и bronze. После жёсткой остановки Connect повторилось 253 события (2026-10-07). | [evidence, Failure scenarios](../../../docs/evidence.md#failure-scenarios), [interview notes](../../../docs/interview-notes.md#idempotency-and-exactly-once) |
+| Effectively-once | В проекте означает одно: конечное состояние silver равно источнику, потому что к доставке at-least-once добавлены идемпотентные приёмники. Это не сквозная транзакционная гарантия и не заявляется как таковая. Условия: Kafka и слот переживают простой читателя, у ключа один писатель, checkpoint соответствует таблице. | [ARCHITECTURE, Delivery guarantees](../../../ARCHITECTURE.md#delivery-guarantees-effectively-once), [interview notes](../../../docs/interview-notes.md#idempotency-and-exactly-once) |
+| Idempotency | Свойство операции: повтор даёт тот же результат. Повтор пакета bronze, слияние silver и `dbt build` результат не меняют: слияние применяет только более новый LSN, запоздалое событие не откатывает строку. | [ARCHITECTURE, Data flow](../../../ARCHITECTURE.md#data-flow), [interview notes](../../../docs/interview-notes.md#idempotency-and-exactly-once) |
+
+## Оркестрация и аналитика
+
+| Term (EN) | Объяснение (RU) | Где подробнее |
+|---|---|---|
+| Airflow DAG | Граф задач с расписанием в Airflow. В проекте DAG `silver_upsert`, `dbt_build`, `dq_checks`, `iceberg_maintenance` и `iceberg_orphans`; новый DAG стартует на паузе. | [OPERATIONS, Airflow](../../../OPERATIONS.md#airflow) |
+| Asset | Объект данных в Airflow 3, по событию которого запускается другой DAG. Задача `merge` DAG `silver_upsert` публикует Asset `lake.silver` после слияния, и по нему стартует `dbt_build`. DAG на паузе событие теряет и после снятия паузы его не получит, поэтому его запускают вручную. | [OPERATIONS, Airflow](../../../OPERATIONS.md#airflow), [ARCHITECTURE, Data flow](../../../ARCHITECTURE.md#data-flow) |
+| Pool | Ограничение Airflow на число одновременных задач. Пулы `lake_writers` и `gold_writers` по одному слоту: среди задач Airflow писатель в silver или в gold в каждый момент один. Ручные `make silver` и `make dbt-build` пул не ограничивает. `dbt_build` и обслуживание gold делят `gold_writers`. | [OPERATIONS, Airflow](../../../OPERATIONS.md#airflow), [dbt README](../../../dbt/README.md) |
+| dbt model | Запрос SQL, который dbt материализует в таблицу или представление. Проект dbt `marketplace` читает `lake.silver` и пишет в `lake.gold`; модели-таблицы создаются через `CREATE OR REPLACE`. | [dbt README](../../../dbt/README.md), [DECISIONS, ADR-030](../../../DECISIONS.md#adr-030-gold-dbt-on-trino-tables-per-run-one-incremental-mart) |
+| Staging | Модели `stg_<table>`: представления над семью таблицами silver, колонки переименованы, фильтра нет. Удалённые строки остаются с `is_deleted`. | [dbt README](../../../dbt/README.md) |
+| Intermediate | Промежуточные модели `int_*`: `int_orders_enriched` (заказ с клиентом и агрегатами позиций и платежей) и `int_daily_sales` (продажи по дням, полный пересчёт). | [dbt README](../../../dbt/README.md) |
+| Mart | Витрина для потребителя: `fct_*`, `dim_*`, `mart_*`. Таблицы пересоздаются при каждом запуске, кроме инкрементальной `mart_daily_sales`, которая заменяет целые даты покупки. | [dbt README](../../../dbt/README.md), [DECISIONS, ADR-030](../../../DECISIONS.md#adr-030-gold-dbt-on-trino-tables-per-run-one-incremental-mart) |
+| Grain | Что означает одна строка таблицы. Например, у `dim_customers` это `customer_unique_id`. Одно и то же имя метрики в разных таблицах может считаться на разном уровне. | [dbt README](../../../dbt/README.md), [dbt/models/docs.md](../../../dbt/models/docs.md) |
+| Exposure | Объявление в dbt о потребителе моделей. В проекте их два: дашборд Marketplace в Superset (`marketplace_superset`) и в Grafana (`marketplace_grafana`). | [`_exposures.yml`](../../../dbt/models/marts/_exposures.yml) |
+| GMV | Gross merchandise value: сумма `price` по живым позициям заказов, у которых статус не `canceled` и не `unavailable`. Доставка считается отдельно. | [dbt/models/docs.md](../../../dbt/models/docs.md) |
+| AOV | Average order value: GMV, делённый на число заказов, у которых статус не `canceled` и не `unavailable` и есть хотя бы одна живая позиция. | [dbt/models/docs.md](../../../dbt/models/docs.md) |
+| Trino | Движок SQL для интерактивных запросов и для dbt. Читает те же таблицы Iceberg через Lakekeeper. Входа нет, имя пользователя это только метка, а доступ `grafana` и `superset` ограничен чтением витрин в каталоге `lake_ro`. | [OPERATIONS, Query](../../../OPERATIONS.md#query), [DECISIONS, ADR-028](../../../DECISIONS.md#adr-028-read-only-bi-access-catalog-lake_ro-and-trino-file-based-access-control) |
+
+## Время и даты
+
+| Term (EN) | Объяснение (RU) | Где подробнее |
+|---|---|---|
+| Replay date shift | Реплеер сдвигает все даты датасета на одну константу, так что последняя покупка полной истории пришлась на день начальной загрузки. Реплей проиграл не всю историю, поэтому данные заканчиваются раньше. Без этого «сегодняшние» даты непонятны. | [ARCHITECTURE, Data flow](../../../ARCHITECTURE.md#data-flow), [dbt/models/docs.md](../../../dbt/models/docs.md) |
+| Business time vs processing time | Время бизнеса: `order_purchase_timestamp`, от него считаются все даты витрин. Время обработки: `_updated_at`, момент, когда silver слил строку. Для даты покупки его использовать нельзя. | [dbt/models/docs.md](../../../dbt/models/docs.md), [dbt README](../../../dbt/README.md) |
 
 ## Sources
 
 - [ARCHITECTURE, Layers](../../../ARCHITECTURE.md#layers)
+- [ARCHITECTURE, Data flow](../../../ARCHITECTURE.md#data-flow)
 - [ARCHITECTURE, Delivery guarantees: effectively-once](../../../ARCHITECTURE.md#delivery-guarantees-effectively-once)
 - [DECISIONS](../../../DECISIONS.md)
 - [interview notes](../../../docs/interview-notes.md)
-
-Содержание: запланировано.
+- [evidence](../../../docs/evidence.md)
+- [OPERATIONS](../../../OPERATIONS.md)
+- [contracts README](../../../contracts/README.md)
+- [streaming README](../../../streaming/README.md)
+- [dbt README](../../../dbt/README.md)
+- [dbt/models/docs.md](../../../dbt/models/docs.md)

@@ -343,3 +343,34 @@ def test_stage_outside_cache_is_refused(tree: dict[str, Path]) -> None:
                 str(tree["vendor"]),
             ]
         )
+
+
+def test_handbook_outside_repo_is_a_clean_usage_error(tmp_path: Path, capsys) -> None:
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    with pytest.raises(SystemExit) as exc:
+        stage.main(["--repo", str(repo), "--handbook", str(tmp_path / "elsewhere")])
+    assert exc.value.code == 2
+    assert "--handbook" in capsys.readouterr().err
+
+
+def test_dbt_cache_is_passed_to_the_generator(tree: dict[str, Path], tmp_path: Path) -> None:
+    log = tmp_path / "argv.txt"
+    generator = write(
+        tmp_path,
+        "gen.py",
+        f"import sys, pathlib\npathlib.Path({str(log)!r}).write_text(' '.join(sys.argv[1:]))\n",
+    )
+    cache = tmp_path / "dbt-cache"
+    for extra, expected in ((cache, f"--dbt-cache {cache}"), (None, None)):
+        stage.build_stage(
+            repo=tree["repo"],
+            docs=tree["docs"],
+            stage_dir=tree["stage"],
+            vendor=tree["vendor"],
+            generator=generator,
+            tracked=stage.all_files(tree["repo"]),
+            dbt_cache=extra,
+        )
+        argv = log.read_text(encoding="utf-8")
+        assert (expected in argv) if expected else ("--dbt-cache" not in argv)

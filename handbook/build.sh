@@ -3,6 +3,7 @@
 #   ./build.sh            fetch tools, render diagrams, stage, build the site into site/
 #   ./build.sh --check    the same, then diagram drift, offline links, typos, unit tests
 #   ./build.sh serve      stage, then `zensical serve` (restart to pick up edited pages)
+#   ./build.sh dbt        manual only, needs Trino: dbt docs and column lineage into .cache/dbt
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -18,8 +19,9 @@ case "${1:-}" in
   "") ;;
   --check) mode="check" ;;
   serve) mode="serve" ;;
+  dbt) mode="dbt" ;;
   *)
-    echo "usage: build.sh [--check | serve]" >&2
+    echo "usage: build.sh [--check | serve | dbt]" >&2
     exit 2
     ;;
 esac
@@ -111,7 +113,17 @@ run_tests() {
     python -m pytest -p no:cacheprovider handbook/tests -q)
 }
 
+generate_dbt() {
+  py tools/dbt_docs.py --repo "$repo" --handbook "$here" --exclude-newer "$exclude_newer"
+}
+
 total=$SECONDS
+if [[ "$mode" == "dbt" ]]; then
+  choose_network
+  step "dbt docs and lineage" generate_dbt
+  echo "build ok (dbt, $((SECONDS - total)) s)"
+  exit 0
+fi
 step "fetch" ./tools/fetch.sh
 choose_network
 if [[ "$mode" == "serve" ]]; then

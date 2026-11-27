@@ -15,3 +15,9 @@ exclude = [
   '/site/repo/\.claude/',
   '/site/repo/\.env\.example',
 ]
+# The dbt docs and colibri pages are generated single-file apps: skip them as input files
+# (`exclude` only filters link targets, not the files that are scanned).
+exclude_path = [
+  '(^|/)site/dbt-docs/',
+  '(^|/)site/lineage-colibri/',
+]

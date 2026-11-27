@@ -194,3 +194,34 @@ def test_main_does_not_call_every_problem_a_parse_error(
     err = capsys.readouterr().err
     lines = [line for line in err.splitlines() if "runbook not found" in line]
     assert code == 1 and len(lines) == 1 and "could not parse" not in lines[0]
+
+
+def docs_repo(tmp_path: Path, block_name: str) -> Path:
+    import shutil
+
+    repo = tmp_path / "repo"
+    shutil.copytree(FIX, repo)
+    models = repo / "dbt/models"
+    (models / "docs.md").write_text(
+        "{% docs gmv %}\nGMV is the sum of price.\nSecond line.\n{% enddocs %}\n", encoding="utf-8"
+    )
+    (models / "marts/_docs.yml").write_text(
+        "models:\n  - name: m_docs\n    columns:\n      - name: gmv\n"
+        f"        description: \"{{{{ doc('{block_name}') }}}}\"\n",
+        encoding="utf-8",
+    )
+    return repo
+
+
+def test_columns_substitutes_doc_blocks(tmp_path: Path) -> None:
+    problems: list[str] = []
+    text = g.gen_columns(docs_repo(tmp_path, "gmv"), problems)
+    assert "GMV is the sum of price. Second line." in text
+    assert "doc(" not in text
+    assert not any("gmv" in p for p in problems)
+
+
+def test_columns_unknown_doc_block_is_a_problem(tmp_path: Path) -> None:
+    problems: list[str] = []
+    g.gen_columns(docs_repo(tmp_path, "nope"), problems)
+    assert any("nope" in p for p in problems)

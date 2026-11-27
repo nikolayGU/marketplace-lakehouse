@@ -1,0 +1,6 @@
+{"metadata": {"generated_at": "2026-11-27T10:00:00.000000Z"},
+ "nodes": {"model.p.a": {"resource_type": "model"}, "model.p.b": {"resource_type": "model"},
+           "test.p.t1": {"resource_type": "test"}, "test.p.t2": {"resource_type": "test"}, "test.p.t3": {"resource_type": "test"},
+           "seed.p.s": {"resource_type": "seed"}},
+ "sources": {"source.p.x": {}},
+ "exposures": {"exposure.p.e1": {}, "exposure.p.e2": {}}}

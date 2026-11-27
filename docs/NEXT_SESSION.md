@@ -1,4 +1,4 @@
-# Следующая сессия: пакет 23, этап 3
+# Следующая сессия: пакет 23, этап 5
 
 Запуск из корня репо в WSL: `claude --model opus --permission-mode acceptEdits` (не `--bare`,
 не `bypassPermissions`). Текст ниже копируется в сессию как есть.
@@ -11,22 +11,25 @@ AGENTS.md, docs/planning/13-harness.md; план: docs/planning/23-handbook/READ
 на Sonnet, проверяют независимо на Opus; ты распределяешь, сводишь, коммитишь.
 
 Холодный старт, только чтение, вывод в отчёт: git status --short; git branch --show-current (если
-не study/handbook, спросить владельца); git log --oneline -3 (два последних: этапы 2 и 1);
-docker ps --format '{{.Names}} {{.Status}}' | sort; make verify-fast; cd handbook &&
+не study/handbook, спросить владельца); git log --oneline -3 (последние: этапы 3, 2, 1);
+docker ps -a --format '{{.Names}} {{.Status}}' | sort; make verify-fast; cd handbook &&
 ./build.sh --check (ждём build ok). Просмотр: ./build.sh serve, http://localhost:8000/.
 
-Этапы 1 и 2 закоммичены. Порядок этапов по решению владельца: 2, 3, 5, 4, 6, 7. Следующий этап 3
-(implementation-plan.md): главы arc42 3-8, 10, 11 по-английски; Start Here и Glossary (термин EN,
-объяснение RU); страницы Data Reference; новые схемы D01 Context, D04 Deployment, D09 ERD gold в
-стиле enterprise с dark для постов; dbt docs generate --static и lineage dbt-colibri (владелец
-разрешил 27.11: только чтение Trino, dbt compile и docs generate с --target-path во временную
-папку, dbt/target не трогать). Спроси «ок» на этап 3, если его нет в журнале «ок» HANDOFF; если
-в implementation-plan.md есть «Остаток ревью этапа 2», закрой его первым шагом.
+Этапы 1-3 закоммичены. Порядок этапов по решению владельца: 2, 3, 5, 4, 6, 7. Следующий этап 5
+(implementation-plan.md): D03 Component, D07 lineage даты и on-time rate, D11 прогон
+silver_upsert и dbt_build, D13 состояния заказа (Mermaid), D14 отказы и восстановление; по
+желанию владельца D15 и D16; плюс страница engineering/tests.md (остаток С3 этапа 3). Первым
+шагом закрой «Остаток ревью этапа 3» (Р3-1..Р3-4). Спроси «ок» на этап 5, если его нет в журнале
+«ок» HANDOFF. Каждая схема: model.d2, enterprise.d2, dark.d2,
+facts.md с file:line и Gaps; auditor сверяет с кодом, reviewer на diff. Таблица M1-M4 в
+implementation-plan.md (расхождения в main) ждёт решения владельца, в пакете не правится.
 
-Стенд: 7 контейнеров с кодом 127 после перезапуска хоста 26.11 (superset, superset-mcp,
-airflow-scheduler, kafka-connect, три экспортера); без «ок» не поднимать и не чинить. Подъём
-kafka-connect допишет в bronze, подъём airflow-scheduler сразу запустит silver_upsert, dbt_build и
-iceberg_maintenance (записи в silver и gold): в «ок» называть это поимённо. verify-fast Connect
-не проверяет. Хук остановки просит make verify-fast после правок исходников и картинок в
-handbook/. Отчёт ревьюера для отметки: ровно одна строка «Вердикт:», «Предмет: код», «Дерево:».
+Стенд: 7 контейнеров с кодом 127 с 26.11 (superset, superset-mcp, airflow-scheduler,
+kafka-connect, три экспортера). Причина найдена 27.11: Docker Desktop после перезапуска хоста
+стартовал их раньше, чем WSL отдал файлы bind mount (`not a directory`), повтора нет. Без «ок» не
+поднимать. Владельцу предложены шаги: docker start экспортеров; superset и superset-mcp;
+kafka-connect (допишет в bronze); airflow-scheduler (сразу silver_upsert, dbt_build, dq_checks:
+записи в silver и gold). Если «ок» не дан, спроси поимённо. verify-fast Connect не проверяет.
+Хук остановки просит make verify-fast после правок исходников и картинок в handbook/. Отчёт
+ревьюера для отметки: ровно одна строка «Вердикт:», «Предмет: код», «Дерево:».
 ```

@@ -101,3 +101,37 @@ lang="ru"; страница context содержит div bpmn-diagram (1)
 ==> tests          41 passed
 build ok (check, 3 s)        # тёплый кэш инструментов
 ```
+
+## dbt docs generate --static и dbt-colibri, 27.11 12:22 UTC, по «ок» владельца на этап 3
+
+```text
+$ cd handbook && /usr/bin/time -f '%e s, %M KB' ./build.sh dbt
++ uv run --no-sync dbt docs generate --static --profiles-dir . --target dev \
+    --target-path <handbook>/.cache/dbt/target --log-path <handbook>/.cache/dbt/logs
++ uvx --from dbt-colibri==0.3.7 --exclude-newer 2026-11-27 colibri generate \
+    --manifest .../target/manifest.json --catalog .../target/catalog.json \
+    --output-dir <handbook>/.cache/dbt/colibri --disable-telemetry
+Found 17 models, 65 data tests, 1 seed, 7 sources, 2 exposures, 502 macros
+Catalog written to <handbook>/.cache/dbt/target/catalog.json
+build ok (dbt, 11 s)
+11.15 s, 144868 KB
+target: static_index.html 2544917 B, index.html 1709115 B, manifest.json 802342 B, catalog.json 33514 B
+colibri: index.html 4108662 B, colibri-manifest.json 295352 B
+manifest metadata: send_anonymous_usage_stats False, generated_at 2026-11-27T12:22:00Z, dbt 1.10.23
+dbt/target/manifest.json, dbt/logs/dbt.log: mtime 2026-11-21 16:37:25 до и после, не тронуты
+```
+
+Риск R5, сеть из этих страниц, статически по тексту HTML (браузерный журнал сети не снимался,
+нужен Chromium, этап 6):
+
+```text
+внешних хостов по grep 'https?://': static_index.html 26, colibri/index.html 19, вместе 40
+dbt docs: Snowplow (fuzzed.getdbt.com) включается вызовом
+  c.init({ track: f.send_anonymous_usage_stats, ... }); в manifest send_anonymous_usage_stats: false
+colibri: PostHog (eu.i.posthog.com) пропускается, если window.colibriTelemetry===!1;
+  в файле `colibriTelemetry = false` от --disable-telemetry
+```
+
+Абсолютные пути: в копиях на сайте `gen_reference.py` (`scrub_paths`) заменяет корень репо,
+кэш и домашнюю папку заглушками; `grep -c '/home/'` по `site/dbt-docs/index.html` и
+`site/lineage-colibri/index.html` даёт 0 и 0.
