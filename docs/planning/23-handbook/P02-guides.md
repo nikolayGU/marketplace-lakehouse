@@ -1,7 +1,7 @@
 # P02. Этап 8: руководства по изменениям G0-G8
 
-Статус: не начат, «ок» владельца на этап 8 дан 02.12. Исполняет новая сессия на Opus:
-`/task docs/planning/23-handbook/P02-guides.md`.
+Статус: исполнен 02.12.2026, коммит `b200a05`; ждёт чтения владельцем (стоп после G4 снят
+владельцем 02.12, образец проверил `auditor`). «Итог» внизу.
 
 ## Цель
 
@@ -20,7 +20,7 @@
 | G1 | Connect and query gold | `query-gold.md` | прогон `scout` | живые `select` 02.12 не выполнены |
 | G2 | Add a source table up to silver | `add-source-table.md` | частичные `d8b00cd`, `1ec9df4`, `1029e48` | восьмую таблицу никто не добавлял |
 | G3 | Add or change a column | `add-column.md` | частичный `db3e27f` | всё после источника: контракт, silver, dbt |
-| G4 | Add a dbt model, metric or gold column | `add-dbt-model.md` | `b279ae4` | `docs.md`, exposure, новая модель целиком |
+| G4 | Add a dbt model, metric or gold column | `add-dbt-model.md` | `b279ae4`; аудит 02.12 нашёл ещё `580e608`, `2d8d60e`, `4a237fe`, `85f84bb` | столбец в инкрементальной витрине (`--full-refresh`), откат |
 | G5 | Add a DAG or a task | `add-dag.md` | `84772f8`, `617a8b0` | правила `dags-check` появились позже образцов |
 | G6 | Add an alert with a runbook | `add-alert.md` | `610694d`, `c2d711c` | новый файл runbook |
 | G7 | Add a data quality check | `add-quality-check.md` | `85f84bb`, `8164afe` | новая проверка dbt |
@@ -67,14 +67,16 @@ G2, места в порядке правки.
 6. `airflow/dags/lakehouse/settings.py:30` (`SILVER_KEYS`; от него `SOURCE_TABLES` 40 и
    `MAINTENANCE_TABLES` 44).
 7. `airflow/dags/lakehouse/reconcile.py`, словарь `TABLES`.
-8. `scripts/verify.sh:70-74`: литерал из 7 имён и `[ "$tables" = 7 ]`. Теста на это место `scout`
-   не нашёл: проверить `grep -n "7" tests/unit/test_verify_script.py`.
+8. `scripts/verify.sh:70-74`: литерал из 7 имён и `[ "$tables" = 7 ]`. Его держит тест
+   `tests/unit/test_verify_script.py:388` (`test_verify_script_table_literal_is_the_seven_contracts`):
+   список и число берутся из `contracts/silver/*.json`, новая таблица с контрактом без правки
+   литерала его роняет (сверка 02.12 на `47a3233`).
 9. dbt, если таблица нужна gold: `dbt/models/staging/_sources.yml`, `stg_<table>.sql`.
 10. Строки, которые уже лежат в таблице источника: начальный снимок коннектора давно прошёл,
     нужен инкрементальный через таблицу сигналов (ADR-019, `DECISIONS.md:248`; `make cdc-snapshot`,
     `Makefile:115`; запись в источник, согласие владельца).
-11. Кто пишет в новую таблицу: в стенде это реплеер (`oltp/replayer/load.py:24-29`, список
-    исторических файлов; `oltp/replayer/state.py:24-27`, таблицы `replay.*`). Без писателя таблица
+11. Кто пишет в новую таблицу: в стенде это реплеер (`oltp/replayer/load.py:25-30`, `HISTORY`, список
+    исторических файлов; `oltp/replayer/state.py:25-28`, таблицы `replay.*`). Без писателя таблица
     пуста и сверка ничего не доказывает: в руководстве это отдельный шаг с меткой Not proven.
 - Тесты: `tests/unit/test_contracts.py:78`, `:88`, `:144`; `tests/unit/test_reconcile.py:36`
   (`test_all_seven_source_tables_are_covered`); `tests/unit/test_dags.py`
@@ -176,14 +178,14 @@ G8. Источники: `handbook/README.md` и раздел «Языки» по
 
 ## Готово, когда
 
-- [ ] `ls handbook/docs/guides/*.md | wc -l` -> `20`
-- [ ] `cd handbook && ./build.sh --check` -> `build ok (check, N s)`
-- [ ] `grep -rniE 'agent|claude|subagent|агент' handbook/docs/guides | wc -l` -> `0`
-- [ ] `grep -c 'lake_ro' handbook/docs/guides/query-gold.md` -> не меньше 3
-- [ ] `grep -c 'Not proven' handbook/docs/guides/add-source-table.md` -> не меньше 1
-- [ ] `git diff main --stat -- . ':!handbook' ':!docs/planning' ':!docs/HANDOFF.md' ':!docs/NEXT_SESSION.md' ':!.pre-commit-config.yaml' ':!.gitignore'` -> пусто
-- [ ] `make check` -> успех; `make verify-fast` -> `verify ok`
-- [ ] Владелец прочитал G4 на двух языках и сказал «дальше»
+- [x] `ls handbook/docs/guides/*.md | wc -l` -> `20`
+- [x] `cd handbook && ./build.sh --check` -> `build ok (check, N s)`
+- [x] `grep -rniE 'agent|claude|subagent|агент' handbook/docs/guides | wc -l` -> `0`
+- [x] `grep -c 'lake_ro' handbook/docs/guides/query-gold.md` -> не меньше 3
+- [x] `grep -c 'Not proven' handbook/docs/guides/add-source-table.md` -> не меньше 1
+- [x] `git diff main --stat -- . ':!handbook' ':!docs/planning' ':!docs/HANDOFF.md' ':!docs/NEXT_SESSION.md' ':!.pre-commit-config.yaml' ':!.gitignore'` -> пусто
+- [x] `make check` -> успех; `make verify-fast` -> `verify ok`
+- [ ] ~~Владелец прочитал G4 на двух языках и сказал «дальше»~~ снято владельцем 02.12 («Без стопа»); весь набор владелец читает после пакета
 
 ## Не входит
 
@@ -207,4 +209,64 @@ G8. Источники: `handbook/README.md` и раздел «Языки» по
 
 ## Итог
 
-Заполняет исполнитель по разделу 6 `13-harness.md`.
+02.12.2026, оркестратор на Opus в той же сессии, что P01: владелец сказал «начни новую сессию с
+этого промпта и всё сам». Новую сессию оркестратор открыть не может, поэтому пакет исполнен
+здесь; «всё сам» записано как рутина сессии (журнал «ок» HANDOFF). Решение владельца в сессии:
+стоп после образца G4 снят («Без стопа»): образец проверил `auditor`, весь набор владелец читает
+после пакета.
+
+```text
+Критерий: «Готово, когда», строки 1-7
+Изменение: b200a05 (29 файлов, +3181): handbook/docs/guides/ (индекс и G0-G8, у каждой страницы
+  перевод .ru.md), handbook/tests/test_guides.py, раздел навигации «Руководства» / «Guides» в
+  handbook/zensical.toml и handbook/zensical.en.toml, строка «Что роль меняет» в шести
+  handbook/docs/roles/*.md
+Проверка (02.12 ~17:10 UTC, дерево 6b4b606 на HEAD 47a3233, закоммичено как b200a05):
+  cd handbook && ./build.sh --check -> обе сборки «No issues found», lychee по ru и en «0 Errors»,
+    392 passed, build ok (check, 14 s)
+  ls handbook/docs/guides/*.md | wc -l -> 20
+  grep -rniE 'agent|claude|subagent|агент' handbook/docs/guides | wc -l -> 0
+  grep -c lake_ro handbook/docs/guides/query-gold.md -> 21
+  grep -c 'Not proven' handbook/docs/guides/add-source-table.md -> 23
+  git diff main --stat (с исключениями пакета) -> пусто
+  make check -> 2245 passed, 149 skipped; make verify-fast -> verify ok (дерево 45f0e72,
+    после него менялись только страницы)
+Независимо: четыре auditor (G4; G0, G1, G8; G2, G3, G7; G5, G6 и строки ролей), два круга
+  правок страниц; reviewer документа: «вернуть» (1 высокое: ложный зелёный полного verify в G0
+  без пересборки образа Spark), после второго круга «принять с замечаниями» (2 средних и 3 низких,
+  средние и низкие 3, 4 исправлены оркестратором по предложениям ревьюера);
+  reviewer кода: «принять с замечаниями» (3 средних), после круга «принять с замечаниями»
+  (2 средних, 3 низких, ниже)
+Не проверено: шаги руководств на стенде (пакет платформу не меняет, метки Not proven);
+  интерактивная сессия Trino CLI в G1; чтение владельцем
+Риски: ниже
+```
+
+G1: три `select` в `lake_ro.gold` под `superset` 02.12 15:19 UTC (команды и вывод на странице,
+сырьё собирал `scout`). Аудит и ревью нашли и закрыли среди прочего: Not proven на шагах G4,
+G5, G6, G7, у которых образцы в истории есть (`580e608`, `2d8d60e`, `4a237fe`, `85f84bb`,
+`0134d57`, `780795e`, `432190e`, `649cb68`, `78b3754`, `f648243`, `f723d5e`); паузы DAG до
+правки смонтированного кода (`airflow/dags`, `dbt/` живые в Airflow); пересборку образа Spark до
+полного `make verify` для `streaming/` и `contracts/`; запись изменения контракта в DECISIONS.md
+(`contracts/README.md:3`); проверку загруженного правила через `/api/v1/rules`.
+
+Решения оркестратора (обратимые, строкой): без промежуточного коммита образца (стоп снят), список
+страниц в тесте сразу полный; по два руководства на `docs-writer`, а не по одному; перевод в
+четыре прохода после аудита английского; русские заголовки шаблона сведены к одному варианту
+(«Что пишет данные и кто согласует», «Разобранный пример»), «гайд» заменён на «руководство»,
+MERGE не переводится; второй вложенный заголовок Steps в G1 переименован в Query steps.
+
+Открыто (низкие и средние, не держат коммит):
+- `test_guides.py`, средние ревью кода: (1) assert по подстроке строки находки (путь tmp содержит
+  имя теста), правило «`:N` сразу после ссылки это строка, а не порт» тестом не держится;
+  (2) уровень страницы не сверяется, если ячейку индекса не удалось разобрать (сейчас обе
+  таблицы разбираются целиком, зелёный честный). Низкие: `check_facts` режет ограду по-своему
+  (`~~~` с ```` ``` ```` внутри); хеши индекса не проверяются; ru-фикстура без проверки диапазона.
+  Закрыть при следующей правке теста (P05 или P06): третий круг кода регламент не даёт.
+- Русские страницы: глагол согласия ещё в трёх формах («согласует», «утверждает», «одобряет»);
+  свести при проходе переводов P05. Слова «снимок», «витрина», «сверка», «карантин» оставлены:
+  русская версия глоссария пользуется ими же.
+- `handbook/tests/test_guides.py` ссылки G8 на свои строки (`:29`, `:270`): любая правка теста
+  сдвигает их, тест это ловит.
+
+Риски: R11 (шаги никто не исполнял) остаётся, проба свежим агентом в P06 (критерий 2.20).
