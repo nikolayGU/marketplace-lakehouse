@@ -46,6 +46,9 @@ P1: нужна для первой версии справочника. P2: вт
 | D15 | Наблюдаемость: метрики, алерты, дашборды, runbook | data flow | platform | `observability/`, ADR-023 | P3 | новая |
 | D16 | Граница доступа: `lake_ro`, порты на 127.0.0.1 | context | platform | ADR-028, ADR-029 | P3 | новая |
 | D17 | Анимированный путь события для поста | D2 boards в GIF, MP4 | читатель канала | D10 | P3 | новая |
+| D19 | Анатомия события CDC: строка WAL, слот, envelope Debezium, ключ и значение записи Kafka | data flow | ученик, DE | `oltp/init/01-debezium.sh`, `connect/shop-connector.json`, `contracts/cdc-envelope.schema.json` | P2, урок 3 | новая (пересмотр 02.12) |
+| D20 | Топик, партиции и offset против checkpoint Spark: кто что помнит | data flow | ученик, DE | `streaming/spark_jobs/bronze_cdc_ingest.py`, `offsets.py`, `make kafka-topics` | P2, уроки 4 и 5 | новая (пересмотр 02.12) |
+| D21 | Таблица Iceberg изнутри: указатель каталога, metadata, список манифестов, манифесты, файлы данных и удалений | structure | ученик, DE | `streaming/spark_jobs/catalog.py`, `silver_upsert.py:35-37`, метатаблицы `$snapshots` и `$files` в Trino (только чтение) | P2, уроки 6 и 7 | новая (пересмотр 02.12) |
 
 Итого P1: 9 схем, из них 6 уже есть прототипами (D02, D05, D06, D08, D10, D12) в пяти папках
 `handbook/docs/diagrams/prototypes/`. P3 (D15, D16, D17) делаются на этапах 5 и 6 по желанию
