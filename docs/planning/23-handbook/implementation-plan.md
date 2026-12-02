@@ -234,6 +234,9 @@ Lakekeeper, Prometheus; `_icons/LICENSES.md` с sha256), каждый ссылк
 | П18-6 | Исключение `_icons` из `trailing-whitespace` и `end-of-file-fixer` (`.pre-commit-config.yaml`) шире нужного: попадает и `_icons/LICENSES.md`; сузить до `\.(svg\|png)$`, тест | `.pre-commit-config.yaml`, `handbook/tests/test_icons.py` |
 | П18-5 | Решение владельца: переделывать ли D01, D02, D05 так же | |
 
+П18-1, П18-2, П18-6 закрыты в P01 (`d5ba802`); П18-3 и П18-5 владелец 02.12: «нет», отдельных
+пакетов не будет; П18-4 остаётся пробе владельца и P06.
+
 ## Этап 6. Медиа для Telegram-канала
 
 PNG 1280-2560 px из схем; анимированный путь события (D2 boards → GIF → MP4); ролики терминала

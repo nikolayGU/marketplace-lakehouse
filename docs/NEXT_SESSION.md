@@ -1,10 +1,15 @@
-# Следующая сессия: пакет 23, исполнение пакетов P01-P08
+# Следующая сессия: пакет 23, исполнение пакетов P02-P08
+
+P01 исполнен 02.12 (`d5ba802`, `bd8cdc1`, «Итог» в файле пакета): сайт двуязычный, своя страница
+пишется на языке раздела, перевод рядом как `x.ru.md` или `x.en.md` (правила в `handbook/README.md`,
+раздел «Языки»). От владельца ждёт одна проба: переключить язык на `./build.sh serve` на странице
+`architecture/index`.
 
 Запуск из корня репо в WSL: `claude --model opus --permission-mode acceptEdits` (не `--bare`,
-не `bypassPermissions`). Первый пакет:
+не `bypassPermissions`). Следующий пакет:
 
 ```text
-/task docs/planning/23-handbook/P01-d18-rest-and-languages.md
+/task docs/planning/23-handbook/P02-guides.md
 ```
 
 Текст ниже копируется в сессию, если пакет запускается без `/task`.
@@ -28,7 +33,7 @@ make verify-fast; cd handbook && ./build.sh --check (ждём build ok). Про�
 http://localhost:8008/ (порт 8000 у oltp-replayer).
 
 Шаги руководств и упражнения уроков не исполняются: платформа не меняется. Ждут решения
-владельца: вариант доставки (P08), владелец витрин в meta dbt, M1-M4, П18-3, П18-5.
+владельца: вариант доставки (P08), владелец витрин в meta dbt, M1-M4.
 
 Стенд: после перезапуска хоста проверь контейнеры Exited (127) и пустые папки bind mount (у
 dag-processor 0 DAG): чинится docker start и docker restart только по «ок» с поимённым списком

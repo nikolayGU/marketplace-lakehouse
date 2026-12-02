@@ -1,7 +1,7 @@
 # P01. Остаток пилота D18 и два языка сайта
 
-Статус: не начат. Исполняет новая сессия на Opus, оркестратор по `13-harness.md`:
-`/task docs/planning/23-handbook/P01-d18-rest-and-languages.md`.
+Статус: исполнен 02.12.2026, коммиты `d5ba802` (часть А) и `bd8cdc1` (часть Б); ждёт пробы
+владельца на `./build.sh serve` (последний открытый пункт «Готово, когда»). «Итог» внизу.
 
 ## Цель
 
@@ -178,19 +178,19 @@ pytest handbook/tests -q` из корня репо, или целиком `cd ha
 
 ## Готово, когда
 
-- [ ] `cd handbook && ./build.sh --check` -> последняя строка `build ok (check, N s)`
-- [ ] `ls handbook/site` -> `en  index.html  ru` (после `rm -r handbook/site` по «ок» и сборки)
-- [ ] `diff <(cd handbook/site/ru && find . -name '*.html' | sort) <(cd handbook/site/en && find . -name '*.html' | sort)` -> пусто
-- [ ] `grep -c 'hreflang' handbook/site/en/architecture/index.html` -> не меньше 2
-- [ ] `grep -l 'exists only in Russian' -r handbook/site/en/start | head -1` -> есть файл
-- [ ] `grep -rln 'exists only in Russian\|только на английском' handbook/site/*/repo handbook/site/*/diagrams/*/facts.html | wc -l` -> `0`
-- [ ] `grep -l 'только на английском' handbook/site/ru/reference/*.html handbook/site/ru/engineering/{dags,make-commands,ports-profiles}.html | wc -l` -> `0`
-- [ ] `make check` -> успех, `.check-stamp` обновлён
-- [ ] `make verify-fast` -> последняя строка `verify ok`
+- [x] `cd handbook && ./build.sh --check` -> последняя строка `build ok (check, N s)`
+- [x] `ls handbook/site` -> `en  index.html  ru` (после `rm -r handbook/site` по «ок» и сборки)
+- [x] `diff <(cd handbook/site/ru && find . -name '*.html' | sort) <(cd handbook/site/en && find . -name '*.html' | sort)` -> пусто
+- [x] `grep -c 'hreflang' handbook/site/en/architecture/index.html` -> не меньше 2
+- [x] `grep -l 'exists only in Russian' -r handbook/site/en/start | head -1` -> есть файл
+- [x] `grep -rln 'exists only in Russian\|только на английском' handbook/site/*/repo handbook/site/*/diagrams/*/facts.html | wc -l` -> `0`
+- [x] `grep -l 'только на английском' handbook/site/ru/reference/*.html handbook/site/ru/engineering/{dags,make-commands,ports-profiles}.html | wc -l` -> `0`
+- [x] `make check` -> успех, `.check-stamp` обновлён
+- [x] `make verify-fast` -> последняя строка `verify ok`
 - [ ] Владелец на `./build.sh serve` (http://localhost:8008/) переключил язык на странице
       `architecture/index` и остался на той же странице; с диска (`site/index.html`) тоже
-- [ ] `git status --short` пуст после коммитов частей и коммита `docs:` с «Итогом»
-- [ ] `git ls-remote --heads origin study/handbook` -> пусто (ветка не отправлена)
+- [x] `git status --short` пуст после коммитов частей и коммита `docs:` с «Итогом»
+- [x] `git ls-remote --heads origin study/handbook` -> пусто (ветка не отправлена)
 
 ## Не входит
 
@@ -212,4 +212,93 @@ pytest handbook/tests -q` из корня репо, или целиком `cd ha
 
 ## Итог
 
-Заполняет исполнитель по разделу 6 `13-harness.md`.
+02.12.2026, оркестратор на Opus по `/task`. Решения владельца в сессии (журнал «ок» HANDOFF):
+рутина сессии «да»; «ок» на `rm -r handbook/site` (выполнен 14:33 UTC: до 18 записей, после
+папки нет, после сборки `en index.html ru`); П18-3 «нет» (окно с прокруткой на D18 остаётся,
+отдельного пакета нет); П18-5 «нет»; третий круг исправлений части А сверх регламента.
+
+### Часть А
+
+```text
+Критерий: «Шаги», часть А, А1-А3
+Изменение: d5ba802: handbook/tools/png_source.py, handbook/tests/test_icons.py, .pre-commit-config.yaml
+Проверка: pytest handbook/tests -> 307 passed; ./build.sh --check -> build ok (check, 110 s);
+  make check -> 2245 passed, 149 skipped; make verify-fast -> verify ok (дерево 53745b3);
+  02.12 14:28-14:31 UTC, HEAD 83d9552
+Независимо: reviewer, четыре прохода: «принять с замечаниями» (1 средняя, 4 низких), «вернуть»
+  (`\bclick\b` пропускал Clicking, ослабление против HEAD), «вернуть» (`...@icons/` уходил в PNG,
+  регрессия против HEAD), после третьего круга «принять»; новые тесты на коде HEAD: 110 failed, 77 passed
+Не проверено: нет
+Риски: ложное срабатывание строгих правил (метка с текстом «@icons», слово с «click» внутри,
+  например clickstream) роняет сборку с понятным текстом; так выбрано: промах тихо унёс бы
+  логотипы и клики в PNG для постов
+```
+
+Итоговые правила (`png_source.py`, docstring): оверлей узнаётся по файлу, в который разрешается
+путь импорта (`icons/`, `./icons`, `icons.legend`, `@ icons` значат `icons.d2`), и снимается только
+спредом целой строкой в самом `enterprise.d2`; любая другая запись оверлея и любой импорт в
+`enterprise.d2`, кроме спреда целой строкой, это отказ; ключи `icon`, `link`, `tooltip` ловятся и с
+пробелом перед двоеточием; click ищется подстрокой без учёта регистра (не слабее HEAD, который
+искал `Click`). Exclude pre-commit: `_icons/.*\.(svg|png)$`, `LICENSES.md` проверяется.
+Процесс: исполнитель в кругах 1-3 писал код раньше тестов; что новые тесты падают без правки,
+подтверждено прогоном против HEAD (оркестратор: 50 failed после круга 1; reviewer: 110 failed
+после круга 3).
+
+### Часть Б
+
+```text
+Критерий: «Готово, когда», строки 1-9, 11, 12
+Изменение: bd8cdc1: handbook/tools/stage.py, handbook/languages.toml, handbook/zensical.toml,
+  handbook/zensical.en.toml, handbook/docs/assets/js/lang-switch.js, handbook/build.sh,
+  handbook/lychee.toml, тесты test_stage.py, test_site_configs.py, test_build_scripts.py,
+  test_translations.py, переводы docs/index.en.md и docs/architecture/index.ru.md,
+  handbook/README.md (команды, раздел «Языки»), docs/roles/platform.md (ссылка на runbooks)
+Проверка (02.12 ~15:00 UTC, дерево ce5ac4d на HEAD d5ba802, закоммичено как bd8cdc1):
+  cd handbook && ./build.sh --check -> обе сборки «No issues found» со --strict, lychee по ru и en
+    «0 Errors», 360 passed, build ok (check, 15 s)
+  ls handbook/site -> en index.html ru
+  diff наборов *.html site/ru и site/en -> пусто (90 страниц в каждом)
+  grep -c hreflang handbook/site/en/architecture/index.html -> 4
+  grep -l 'exists only in Russian' -r handbook/site/en/start | head -1 -> site/en/start/what-is-this.html
+  пометки в site/*/repo и diagrams/*/facts.html -> 0
+  «только на английском» в site/ru/reference/*.html и engineering/{dags,make-commands,ports-profiles}.html -> 0
+  make check -> 2245 passed, 149 skipped; make verify-fast -> verify ok
+  git ls-remote --heads origin study/handbook -> пусто
+Независимо: reviewer: «принять с замечаниями» (2 средних, 6 низких); средние и низкие 3, 6, 7, 8
+  исправлены, повтор: «принять с замечаниями» (2 низких); новые тесты на коде HEAD: 51 failed,
+  32 passed, точечные мутации stage.py, конфигов, lychee и build.sh красные
+Не проверено: проба владельца на ./build.sh serve («Готово, когда», строка 10)
+Риски: ниже
+```
+
+Замена пробы владельца до неё: headless Chromium (Playwright 1.48.0, chromium-1140 из кэша),
+скрипт в scratchpad сессии (сценарий для `browser_check.py` P06): по http en/architecture ->
+ru/architecture, ru/architecture -> en/architecture, ru/start/glossary.html#offset ->
+en/start/glossary.html#offset, en/index -> ru/index, переход по ссылке и затем переключение: 5 из
+5; с диска первые четыре: 4 из 4. `./build.sh serve`: `/`, `/ru/architecture/index.html`,
+`/en/architecture/index.html` отвечают 200.
+
+Решения оркестратора (обратимые, строкой): язык `x.md` всегда из `languages.toml`, перевод с
+суффиксом его же языка это ошибка сборки; пометка `!!! note` сразу после первого заголовка;
+подписи nav русского конфига не менялись, английские переведены; на странице с переводом
+повторный заголовок без явного `{ #id }` это находка теста (Zensical даёт повтору якорь `_1`,
+правило GitHub `-1`); переключатель пропускает клики с модификаторами (открыть в новой вкладке).
+
+Найдено и исправлено вне шагов: `roles/platform.md:9` ссылался на папку `../../../docs/runbooks`.
+`stage.py` переписывает только ссылки на файлы, и в старой раскладке ссылка случайно попадала в
+исходную папку репозитория; на уровень глубже lychee дал «File not found». Теперь
+`../../../OPERATIONS.md#runbooks`.
+
+Не исправлено, низкие замечания ревью:
+- `test_translations.py`, `Page.repeated()`: неявный якорь, совпавший с явным id ниже по
+  странице, не ловится (Zensical даст первому `_1`). Закрыть в P05 до массовых переводов.
+- Тест индекса сайта не проверяет отдельным случаем ветку «цели meta refresh нет».
+- instant-навигация на сайте не работает: при пустом `site_url` в `sitemap.xml` относительные
+  `<loc>`, тема не перехватывает клики, каждый переход это полная загрузка. Переключатель
+  проверен на полной загрузке (пятый случай выше тоже полная загрузка). Повторить в P08, если
+  будет задан `site_url`.
+- Фрагмент `handbook/README.md` про правила части А попал в коммит части Б (сказано в сообщении
+  коммита).
+
+Риски: dbt docs и colibri копируются в оба сайта (по 2,5 и 4 MB), приемлемо. Перевод без явных
+id в порядке заголовков тест не пропустит; P05 опирается на это правило.
