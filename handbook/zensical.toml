@@ -1,9 +1,10 @@
 [project]
 site_url = ""
-site_name = "Marketplace Lakehouse: handbook"
-site_dir = "site"
-# Pages are built from the staging tree made by tools/stage.py (build.sh runs it first).
-docs_dir = ".cache/stage"
+site_name = "Marketplace Lakehouse: справочник"
+site_dir = "site/ru"
+# Pages are built from the staging tree of this language made by tools/stage.py (build.sh runs it first).
+# zensical.toml and zensical.en.toml differ only in site_name, site_dir, docs_dir, theme.language and nav labels.
+docs_dir = ".cache/stage/ru"
 use_directory_urls = false
 
 nav = [
@@ -78,6 +79,15 @@ extra_javascript = [
   "assets/vendor/mermaid.min.js",
   "assets/vendor/bpmn-viewer.production.min.js",
   "assets/js/bpmn-init.js",
+  "assets/js/lang-switch.js",
+]
+
+# Language switcher in the header. The links are relative to the site root; lang-switch.js
+# turns them into links to the same page, without it they lead to the other language's home.
+[project.extra]
+alternate = [
+  { name = "Русский", link = "../ru/index.html", lang = "ru" },
+  { name = "English", link = "../en/index.html", lang = "en" },
 ]
 
 # Mirrored documents link to process files that are not in the site (see tools/stage.py).

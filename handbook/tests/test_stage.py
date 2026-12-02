@@ -19,6 +19,22 @@ def write(root: Path, rel: str, text: str = "") -> Path:
     return path
 
 
+LANGUAGES_TOML = """
+[[pages]]
+language = "en"
+patterns = ["diagrams/*/facts.md", "en/**", "reference/**"]
+
+[[pages]]
+language = "ru"
+patterns = ["**"]
+
+[single_language]
+patterns = ["diagrams/*/facts.md", "prototypes.md"]
+"""
+NOTE_EN = '!!! note "This page exists only in Russian"'
+NOTE_RU = '!!! note "Страница пока только на английском"'
+
+
 @pytest.fixture
 def tree(tmp_path: Path) -> dict[str, Path]:
     repo = tmp_path / "repo"
@@ -29,6 +45,7 @@ def tree(tmp_path: Path) -> dict[str, Path]:
     write(repo, "docs/pic.svg", "<svg/>")
     write(repo, ".env", "SECRET=1\n")
     write(repo, "handbook/docs/index.md", "# Home\n")
+    write(repo, "handbook/languages.toml", LANGUAGES_TOML)
     subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
     return {
         "repo": repo,
@@ -38,7 +55,11 @@ def tree(tmp_path: Path) -> dict[str, Path]:
     }
 
 
-def run(tree: dict[str, Path], untracked: tuple[str, ...] = ()) -> Path:
+def rules_of(tree: dict[str, Path]) -> "stage.LanguageRules":
+    return stage.load_rules(tree["repo"] / "handbook/languages.toml")
+
+
+def run(tree: dict[str, Path], untracked: tuple[str, ...] = (), lang: str = "ru") -> Path:
     """Track everything in the fixture repo (except `untracked`), then stage."""
     excludes = [f":(exclude){rel}" for rel in untracked]
     subprocess.run(["git", "add", "-A", "--", ".", *excludes], cwd=tree["repo"], check=True)
@@ -47,6 +68,8 @@ def run(tree: dict[str, Path], untracked: tuple[str, ...] = ()) -> Path:
         docs=tree["docs"],
         stage_dir=tree["stage"],
         vendor=tree["vendor"],
+        lang=lang,
+        rules=rules_of(tree),
     )
     return tree["stage"]
 
@@ -185,12 +208,12 @@ def test_every_process_path_has_a_lychee_exclusion() -> None:
     config = tomllib.loads((Path(__file__).resolve().parents[1] / "lychee.toml").read_text())
     patterns = [re.compile(p) for p in config["exclude"]]
 
-    def url(rel: str) -> str:
+    def urls(rel: str) -> list[str]:
         page = rel[:-3] + ".html" if rel.endswith(".md") else rel
-        return f"file:///x/handbook/site/repo/{page}"
+        return [f"file:///x/handbook/site/{lang}/repo/{page}" for lang in ("ru", "en")]
 
-    samples = [url(f) for f in sorted(stage.PROCESS_FILES)]
-    samples += [url(d + "any/file.md") for d in stage.PROCESS_DIRS]
+    samples = [u for f in sorted(stage.PROCESS_FILES) for u in urls(f)]
+    samples += [u for d in stage.PROCESS_DIRS for u in urls(d + "any/file.md")]
     missing = [u for u in samples if not any(p.search(u) for p in patterns)]
     assert missing == []
 
@@ -313,6 +336,8 @@ def test_generated_pages_overwrite_stubs(tree: dict[str, Path]) -> None:
         docs=tree["docs"],
         stage_dir=tree["stage"],
         vendor=tree["vendor"],
+        lang="ru",
+        rules=rules_of(tree),
         generator=gen,
     )
     assert (tree["stage"] / "reference/columns.md").read_text(encoding="utf-8") == "generated\n"
@@ -326,6 +351,8 @@ def test_missing_generator_is_skipped_with_a_warning(
         docs=tree["docs"],
         stage_dir=tree["stage"],
         vendor=tree["vendor"],
+        lang="ru",
+        rules=rules_of(tree),
         generator=tree["repo"] / "missing.py",
     )
     assert "warning" in capsys.readouterr().err
@@ -337,6 +364,8 @@ def test_stage_outside_cache_is_refused(tree: dict[str, Path]) -> None:
             [
                 "--repo",
                 str(tree["repo"]),
+                "--lang",
+                "ru",
                 "--stage",
                 str(tree["repo"]),
                 "--vendor",
@@ -349,7 +378,7 @@ def test_handbook_outside_repo_is_a_clean_usage_error(tmp_path: Path, capsys) ->
     repo = tmp_path / "repo"
     repo.mkdir()
     with pytest.raises(SystemExit) as exc:
-        stage.main(["--repo", str(repo), "--handbook", str(tmp_path / "elsewhere")])
+        stage.main(["--repo", str(repo), "--lang", "ru", "--handbook", str(tmp_path / "elsewhere")])
     assert exc.value.code == 2
     assert "--handbook" in capsys.readouterr().err
 
@@ -368,6 +397,8 @@ def test_dbt_cache_is_passed_to_the_generator(tree: dict[str, Path], tmp_path: P
             docs=tree["docs"],
             stage_dir=tree["stage"],
             vendor=tree["vendor"],
+            lang="ru",
+            rules=rules_of(tree),
             generator=generator,
             tracked=stage.all_files(tree["repo"]),
             dbt_cache=extra,
@@ -390,7 +421,161 @@ def test_main_passes_the_dbt_cache_to_the_generator(
         return real_run(argv, **kwargs)  # type: ignore[call-overload]
 
     monkeypatch.setattr(stage.subprocess, "run", fake_run)
-    stage.main(["--repo", str(tree["repo"]), "--vendor", str(tree["vendor"])])
+    stage.main(["--repo", str(tree["repo"]), "--lang", "ru", "--vendor", str(tree["vendor"])])
     argv = calls[0]
     expected = (tree["repo"] / "handbook/.cache/dbt").resolve()
     assert argv[argv.index("--dbt-cache") + 1] == str(expected)
+
+
+def test_page_version_is_chosen_per_language(tree: dict[str, Path]) -> None:
+    write(tree["docs"], "en/page.md", "# Own\n")
+    write(tree["docs"], "en/page.ru.md", "# Перевод\n")
+    write(tree["docs"], "guide.md", "# Гид\n")
+    write(tree["docs"], "guide.en.md", "# Guide\n")
+    ru = run(tree, lang="ru")
+    assert (ru / "en/page.md").read_text(encoding="utf-8") == "# Перевод\n"
+    assert (ru / "guide.md").read_text(encoding="utf-8") == "# Гид\n"
+    en = run(tree, lang="en")
+    assert (en / "en/page.md").read_text(encoding="utf-8") == "# Own\n"
+    assert (en / "guide.md").read_text(encoding="utf-8") == "# Guide\n"
+
+
+def test_language_folder_has_no_translation_suffix_files(tree: dict[str, Path]) -> None:
+    write(tree["docs"], "en/page.md", "# Own\n")
+    write(tree["docs"], "en/page.ru.md", "# Перевод\n")
+    write(tree["docs"], "guide.md", "# Гид\n")
+    write(tree["docs"], "guide.en.md", "# Guide\n")
+    for lang in ("ru", "en"):
+        out = run(tree, lang=lang)
+        names = [p.name for p in out.rglob("*") if p.is_file()]
+        assert not [n for n in names if n.endswith((".ru.md", ".en.md"))]
+
+
+def test_non_markdown_files_go_to_both_languages(tree: dict[str, Path]) -> None:
+    write(tree["docs"], "assets/a.svg", "<svg/>")
+    for lang in ("ru", "en"):
+        assert (run(tree, lang=lang) / "assets/a.svg").read_text(encoding="utf-8") == "<svg/>"
+
+
+def test_foreign_language_page_gets_a_note_after_the_heading(tree: dict[str, Path]) -> None:
+    write(tree["docs"], "reference/r.md", "# Title\n\nBody\n")
+    write(tree["docs"], "ru-only.md", "```\n# in code\n```\n\n# Real\nBody\n")
+    ru = run(tree, lang="ru")
+    assert (ru / "reference/r.md").read_text(encoding="utf-8") == (
+        f"# Title\n\n{NOTE_RU}\n\nBody\n"
+    )
+    assert (ru / "ru-only.md").read_text(encoding="utf-8").startswith("```")
+    en = run(tree, lang="en")
+    assert (en / "ru-only.md").read_text(encoding="utf-8") == (
+        f"```\n# in code\n```\n\n# Real\n\n{NOTE_EN}\n\nBody\n"
+    )
+    assert (en / "reference/r.md").read_text(encoding="utf-8") == "# Title\n\nBody\n"
+
+
+def test_note_goes_to_the_top_without_a_heading(tree: dict[str, Path]) -> None:
+    write(tree["docs"], "reference/r.md", "Body only\n")
+    out = run(tree, lang="ru")
+    assert (out / "reference/r.md").read_text(encoding="utf-8") == f"{NOTE_RU}\n\nBody only\n"
+
+
+def test_single_language_pages_get_no_note(tree: dict[str, Path]) -> None:
+    write(tree["docs"], "diagrams/d01/facts.md", "# Facts\n")
+    write(tree["docs"], "prototypes.md", "# Prototypes\n")
+    for lang in ("ru", "en"):
+        out = run(tree, lang=lang)
+        assert (out / "diagrams/d01/facts.md").read_text(encoding="utf-8") == "# Facts\n"
+        assert (out / "prototypes.md").read_text(encoding="utf-8") == "# Prototypes\n"
+
+
+def test_repo_mirror_gets_no_note(tree: dict[str, Path]) -> None:
+    write(tree["docs"], "a.md", "[ops](../../OPERATIONS.md)\n")
+    out = run(tree, lang="en")
+    assert (out / "repo/OPERATIONS.md").read_text(encoding="utf-8").startswith("## Run book")
+    assert "note" not in (out / "repo/OPERATIONS.md").read_text(encoding="utf-8")
+
+
+def test_translation_links_are_rewritten_from_its_folder(tree: dict[str, Path]) -> None:
+    write(tree["docs"], "lessons/one.md", "# One\n")
+    write(tree["docs"], "lessons/one.en.md", "[ops](../../../OPERATIONS.md)\n")
+    out = run(tree, lang="en")
+    assert (out / "lessons/one.md").read_text(encoding="utf-8") == "[ops](../repo/OPERATIONS.md)\n"
+
+
+@pytest.mark.parametrize(
+    ("files", "message"),
+    [
+        (("a.md", "a.en.md", "a.ru.md"), "two translations"),
+        (("a.ru.md",), "has no page"),
+        (("a.md", "a.ru.md"), "same language"),
+        (("en/a.md", "en/a.en.md"), "same language"),
+    ],
+)
+def test_translation_errors_stop_the_build(
+    tree: dict[str, Path], files: tuple[str, ...], message: str
+) -> None:
+    for rel in files:
+        write(tree["docs"], rel, "# X\n")
+    with pytest.raises(SystemExit) as exc:
+        run(tree)
+    assert message in str(exc.value)
+
+
+def test_page_without_a_language_pattern_stops_the_build(tree: dict[str, Path]) -> None:
+    write(tree["repo"], "handbook/languages.toml", '[[pages]]\nlanguage = "ru"\npatterns = ["x"]\n')
+    with pytest.raises(SystemExit) as exc:
+        run(tree)
+    assert "index.md" in str(exc.value) and "no pattern" in str(exc.value)
+
+
+def test_first_matching_pattern_wins(tree: dict[str, Path]) -> None:
+    rules = rules_of(tree)
+    assert rules.language_of("reference/x.md") == "en"
+    assert rules.language_of("other/x.md") == "ru"
+    assert rules.language_of("diagrams/d01/facts.md") == "en"
+    assert rules.language_of("diagrams/d01/x/facts.md") == "ru"  # `*` stays in one folder
+
+
+@pytest.mark.parametrize("lang", ["ru", "en"])
+def test_generated_page_over_an_english_stub_has_no_note(tree: dict[str, Path], lang: str) -> None:
+    write(tree["docs"], "reference/columns.md", "# Stub\n")
+    gen = write(
+        tree["repo"],
+        "handbook/tools/gen_reference.py",
+        "import argparse, pathlib\n"
+        "p = argparse.ArgumentParser()\n"
+        "p.add_argument('--repo'); p.add_argument('--out')\n"
+        "a = p.parse_args()\n"
+        "pathlib.Path(a.out, 'reference', 'columns.md').write_text('generated\\n')\n",
+    )
+    subprocess.run(["git", "add", "-A"], cwd=tree["repo"], check=True)
+    stage.build_stage(
+        repo=tree["repo"],
+        docs=tree["docs"],
+        stage_dir=tree["stage"],
+        vendor=tree["vendor"],
+        lang=lang,
+        rules=rules_of(tree),
+        generator=gen,
+    )
+    assert (tree["stage"] / "reference/columns.md").read_text(encoding="utf-8") == "generated\n"
+
+
+def test_lang_is_required(tree: dict[str, Path]) -> None:
+    with pytest.raises(SystemExit) as exc:
+        stage.main(["--repo", str(tree["repo"]), "--vendor", str(tree["vendor"])])
+    assert exc.value.code == 2
+
+
+@pytest.mark.parametrize("lang", ["ru", "en"])
+def test_default_stage_folder_is_per_language(
+    tree: dict[str, Path], lang: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    subprocess.run(["git", "add", "-A"], cwd=tree["repo"], check=True)
+    real_run = subprocess.run
+    monkeypatch.setattr(
+        stage.subprocess,
+        "run",
+        lambda argv, **kw: None if argv[0] == sys.executable else real_run(argv, **kw),
+    )
+    stage.main(["--repo", str(tree["repo"]), "--lang", lang, "--vendor", str(tree["vendor"])])
+    assert (tree["repo"] / "handbook/.cache/stage" / lang / "index.md").is_file()

@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
 # Build the handbook site. Run from handbook/ (or anywhere: the script locates itself).
-#   ./build.sh            fetch tools, render diagrams, stage, build the site into site/
-#   ./build.sh --check    the same, then diagram drift, offline links, typos, unit tests
-#   ./build.sh serve      stage, then `zensical serve` on 127.0.0.1:8008 (restart to pick up edited pages)
+#   ./build.sh            fetch tools, render diagrams, stage and build both languages into
+#                         site/ru and site/en, plus site/index.html that opens site/ru
+#   ./build.sh --check    the same, then diagram drift, offline links of each site, typos, unit tests
+#   ./build.sh serve      stage and build both sites (not strict, no diagram rendering), then serve
+#                         site/ as static files on 127.0.0.1:8008 (the language switch needs both
+#                         sites under one root; rerun to pick up edited pages)
 #   ./build.sh dbt        manual only, needs Trino: dbt docs and column lineage into .cache/dbt
 set -euo pipefail
 
@@ -14,6 +17,8 @@ export HANDBOOK_CACHE="$cache"
 exclude_newer="2026-11-27"
 # Not 8000: that port is the oltp-replayer (docker/compose.yaml), verify-fast and replay-burst need it.
 serve_addr="127.0.0.1:8008"
+# The first language is the default one (owner decision): site/index.html opens it.
+langs=(ru en)
 offline=()
 media="$here/.cache/media"
 mode="build"
@@ -97,16 +102,42 @@ render_diagrams() {
   done < <(diagram_dirs)
 }
 
+config_for() {
+  if [[ "$1" == "ru" ]]; then echo "zensical.toml"; else echo "zensical.$1.toml"; fi
+}
+
 stage_site() {
-  py tools/stage.py --repo "$repo"
+  local lang
+  for lang in "${langs[@]}"; do
+    py tools/stage.py --repo "$repo" --lang "$lang"
+  done
+}
+
+write_site_index() {
+  local target="${langs[0]}/index.html"
+  mkdir -p site
+  cat >site/index.html <<HTML
+<!doctype html>
+<html lang="${langs[0]}">
+<head>
+<meta charset="utf-8">
+<title>Marketplace Lakehouse</title>
+<meta http-equiv="refresh" content="0; url=$target">
+</head>
+<body><a href="$target">$target</a></body>
+</html>
+HTML
 }
 
 build_site() {
-  local strict=()
+  local strict=() lang
   if [[ "$mode" == "check" ]]; then
     strict=(--strict)
   fi
-  zensical build "${strict[@]}"
+  for lang in "${langs[@]}"; do
+    zensical build "${strict[@]}" -f "$(config_for "$lang")"
+  done
+  write_site_index
 }
 
 check_svg_drift() {
@@ -114,11 +145,17 @@ check_svg_drift() {
 }
 
 check_links() {
-  "$cache/bin/lychee" --config lychee.toml site
+  local lang
+  for lang in "${langs[@]}"; do
+    "$cache/bin/lychee" --config lychee.toml --root-dir "$here/site/$lang" "site/$lang"
+  done
 }
 
 check_svg_links() {
-  py tools/check_svg_links.py site
+  local lang
+  for lang in "${langs[@]}"; do
+    py tools/check_svg_links.py "site/$lang"
+  done
 }
 
 check_typos() {
@@ -145,7 +182,8 @@ step "fetch" ./tools/fetch.sh
 choose_network
 if [[ "$mode" == "serve" ]]; then
   step "stage" stage_site
-  exec uvx "${offline[@]}" --exclude-newer "$exclude_newer" zensical==0.1.3 serve -a "$serve_addr"
+  step "build site" build_site
+  exec python3 -m http.server --bind "${serve_addr%:*}" --directory site "${serve_addr##*:}"
 fi
 step "render diagrams" render_diagrams
 step "stage" stage_site

@@ -6,7 +6,7 @@
 2. [OPERATIONS](../../../OPERATIONS.md): основной документ эксплуатации.
 3. [OPERATIONS, Profiles](../../../OPERATIONS.md#profiles-and-what-runs-together): что работает вместе.
 4. [OPERATIONS, Alerts](../../../OPERATIONS.md#alerts): какие алерты есть и что делать, когда горит.
-5. [Runbooks](../../../docs/runbooks): пошаговые действия по каждому типу сбоя.
+5. [Runbooks](../../../OPERATIONS.md#runbooks): пошаговые действия по каждому типу сбоя.
 6. [Ports and profiles](../engineering/ports-profiles.md): порты и профили в одной таблице.
 7. [Make commands](../engineering/make-commands.md): команды управления стендом.
 8. [Risks and limits](../architecture/risks.md): что не доказано и где граница учебного проекта.

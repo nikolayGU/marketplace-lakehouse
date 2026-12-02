@@ -1,0 +1,40 @@
+# Marketplace Lakehouse: Handbook { #marketplace-lakehouse-справочник }
+
+A local handbook for the marketplace-lakehouse project: a learning data platform that replays two years of real Olist marketplace orders through PostgreSQL, Debezium, Kafka and Spark into an Iceberg data lake, then builds verified dbt marts on Trino from it. The handbook explains how it works, shows diagrams and points to the repository documents, which remain the source of truth. The site is built locally, is not published and does not touch the running stack.
+
+## How to read { #как-читать }
+
+- The handbook's own pages (lessons, glossary, architecture chapters, diagrams) explain and connect. They do not restate facts, they link to a repository document: [README](../../README.md), [ARCHITECTURE](../../ARCHITECTURE.md), [OPERATIONS](../../OPERATIONS.md), [DECISIONS](../../DECISIONS.md), [evidence](../../docs/evidence.md).
+- Every statement about the state of the project has a status and a source in [evidence](../../docs/evidence.md#status): what is done, what is measured with a date, what is not proven yet ([Not proven yet](../../docs/evidence.md#not-proven-yet)).
+- Language: Start Here, the learning path and the role routes are in Russian; architecture, data, operations and reference pages are in English; the glossary gives the English term with a Russian explanation.
+
+## Routes by role { #маршруты-по-ролям }
+
+| If you are | Start here |
+|---|---|
+| learning the platform to explain it in an interview | [Learning path](learn/index.md), ten lessons about the journey of one order |
+| new to the project | [Start Here](start/index.md), then the [glossary](start/glossary.md) |
+| a data analyst or BI developer | [Analyst route](roles/analyst.md) |
+| a data engineer | [Data engineer route](roles/data-engineer.md) |
+| a platform engineer, on call | [Platform/DevOps route](roles/platform.md) |
+| a business or systems analyst | [Business analyst route](roles/business-analyst.md) |
+
+All roles: [Routes by role](roles/index.md).
+
+## Sections { #разделы }
+
+| Section | What is inside | Language |
+|---|---|---|
+| [Start Here](start/index.md) | what the platform is, architecture in 5 minutes, a safe first run, glossary | RU |
+| [Learning path](learn/index.md) | 10 lessons | RU |
+| [Routes by role](roles/index.md) | one page per role | RU |
+| [Architecture](architecture/index.md) | arc42 chapters | EN |
+| [Data Reference](data/index.md) | ERD, metrics, contracts, lineage | EN |
+| [Operations](operations/index.md) | profiles, ports, alerts, runbooks | EN |
+| [Engineering Reference](engineering/index.md) | DAGs, make commands, ports, tests | EN |
+| [Diagrams](diagrams/index.md) | catalog of all diagrams | RU |
+| [Evidence](../../docs/evidence.md) | measurements, failure scenarios, what is not proven | EN |
+
+## Diagram prototypes { #прототипы-схем }
+
+Draft diagram variants and the style choice: [Diagram prototypes](prototypes.md).

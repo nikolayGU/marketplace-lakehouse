@@ -122,16 +122,25 @@ HANDBOOK = Path(__file__).resolve().parents[1]
 
 @pytest.mark.skipif(not LYCHEE.is_file(), reason="lychee is not installed in the handbook cache")
 def test_lychee_skips_generated_dbt_pages_but_checks_the_rest(tmp_path: Path) -> None:
-    site = tmp_path / "site"
+    site = tmp_path / "site/ru"
     for rel in ("dbt-docs/index.html", "lineage-colibri/index.html"):
         (site / rel).parent.mkdir(parents=True)
         (site / rel).write_text('<a href="../overview">broken</a>', encoding="utf-8")
-    (site / "index.html").write_text('<a href="ok.html">ok</a>', encoding="utf-8")
+    (site / "index.html").write_text(
+        '<a href="ok.html">ok</a><a href="/ok.html">root</a>', encoding="utf-8"
+    )
     (site / "ok.html").write_text("ok", encoding="utf-8")
 
     def run() -> subprocess.CompletedProcess[str]:
         return subprocess.run(
-            [str(LYCHEE), "--config", str(HANDBOOK / "lychee.toml"), "site"],
+            [
+                str(LYCHEE),
+                "--config",
+                str(HANDBOOK / "lychee.toml"),
+                "--root-dir",
+                str(site),
+                str(site),
+            ],
             cwd=tmp_path,
             capture_output=True,
             text=True,
@@ -142,6 +151,16 @@ def test_lychee_skips_generated_dbt_pages_but_checks_the_rest(tmp_path: Path) ->
     assert run().returncode != 0
 
 
+def test_lychee_config_has_no_fixed_root_and_excludes_both_languages() -> None:
+    import tomllib
+
+    with (HANDBOOK / "lychee.toml").open("rb") as handle:
+        config = tomllib.load(handle)
+    assert "root_dir" not in config
+    assert any("site/(ru|en)/repo/" in item for item in config["exclude"])
+    assert any("site/(ru|en)/dbt-docs/" in item for item in config["exclude_path"])
+
+
 def test_serve_port_is_not_a_published_compose_port() -> None:
     import re
 
@@ -150,7 +169,10 @@ def test_serve_port_is_not_a_published_compose_port() -> None:
     script = (HANDBOOK / "build.sh").read_text(encoding="utf-8")
     match = re.search(r"serve_addr=\"[\d.]+:(\d+)\"", script)
     assert match, "build.sh must define serve_addr=host:port"
-    assert 'serve -a "$serve_addr"' in script
+    assert re.search(
+        r'http\.server --bind "\$\{serve_addr%:\*\}" --directory site "\$\{serve_addr##\*:\}"',
+        script,
+    )
     compose = yaml.safe_load((HANDBOOK.parent / "docker/compose.yaml").read_text(encoding="utf-8"))
     published = set()
     for service in compose["services"].values():

@@ -1,8 +1,9 @@
 """Build the staging tree that Zensical renders.
 
-The tree is handbook/.cache/stage/ and is recreated on every run:
+The tree is handbook/.cache/stage/<lang>/ and is recreated on every run:
 
-1. handbook/docs/ is copied as is.
+1. handbook/docs/ is copied for one site language (--lang): a translation x.<lang>.md replaces
+   x.md, a page in the other language gets a note, languages.toml says which language a page is in.
 2. In those pages, relative links (Markdown links, images, HTML src/href/data-src) that leave
    handbook/docs/ but stay inside the repo are rewritten to repo/<path from repo root> and the
    targets are copied there. Linked Markdown is followed recursively, so the copied documents
@@ -24,7 +25,9 @@ import re
 import shutil
 import subprocess
 import sys
+import tomllib
 from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import quote, unquote
 
@@ -277,17 +280,131 @@ def copy_linked_repo_files(stage_dir: Path, repo: Path, seed: set[Path], tracked
         queue.extend(sorted(found - done))
 
 
-def copy_docs(repo: Path, docs: Path, stage_dir: Path, tracked: set[str]) -> None:
-    """Copy the tracked, non-symlink files of handbook/docs/ into the stage."""
+LANGS = ("ru", "en")
+TRANSLATION = re.compile(r"^(?P<base>.+)\.(?P<lang>ru|en)\.md$")
+NOTES = {
+    "en": '!!! note "This page exists only in Russian"',
+    "ru": '!!! note "Страница пока только на английском"',
+}
+
+
+def glob_regex(pattern: str) -> re.Pattern[str]:
+    """`*` stays inside one folder, `**` crosses folders."""
+    out = ""
+    i = 0
+    while i < len(pattern):
+        if pattern.startswith("**", i):
+            out += ".*"
+            i += 2
+        elif pattern[i] == "*":
+            out += "[^/]*"
+            i += 1
+        else:
+            out += re.escape(pattern[i])
+            i += 1
+    return re.compile(out + r"\Z")
+
+
+@dataclass(frozen=True)
+class LanguageRules:
+    pages: tuple[tuple[re.Pattern[str], str], ...]
+    single: tuple[re.Pattern[str], ...]
+
+    def language_of(self, rel: str) -> str:
+        for pattern, language in self.pages:
+            if pattern.match(rel):
+                return language
+        sys.exit(f"stage: no pattern in languages.toml matches the page {rel}")
+
+    def is_single(self, rel: str) -> bool:
+        return any(p.match(rel) for p in self.single)
+
+
+def load_rules(path: Path) -> LanguageRules:
+    data = tomllib.loads(path.read_text(encoding="utf-8"))
+    pages = tuple(
+        (glob_regex(pattern), rule["language"])
+        for rule in data.get("pages", [])
+        for pattern in rule["patterns"]
+    )
+    for _, language in pages:
+        if language not in LANGS:
+            sys.exit(f"stage: unknown language {language!r} in {path.name}")
+    single = tuple(glob_regex(p) for p in data.get("single_language", {}).get("patterns", []))
+    return LanguageRules(pages, single)
+
+
+def add_language_note(text: str, note: str) -> str:
+    """Put the note right after the first `# ` heading outside code blocks (else at the top)."""
+    in_fence = False
+    lines = text.splitlines(keepends=True)
+    for index, line in enumerate(lines):
+        if FENCE.match(line):
+            in_fence = not in_fence
+        elif not in_fence and line.startswith("# "):
+            rest = "".join(lines[index + 1 :]).lstrip("\n")
+            head = "".join(lines[: index + 1]).rstrip("\n")
+            return f"{head}\n\n{note}\n\n{rest}"
+    return f"{note}\n\n{text}"
+
+
+def select_pages(names: list[str], rules: LanguageRules, lang: str) -> dict[str, tuple[str, bool]]:
+    """Map output path -> (source path, add note) for the site language `lang`."""
+    present = set(names)
+    translations: dict[str, dict[str, str]] = {}
+    for name in names:
+        match = TRANSLATION.match(name)
+        if match:
+            translations.setdefault(match["base"] + ".md", {})[match["lang"]] = name
+    for base, found in sorted(translations.items()):
+        if base not in present:
+            sys.exit(f"stage: translation {', '.join(sorted(found.values()))} has no page {base}")
+        if len(found) > 1:
+            sys.exit(f"stage: {base} has two translations: {', '.join(sorted(found.values()))}")
+        if rules.language_of(base) in found:
+            sys.exit(f"stage: {found.popitem()[1]} has the same language as {base}")
+    chosen: dict[str, tuple[str, bool]] = {}
+    for name in names:
+        if not name.endswith(".md"):
+            chosen[name] = (name, False)
+        elif TRANSLATION.match(name):
+            continue
+        else:
+            own = rules.language_of(name)
+            translated = translations.get(name, {}).get(lang)
+            if translated:
+                chosen[name] = (translated, False)
+            else:
+                chosen[name] = (name, own != lang and not rules.is_single(name))
+    return chosen
+
+
+def copy_docs(
+    repo: Path,
+    docs: Path,
+    stage_dir: Path,
+    tracked: set[str],
+    lang: str,
+    rules: LanguageRules,
+) -> None:
+    """Copy the tracked, non-symlink files of handbook/docs/ into the stage for one language."""
     stage_dir.mkdir(parents=True)
     prefix = docs.relative_to(repo).as_posix() + "/"
+    names = []
     for name in sorted(t for t in tracked if t.startswith(prefix)):
         source = repo / name
         if os.path.realpath(source) != str(source) or not source.is_file():
             continue
-        dest = stage_dir / name[len(prefix) :]
+        names.append(name[len(prefix) :])
+    for out_rel, (source_rel, note) in select_pages(names, rules, lang).items():
+        source = docs / source_rel
+        dest = stage_dir / out_rel
         dest.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(source, dest)
+        if note:
+            text = source.read_text(encoding="utf-8")
+            dest.write_text(add_language_note(text, NOTES[lang]), encoding="utf-8")
+        else:
+            shutil.copyfile(source, dest)
 
 
 def build_stage(
@@ -295,6 +412,8 @@ def build_stage(
     docs: Path,
     stage_dir: Path,
     vendor: Path,
+    lang: str,
+    rules: LanguageRules,
     generator: Path | None = None,
     tracked: set[str] | None = None,
     dbt_cache: Path | None = None,
@@ -304,7 +423,7 @@ def build_stage(
         tracked = tracked_files(repo)
     if stage_dir.exists():
         shutil.rmtree(stage_dir)
-    copy_docs(repo, docs, stage_dir, tracked)
+    copy_docs(repo, docs, stage_dir, tracked, lang, rules)
 
     staged: set[Path] = set()
     pages = sorted(stage_dir.rglob("*.md"))
@@ -365,8 +484,9 @@ def default_vendor() -> Path:
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--repo", type=Path, required=True)
+    parser.add_argument("--lang", choices=LANGS, required=True)
     parser.add_argument("--handbook", type=Path, help="default: <repo>/handbook")
-    parser.add_argument("--stage", type=Path, help="default: <handbook>/.cache/stage")
+    parser.add_argument("--stage", type=Path, help="default: <handbook>/.cache/stage/<lang>")
     parser.add_argument("--vendor", type=Path, default=default_vendor())
     args = parser.parse_args(argv)
 
@@ -374,7 +494,7 @@ def main(argv: list[str] | None = None) -> None:
     handbook = (args.handbook or repo / "handbook").resolve()
     if not handbook.is_relative_to(repo):
         parser.error(f"--handbook must be a folder inside the repo {repo}, got {handbook}")
-    stage_dir = (args.stage or handbook / ".cache" / "stage").resolve()
+    stage_dir = (args.stage or handbook / ".cache" / "stage" / args.lang).resolve()
     if not stage_dir.is_relative_to(handbook / ".cache") or stage_dir == handbook / ".cache":
         parser.error(f"--stage must be a folder inside {handbook / '.cache'}")
     build_stage(
@@ -382,6 +502,8 @@ def main(argv: list[str] | None = None) -> None:
         docs=handbook / "docs",
         stage_dir=stage_dir,
         vendor=args.vendor.resolve(),
+        lang=args.lang,
+        rules=load_rules(handbook / "languages.toml"),
         generator=Path(__file__).resolve().parent / "gen_reference.py",
         dbt_cache=handbook / ".cache" / "dbt",
     )
