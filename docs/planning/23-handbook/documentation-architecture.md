@@ -102,7 +102,7 @@ Zensical должен собирать из промежуточной папк�
 ## 6. Учебный маршрут
 
 Пересмотр 02.12 под цель 2 (`audience-matrix.md`): уроков по-прежнему десять и сюжет тот же, один
-заказ проходит платформу, но половина уроков теперь глубокие и стоят на Kafka, CDC, Iceberg и
+заказ проходит платформу, но шесть уроков из десяти теперь глубокие и стоят на Kafka, CDC, Iceberg и
 Spark. Витрина gold ушла в урок 1, dbt и Airflow сжаты в один обзорный урок 9, Iceberg получил
 свой урок 6.
 
@@ -166,7 +166,14 @@ Spark. Витрина gold ушла в урок 1, dbt и Airflow сжаты в 
 
 ## 8. Языки и публичные правила
 
-По ТЗ владельца от 26.11: спецификация и справочник по-английски, учебные страницы и маршруты
+Решение владельца 02.12: «язык по возможности оставить переключатель анг рус». Сайт собирается
+дважды, `site/ru` и `site/en`, в шапке переключатель на ту же страницу другого языка. Своя
+страница пишется на языке своего раздела (ниже), перевод лежит рядом как `x.ru.md` или
+`x.en.md`; страница без перевода показывается с пометкой. Перевод держит тест пары: заголовки,
+блоки кода, ссылки, фрагменты кода и якоря совпадают. Документы `main` и генерируемые страницы
+остаются английскими в обоих сайтах. Механизм и пробы Zensical: `P01-d18-rest-and-languages.md`.
+
+Язык источника по ТЗ владельца от 26.11: спецификация и справочник по-английски, учебные страницы и маршруты
 по-русски, глоссарий в обе стороны. Это решение владельца для `handbook/`: общее правило
 `AGENTS.md` («остальное по-английски») к русским страницам справочника не применяется. Правила
 публичных документов применяются полностью, на случай если ветку когда-нибудь опубликуют: без имён
@@ -180,8 +187,8 @@ Spark. Витрина gold ушла в урок 1, dbt и Airflow сжаты в 
 
 ## 10. Руководства по изменениям (пересмотр 02.12)
 
-Раздел сайта Guides, по-английски, как Operations и runbook (моё решение: рядом стоят имена файлов
-и команд; владелец может поменять язык одной строкой). Отвечает на вопрос «как сделать», а не
+Раздел сайта Guides: источник по-английски, как Operations и runbook, и русский перевод каждой
+страницы (решение владельца 02.12, раздел 8). Отвечает на вопрос «как сделать», а не
 «как устроено»: за устройством руководство ссылается в Architecture и уроки, текст не повторяет.
 
 | ID | Руководство | Кто | Что затрагивает (вход для `scout`) | Образец в истории |
@@ -189,7 +196,7 @@ Spark. Витрина gold ушла в урок 1, dbt и Airflow сжаты в 
 | G0 | Change process: от идеи до принятого изменения | все | проверки (`make check`, `make verify`), когда нужен ADR, что требует согласия владельца данных; `README.md` (Quality, tests and CI), `OPERATIONS.md` (CI) | нет, это порядок |
 | G1 | Connect and query gold, только чтение | аналитик | `make trino`, `OPERATIONS.md` (Query, Access control), Superset | прогон `scout` на стенде, только чтение |
 | G2 | Add a source table up to silver | DE | `oltp/migrations`, `connect/shop-connector.json` (`table.include.list`), `contracts/silver/*.json`, `streaming/spark_jobs`, reconcile; тест `test_contracts_cover_the_connector_table_list` | полного нет: 7 таблиц с первого дня (`d8b00cd`, `1ec9df4`); частичный `1029e48` (таблица сигналов в publication) |
-| G3 | Add or change a column, schema evolution | DE | `oltp/migrations/evolution/003_orders_sales_channel.sql`, контракт, dbt | `db3e27f` |
+| G3 | Add or change a column, schema evolution | DE | `oltp/migrations/evolution/003_orders_sales_channel.sql`, контракт, dbt | частичный `db3e27f`: только источник и реплеер, до silver колонка не дошла (`OPERATIONS.md:252`) |
 | G4 | Add a dbt model, metric or gold column | аналитик, DE | `dbt/models`, `dbt/models/docs.md`, `_exposures.yml`, тесты dbt | `b279ae4` |
 | G5 | Add a DAG or a task | DE, platform | `airflow/dags`, `make dags-check`, пулы | `84772f8`, `617a8b0` |
 | G6 | Add an alert with a runbook | platform | `observability/prometheus/alerts.yml`, `alerts_test.yml`, `docs/runbooks` | `610694d`, `c2d711c` |
