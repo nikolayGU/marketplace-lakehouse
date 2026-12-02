@@ -564,5 +564,152 @@ def test_pre_commit_leaves_the_official_logo_files_byte_for_byte() -> None:
     for hook_id in ("trailing-whitespace", "end-of-file-fixer"):
         exclude = hooks[hook_id].get("exclude", "")
         assert re.search(exclude, "handbook/docs/diagrams/_icons/prometheus.svg"), hook_id
+        assert re.search(exclude, "handbook/docs/diagrams/_icons/x.png"), hook_id
+        assert not re.search(exclude, "handbook/docs/diagrams/_icons/LICENSES.md"), hook_id
         assert re.search(exclude, "data/sample/x.csv"), f"{hook_id}: data/sample stays excluded"
         assert not re.search(exclude, "handbook/docs/diagrams/d01-context/enterprise.svg"), hook_id
+
+
+@pytest.mark.parametrize("suffix", ["", ".d2"])
+def test_png_source_drops_overlay_imports_written_with_the_extension(
+    tmp_path: Path, suffix: str
+) -> None:
+    folder = png_tree(tmp_path)
+    write(
+        folder / "enterprise.d2",
+        f"...@../_style/enterprise\n...@model\n...@icons{suffix}\n...@links{suffix}\n",
+    )
+    source = png_source.png_source(folder / "enterprise.d2", tmp_path / ".cache/png-src")
+    text = source.read_text(encoding="utf-8")
+    assert "icons" not in text and "links" not in text
+    assert len(re.findall(r"@(\S+)", text)) == 2
+
+
+OVERLAY_FORMS = [
+    "x: @icons",
+    "x: @links",
+    "x: @icons.d2",
+    "x: @links.d2",
+    "x: @./icons",
+    "x: @icons # logos",
+    "x: @icons; y: 1",
+    "x: @icons.legend",
+    'x: @"icons"',
+    "...@icons # logos",
+    '...@"icons"',
+    "k: Bob's box; x: @icons",
+    'k: "a \\" b"; x: @icons',
+    "x: @'icons'",
+    "...@'icons'",
+    "x: {a: @icons}",
+    "# x: @icons",
+    'k: "see @icons"',
+    "x: @ icons",
+    "x: @icons/",
+    "...@icons/",
+    "...@./icons/",
+    "...@ icons",
+]
+DROPPED_IN_ENTERPRISE = {"...@icons # logos", "...@icons/", "...@./icons/", "...@ icons"}
+
+
+@pytest.mark.parametrize("line", OVERLAY_FORMS)
+@pytest.mark.parametrize("place", ["enterprise", "model", "dark", "sketch"])
+def test_overlay_import_in_a_form_the_copy_cannot_drop_is_refused(
+    tmp_path: Path, line: str, place: str
+) -> None:
+    folder = png_tree(tmp_path)
+    write(folder / "dark.d2", "...@model\n")
+    write(folder / "sketch.d2", "...@model\n")
+    if place == "model":
+        write(folder / "model.d2", f"k: Kafka\n{line}\n")
+    else:
+        path = folder / f"{place}.d2"
+        path.write_text(path.read_text(encoding="utf-8") + line + "\n", encoding="utf-8")
+    if place == "enterprise" and line in DROPPED_IN_ENTERPRISE:
+        source = png_source.png_source(folder / "enterprise.d2", tmp_path / "out")
+        assert "icons" not in source.read_text(encoding="utf-8")
+        return
+    with pytest.raises(ValueError, match="overlay import"):
+        if place in ("dark", "sketch"):
+            png_source.plain(folder / f"{place}.d2")
+        else:
+            png_source.png_source(folder / "enterprise.d2", tmp_path / "out")
+
+
+@pytest.mark.parametrize("line", ["...@icons", "...@icons.d2", "...@./icons", "...@icons # c"])
+def test_whole_line_overlay_spread_in_enterprise_is_dropped(tmp_path: Path, line: str) -> None:
+    folder = png_tree(tmp_path)
+    write(folder / "enterprise.d2", f"...@../_style/enterprise\n...@model\n{line}\n...@links\n")
+    text = png_source.png_source(folder / "enterprise.d2", tmp_path / "o").read_text("utf-8")
+    assert "icons" not in text and "links" not in text and len(re.findall(r"@", text)) == 2
+
+
+def test_map_import_of_a_file_with_site_content_is_followed(tmp_path: Path) -> None:
+    folder = png_tree(tmp_path)
+    write(folder / "extra.d2", "n: {link: ../x.html}\n")
+    write(folder / "dark.d2", "...@model\nm: @extra\n")
+    with pytest.raises(ValueError, match="link"):
+        png_source.plain(folder / "dark.d2")
+
+
+def test_task_marker_inside_a_label_is_not_an_import(tmp_path: Path) -> None:
+    folder = png_tree(tmp_path)
+    write(folder / "model.d2", 'k: "[@task]\\nname"\n')
+    png_source.png_source(folder / "enterprise.d2", tmp_path / "o")
+
+
+@pytest.mark.parametrize("line", ["m: @extra", "...@model; x: 1", '...@"model"', "x: 1; ...@model"])
+def test_enterprise_import_that_is_not_a_whole_line_spread_is_refused(
+    tmp_path: Path, line: str
+) -> None:
+    folder = png_tree(tmp_path)
+    write(folder / "extra.d2", "e: 1\n")
+    write(folder / "enterprise.d2", f"...@model\n{line}\n...@icons\n")
+    with pytest.raises(ValueError, match="whole-line spread"):
+        png_source.png_source(folder / "enterprise.d2", tmp_path / "o")
+
+
+def test_indent_of_a_rewritten_import_is_kept(tmp_path: Path) -> None:
+    folder = png_tree(tmp_path)
+    write(folder / "enterprise.d2", "...@../_style/enterprise\nbox: {\n  ...@model\n}\n...@icons\n")
+    text = png_source.png_source(folder / "enterprise.d2", tmp_path / "o").read_text("utf-8")
+    assert any(re.match(r"  \.\.\.@\S*model$", row) for row in text.splitlines())
+
+
+@pytest.mark.parametrize(
+    "bad",
+    ["n: click here", "n: CLICK", "n: Clicking a logo", "n: Clickable", "n: clicks", "n: onClick"],
+)
+def test_click_is_refused_in_any_case_and_inside_words(tmp_path: Path, bad: str) -> None:
+    folder = png_tree(tmp_path)
+    write(folder / "model.d2", f"k: Kafka\n{bad}\n")
+    with pytest.raises(ValueError, match=r"model\.d2: 'n: \w*(?i:click)"):
+        png_source.png_source(folder / "enterprise.d2", tmp_path / "out")
+
+
+def test_spread_with_a_space_after_the_at_sign_is_rewritten(tmp_path: Path) -> None:
+    folder = png_tree(tmp_path)
+    write(folder / "enterprise.d2", "...@../_style/enterprise\n...@ model\n...@icons\n")
+    text = png_source.png_source(folder / "enterprise.d2", tmp_path / "o").read_text("utf-8")
+    assert len(re.findall(r"@", text)) == 2 and "@ " not in text
+    for target in re.findall(r"@(\S+)", text):
+        assert (tmp_path / "o/d1" / target).with_suffix(".d2").is_file(), target
+
+
+@pytest.mark.parametrize(
+    "bad",
+    ["k: {icon : x.svg}", "k.icon : x.svg", "n: {link : https://x}", "n: {tooltip : t}"],
+)
+@pytest.mark.parametrize("place", ["model", "dark"])
+def test_site_key_with_a_space_before_the_colon_is_refused(
+    tmp_path: Path, bad: str, place: str
+) -> None:
+    folder = png_tree(tmp_path)
+    write(folder / "model.d2", f"k: Kafka\n{bad}\n")
+    write(folder / "dark.d2", "...@model\n")
+    with pytest.raises(ValueError, match=r"model\.d2"):
+        if place == "dark":
+            png_source.plain(folder / "dark.d2")
+        else:
+            png_source.png_source(folder / "enterprise.d2", tmp_path / "out")

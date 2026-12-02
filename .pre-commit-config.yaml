@@ -6,10 +6,11 @@ repos:
       # trailing spaces and these hooks would silently rewrite the data.
       # The official logo files in handbook/docs/diagrams/_icons are kept byte for byte: their
       # sha256 in LICENSES.md is the source checksum.
+      # LICENSES.md is text and stays checked.
       - id: trailing-whitespace
-        exclude: ^(data/sample/|handbook/docs/diagrams/_icons/)
+        exclude: ^(data/sample/|handbook/docs/diagrams/_icons/.*\.(svg|png)$)
       - id: end-of-file-fixer
-        exclude: ^(data/sample/|handbook/docs/diagrams/_icons/)
+        exclude: ^(data/sample/|handbook/docs/diagrams/_icons/.*\.(svg|png)$)
       - id: check-yaml
       - id: check-json
       - id: check-added-large-files
