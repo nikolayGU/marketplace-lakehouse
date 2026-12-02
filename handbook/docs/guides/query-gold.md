@@ -1,0 +1,195 @@
+# Connect and query gold
+
+## When to use
+
+You want to read the gold tables with SQL: check a number from a dashboard, look at a few rows, or build a query before it becomes a chart. This guide only reads. It does not add a table, a column or a metric: for those see [Add a dbt model, metric or gold column](add-dbt-model.md).
+
+## Level and prerequisites
+
+Level: basic. You know `select`, `where`, `order by` and `limit`. You do not need Spark, dbt or Airflow.
+
+Read first:
+
+- [Data Reference](../data/index.md), then [Business metrics](../data/metrics.md) for what `gmv` and the other numbers mean, and the [column dictionary](../reference/columns.md) for the columns.
+- [Ports and profiles](../engineering/ports-profiles.md): Trino belongs to the profile `query`, and the stand must be up.
+- [Change process](change-process.md) if you plan to change anything afterwards.
+
+## Files in edit order
+
+This guide edits no file. The files below are the ones that decide what you may read, in the order you meet them.
+
+1. `Makefile:86` (`trino`): the target `make trino` opens the catalog `lake`, the writable one. Do not use it for analysis. Open [the file](../../../Makefile).
+2. `docker/trino/etc/catalog/lake_ro.properties:9` (`iceberg.security`): the read-only catalog `lake_ro`, same tables as `lake`, no copies. Open [the file](../../../docker/trino/etc/catalog/lake_ro.properties).
+3. `docker/trino/etc/rules.json:12` (`SELECT`): the access rule for the users `grafana` and `superset`: `select` on `fct_*`, `dim_*` and `mart_*` of `lake_ro.gold`. Open [the file](../../../docker/trino/etc/rules.json).
+4. `docker/superset/dashboards/databases/Lakehouse_Trino_lake_ro.yaml:8` (`allow_dml`): the Superset database, with SQL Lab on and writes off. Open [the file](../../../docker/superset/dashboards/databases/Lakehouse_Trino_lake_ro.yaml).
+5. `dbt/models/marts/_core.yml:94` (`is_deleted`): the soft delete column of `fct_order_items`. Open [the file](../../../dbt/models/marts/_core.yml).
+
+## Steps
+
+The label of each step is in [Status](query-gold.md#status) and in the [worked example](query-gold.md#worked-example).
+
+### Which catalog
+
+Use `lake_ro`, not `lake`. Both names point at the same Iceberg tables in the same warehouse; nothing is copied ([OPERATIONS, Access control](../../../OPERATIONS.md#access-control)). The difference is what the session may do:
+
+- `lake_ro` has `iceberg.security=read_only` (`docker/trino/etc/catalog/lake_ro.properties:9` (`iceberg.security`)). The connector refuses DDL, DML and table procedures for every user, so a typing mistake cannot change a table.
+- `lake` is the writable catalog. `make trino` opens it with no user name (`Makefile:86` (`trino`)), so the session is "everyone else" in the access table, with all table privileges on `lake`. The table procedures `expire_snapshots`, `remove_orphan_files` and `optimize` pass on `lake` whatever the rules say, and the first two delete files ([OPERATIONS, Access control](../../../OPERATIONS.md#access-control)).
+
+### Query steps
+
+1. Connect to `lake_ro`. Trino has no authentication and the user name is only a label (`OPERATIONS.md:72` (`label`)). Use the name `superset`: the rules give it `select` on the gold tables and nothing else. Run the command from the repository root: it reads `.env` and `docker/compose.yaml`, so `.env` must exist.
+
+   ```
+   docker compose --env-file .env -f docker/compose.yaml exec trino trino --user superset --catalog lake_ro --schema gold
+   ```
+
+   Check: an interactive prompt opens (its exact text is not recorded, `Not proven`). At the prompt each query ends with `;` (Trino CLI). For one query without the prompt, add `-T` after `exec` and `--execute "<select>"` at the end; the output is quoted CSV.
+2. List the gold tables.
+
+   ```
+   select table_name from lake_ro.information_schema.tables where table_schema = 'gold' order by 1
+   ```
+
+   Check: 8 gold tables visible to the user `superset`, see [Query 0](query-gold.md#query-0-the-gold-tables).
+3. Read the sales of the latest days from the mart.
+
+   ```
+   select purchase_date, seller_state, orders_count, canceled_orders, gmv
+   from mart_daily_sales order by purchase_date desc, gmv desc limit 5
+   ```
+
+   Check: 5 rows, see [Query 1](query-gold.md#query-1-sales-per-day-and-seller-state). The newest date is the replay date, not today.
+4. Read the newest orders.
+
+   ```
+   select order_id, order_status, order_purchase_timestamp, customer_state, items_value, payment_value
+   from fct_orders order by order_purchase_timestamp desc limit 5
+   ```
+
+   Check: 5 rows, see [Query 2](query-gold.md#query-2-the-newest-orders). `fct_orders` has one row per live order (`dbt/models/marts/_core.yml:4` (`live`)).
+5. Read the items and drop the soft deleted ones.
+
+   ```
+   select order_id, order_item_id, product_category, seller_state, price, freight_value, is_deleted
+   from fct_order_items where not is_deleted order by order_id, order_item_id limit 5
+   ```
+
+   Check: 5 rows, `is_deleted` is `false` in each, see [Query 3](query-gold.md#query-3-live-items). Deletes are soft: `fct_order_items` keeps the deleted items, "kept for canceled GMV; live metrics filter it" (`dbt/models/marts/_core.yml:95` (`filter`)). Without `where not is_deleted` a sum over `price` counts deleted items too. In `mart_daily_sales` the money columns count live items (`dbt/models/marts/_marts.yml:37` (`Live`)), but `orders_count` counts deleted items too (`dbt/models/marts/_marts.yml:6` (`included`)), so do not read it as a count of live orders.
+6. Always add `limit` or a `where` on a date. A query with no limit returns every row of the table. Superset caps a result at 10000 rows for the same reason, see below. In SQL Lab write the table as `gold.fct_orders` or pick the schema `gold` in the editor; the CLI session of step 1 already has the schema.
+
+### Superset SQL Lab
+
+The same read is possible in the browser, in Superset SQL Lab, without a terminal. The database `Lakehouse (Trino lake_ro)` connects as `trino://superset@trino:8080/lake_ro` (`OPERATIONS.md:459` (`superset`)).
+
+- Allowed: `select` on `fct_*`, `dim_*` and `mart_*` of `lake_ro.gold` (`OPERATIONS.md:499` (`select`)). SQL Lab is exposed on this database (`docker/superset/dashboards/databases/Lakehouse_Trino_lake_ro.yaml:4` (`expose_in_sqllab`)).
+- Forbidden: DML (`docker/superset/dashboards/databases/Lakehouse_Trino_lake_ro.yaml:8` (`allow_dml`)) and CTAS (`docker/superset/dashboards/databases/Lakehouse_Trino_lake_ro.yaml:6` (`allow_ctas`)). Trino refuses the staging views `stg_*` and `int_*` and the seed `category_translation` too (`OPERATIONS.md:318` (`stg_`)).
+- Limits: 10000 rows per result (`docker/superset/superset_config.py:24` (`SQL_MAX_ROW`)); chart data is cached for 300 s, so a chart can lag by that much (`OPERATIONS.md:495` (`300`)).
+
+## Checks
+
+| Check | Expected | What it proves |
+|---|---|---|
+| Step 1 | an interactive prompt | the stand and the catalog are reachable |
+| Step 2 | the 8 names of [Query 0](query-gold.md#query-0-the-gold-tables) | you are in `lake_ro.gold` |
+| `uv run pytest tests/unit/test_trino_access.py -q` | exit 0, `passed` (the exact last line is not recorded, `Not proven`) | the rules and `lake_ro.properties` are what this guide says; the test does not run Trino (`OPERATIONS.md:326` (`does`)) |
+| `uv run pytest tests/unit/test_superset_bundle.py -q` | exit 0, `passed` (the exact last line is not recorded, `Not proven`) | the Superset database has no write flags (`tests/unit/test_superset_bundle.py:48` (`test_database_allows_no_writes`)) |
+
+The limits are enforced twice, by the access rules and by the read-only connector. Where and how: [OPERATIONS, Access control](../../../OPERATIONS.md#access-control). There is nothing to try here: this guide only reads.
+
+## What writes data and who approves
+
+- Every step of this guide is a `select`. It writes nothing: no table, no file, no checkpoint.
+- What an analyst must not do:
+  - open `make trino` and run table procedures on `lake` (`expire_snapshots`, `remove_orphan_files`, `optimize`). The first two delete files, and the lake has no regular backup ([OPERATIONS, Access control](../../../OPERATIONS.md#access-control));
+  - pass `--user dbt` or another name with rights on `lake`. Trino has no authentication, so any client that reaches port 8080 can do it, and the rules do not stop it (`OPERATIONS.md:340` (`Residual`)). This is a known residual risk, not a permission;
+  - change a gold table by hand. Gold is written by dbt only, see [Add a dbt model, metric or gold column](add-dbt-model.md#what-writes-data-and-who-approves).
+- Approval: the owner of the data platform approves any write to `lake`, and any change of the access rules (they are read at the start of Trino and need a restart). The owner of the data approves a changed metric definition. Reading with `lake_ro` needs no approval.
+
+## Rollback
+
+There is nothing to roll back: the guide changes no state. If a session was opened on `lake` by mistake, close it and open `lake_ro` again. If a write was run on `lake`, stop and tell the owner of the data platform; do not repair it yourself.
+
+## Worked example
+
+Three commits built what this guide relies on. Commit `46f5282` added the catalog `lake_ro` and access rules for the user `grafana` only (the rule `select` on all of `lake_ro.gold`). Commit `116fb3c` narrowed that to the tables `fct_*`, `dim_*` and `mart_*`: `git show --stat 116fb3c` changes `docker/trino/etc/rules.json` by 2 lines and adds tests in `tests/unit/test_trino_access.py`. Commit `bd8ad43` added the Trino user `superset` with the rights of `grafana` and the Superset database `Lakehouse (Trino lake_ro)`: its stat lists `docker/superset/dashboards/databases/Lakehouse_Trino_lake_ro.yaml` (14 lines) and `tests/unit/test_superset_bundle.py` (71 lines). `git show --stat 46f5282` lists 10 files, among them:
+
+| File | Change | Guide step |
+|---|---|---|
+| `docker/trino/etc/catalog/lake_ro.properties` | new file, 20 lines | Which catalog |
+| `docker/trino/etc/rules.json` | new file, 32 lines; later changed by `116fb3c` (the `fct`, `dim`, `mart` filter) and `bd8ad43` (the user `superset`) | Which catalog, steps 2 and 5 |
+| `docker/trino/etc/access-control.properties` | new file, 7 lines | Which catalog |
+| `tests/unit/test_trino_access.py` | new file, 257 lines | Checks |
+| `OPERATIONS.md` | 82 lines: the section "Access control" | Which catalog, What writes data |
+
+Together the three commits prove the catalog, the rules, the Superset database and the tests that pin them. None of them shows a person running the queries below.
+
+The queries were run on 2026-12-02 on the live stand, read only, as the user `superset` in `lake_ro.gold`. The data ends at 2026-07-18 because that is the replay date, not the day of the run. Each output is "example output, 2026-12-02 UTC". The numbers will differ when the replay moves.
+
+### Query 0, the gold tables
+
+Run at 15:19:07 UTC. Example output, 2026-12-02 UTC:
+
+```
+"dim_customers"
+"dim_products"
+"dim_sellers"
+"fct_order_items"
+"fct_orders"
+"mart_daily_sales"
+"mart_delivery_sla"
+"mart_seller_performance"
+```
+
+### Query 1, sales per day and seller state
+
+Run at 15:19:14 UTC. Example output, 2026-12-02 UTC (`purchase_date`, `seller_state`, `orders_count`, `canceled_orders`, `gmv`):
+
+```
+"2026-07-18","SP","9","0","738.54"
+"2026-07-18","RJ","3","0","165.70"
+"2026-07-18","MA","1","0","122.99"
+"2026-07-18","SC","1","0","89.90"
+"2026-07-18","MG","1","0","69.00"
+```
+
+### Query 2, the newest orders
+
+Run at 15:19:16 UTC. Example output, 2026-12-02 UTC (`order_id`, `order_status`, `order_purchase_timestamp`, `customer_state`, `items_value`, `payment_value`):
+
+```
+"569cb3533c4e55e00e6194974c746ec0","approved","2026-07-18 04:47:13.898000","SP","55.00","62.65"
+"7b35b8f7e47a6895e3fc370d47dde02d","created","2026-07-18 03:29:46.898000","SP","124.99","143.08"
+"e406f3cf4b3e23077d22eb4346d6471c","approved","2026-07-18 03:05:20.898000","SP","65.90","84.46"
+"aa55fe8ca349feb37768777a5908d285","approved","2026-07-18 02:55:33.898000","RJ","72.00","88.69"
+"dd24afdeaec4b19f1252b69021aa4ab8","approved","2026-07-18 01:23:00.898000","RJ","29.90","37.53"
+```
+
+### Query 3, live items
+
+Run at 15:19:18 UTC. Example output, 2026-12-02 UTC (`order_id`, `order_item_id`, `product_category`, `seller_state`, `price`, `freight_value`, `is_deleted`):
+
+```
+"00010242fe8c5a6d1ba2dd792cb16214","1","cool_stuff","SP","58.90","13.29","false"
+"00018f77f2f0320c557190d7a144bdd3","1","pet_shop","SP","239.90","19.93","false"
+"000229ec398224ef6ca0657da4fc703e","1","furniture_decor","MG","199.00","17.87","false"
+"00024acbcdf0a6daa1e931b038114c75","1","perfumery","SP","12.99","12.79","false"
+"00042b26cf59d7ce69dfabb4e55b4fd9","1","garden_tools","PR","199.90","18.14","false"
+```
+
+Not covered by the example:
+
+- SQL Lab: no query was run in the browser. The limits and flags above come from files and `tests/unit/test_superset_bundle.py`. `Not proven` as a session. Check it on the stand: open SQL Lab on the database `Lakehouse (Trino lake_ro)` and run step 3.
+- A rejected write on `lake_ro`: the commands are in OPERATIONS, and this guide did not run them.
+
+## Status
+
+| Part | Label |
+|---|---|
+| Files, rules, catalog and Superset flags | Implemented: the files exist |
+| Rules and `lake_ro` properties pinned by tests | Verified: `tests/unit/test_trino_access.py` and `tests/unit/test_superset_bundle.py` cover them, and `46f5282`, `116fb3c` and `bd8ad43` are the samples; the tests do not run Trino |
+| Steps 2 to 5 | Measured: the four `select` of 2026-12-02 (15:19 UTC) ran on the live stand with `exec -T ... --execute` and returned the rows above as quoted CSV |
+| Step 1, the interactive session | Not proven: it was not run; its output is a table, not CSV. Check it by opening the session and running step 2 |
+| Superset SQL Lab session | Not proven: no run in the browser; the check is given above |
+| What a write on `lake` would do | Not proven here by design: the guide never runs it |
+
+Labels are defined in [Architecture, Status labels](../architecture/index.md#status-labels).

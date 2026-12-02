@@ -11,3 +11,5 @@
 7. [Column dictionary](../reference/columns.md): описание каждой колонки.
 8. [Glossary](../start/glossary.md): слои, мягкие удаления, время бизнеса и время обработки.
 9. [README, Business layer](../../../README.md#business-layer): что считается и для кого.
+
+Что роль меняет по [руководствам](../guides/index.md): [запрос к gold](../guides/query-gold.md); [модель dbt, метрика или колонка gold](../guides/add-dbt-model.md). Любая роль читает [порядок изменений](../guides/change-process.md) и меняет справочник по руководству [страница или схема справочника](../guides/change-handbook.md).

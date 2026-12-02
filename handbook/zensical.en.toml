@@ -26,6 +26,18 @@ nav = [
     { "Business analyst" = "roles/business-analyst.md" },
     { "Newcomer" = "roles/newcomer.md" },
   ] },
+  { "Guides" = [
+    "guides/index.md",
+    "guides/change-process.md",
+    "guides/query-gold.md",
+    "guides/add-source-table.md",
+    "guides/add-column.md",
+    "guides/add-dbt-model.md",
+    "guides/add-dag.md",
+    "guides/add-alert.md",
+    "guides/add-quality-check.md",
+    "guides/change-handbook.md",
+  ] },
   { "Architecture" = [
     "architecture/index.md",
     "architecture/goals-constraints.md",
