@@ -23,16 +23,12 @@
 
 - «ок» на этап 7 дан 02.12 («ок на P03-P07»).
 - С4 (тесты справочника в CI) здесь не решается: это P08.
-- В-1, браузер: решено 02.12, владелец попросил доставить библиотеки. Системно ставить нельзя
-  (`sudo` просит пароль), поэтому три пакета Ubuntu (`libnss3`, `libnspr4`, `libasound2t64`)
-  скачаны `apt-get download` и распакованы `dpkg -x` в пользовательский кэш:
-  `${XDG_CACHE_HOME:-$HOME/.cache}/lakehouse-handbook/chromium-libs/root`. Запуск браузера:
-  `LD_LIBRARY_PATH=<кэш>/chromium-libs/root/usr/lib/x86_64-linux-gnu` и `uv run --no-project
-  --with playwright==1.48.0` (эта версия берёт сборку `chromium-1140` из кэша Playwright, новая
-  загрузка не нужна). Проверено 02.12: `ldd` без `not found`; страница
-  `handbook/site/architecture/quality.html` открыта, `browser: 130.0.6723.31`, `objects: 1`,
-  `non-file requests: 0`. Кэш пропал: повторить две команды, это не класс C (запись только в
-  пользовательский кэш, как у `handbook/tools/fetch.sh`).
+- В-1, браузер: решено 02.12. Владелец поставил системные пакеты `libnss3`, `libnspr4`,
+  `libasound2t64` (под root из Windows). Запуск: `uv run --no-project --with playwright==1.48.0`,
+  эта версия берёт сборку `chromium-1140` из кэша Playwright, новая загрузка не нужна.
+  Проверено 02.12 без дополнительных переменных: `ldd` на бинарнике браузера без `not found`,
+  `chrome --version` печатает `Chromium 130.0.6723.31`. Библиотеки пропали (новая машина):
+  стоп, владельцу команда `apt-get install -y libnss3 libnspr4 libasound2t64`.
 - Других действий класса C нет.
 
 ## Зависимости
