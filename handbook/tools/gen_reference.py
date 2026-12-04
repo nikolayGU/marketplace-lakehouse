@@ -646,7 +646,8 @@ def generate(
     write(out, "engineering/ports-profiles.md", gen_compose(repo, problems))
     write(out, "engineering/dags.md", gen_dags(repo, problems))
     gen_dbt_docs(out, dbt_cache, repo)
-    return problems
+    write(out, "reference/gold-catalog.md", gen_marts(repo, out, problems, tracked))
+    return list(dict.fromkeys(problems))
 
 
 def main(argv: list[str] | None = None, tracked: set[str] | None = None) -> int:
@@ -660,6 +661,244 @@ def main(argv: list[str] | None = None, tracked: set[str] | None = None) -> int:
     for problem in problems:
         print(f"gen_reference: {problem}", file=sys.stderr)
     return 1 if problems else 0
+
+
+# ---------------------------------------------------------------- gold catalog
+
+MARTS_SOURCES = [
+    "dbt/models/marts/*.yml",
+    "dbt/models/marts/*.sql",
+    "dbt/models/**/*.md",
+    "dbt/tests/*.sql",
+    "airflow/dags/dbt_build.py",
+    "observability/prometheus/alerts.yml",
+]
+REF_CALL = re.compile(r"\{\{\s*ref\(\s*['\"]([\w.]+)['\"]\s*\)\s*\}\}")
+REF_TEXT = re.compile(r"ref\(\s*['\"]([\w.]+)['\"]\s*\)")
+THRESHOLD = re.compile(r">=\s*(\d+)")
+LAYERS = (("mart_", "mart"), ("fct_", "fact"), ("dim_", "dimension"))
+BUILD_DAG = "dbt_build"
+SILVER_SCHEDULE = "Asset `lake.silver`"
+FRESHNESS_RULES = (("GoldStaleAtRest", "fires after"), ("SilverGoldNotCompared", "after"))
+OPERATIONS = "OPERATIONS.md"
+FRESHNESS_LINK = f"../repo/{OPERATIONS}#slis-and-thresholds"
+UPSTREAM_PLACES = (
+    ("dbt/models/staging", ".sql", "staging model"),
+    ("dbt/models/intermediate", ".sql", "intermediate model"),
+    ("dbt/seeds", ".csv", "seed"),
+)
+
+
+def layer_of(name: str) -> str:
+    return next((layer for prefix, layer in LAYERS if name.startswith(prefix)), "-")
+
+
+def count_tests(item: dict[str, Any]) -> int:
+    return sum(len(item.get(key) or []) for key in ("data_tests", "tests"))
+
+
+def plural(count: int, noun: str) -> str:
+    return f"{count} {noun}" if count == 1 else f"{count} {noun}s"
+
+
+def model_refs(folder: Path, name: str) -> list[str] | None:
+    sql = folder / f"{name}.sql"
+    if not sql.is_file():
+        return None
+    refs = REF_CALL.findall(sql.read_text(encoding="utf-8"))
+    return [ref for ref in dict.fromkeys(refs) if ref != name]
+
+
+def upstream_kind(repo: Path, ref: str) -> str | None:
+    for folder, suffix, kind in UPSTREAM_PLACES:
+        if (repo / folder / f"{ref}{suffix}").is_file():
+            return kind
+    return None
+
+
+def singular_tests(repo: Path) -> dict[str, list[str]]:
+    tests: dict[str, list[str]] = {}
+    for path in sorted((repo / "dbt/tests").glob("*.sql")):
+        for ref in dict.fromkeys(REF_TEXT.findall(path.read_text(encoding="utf-8"))):
+            tests.setdefault(ref, []).append(path.stem)
+    return tests
+
+
+def declared_owner(model: dict[str, Any]) -> str | None:
+    config = model.get("config")
+    for meta in (model.get("meta"), config.get("meta") if isinstance(config, dict) else None):
+        owner = meta.get("owner") if isinstance(meta, dict) else None
+        if isinstance(owner, dict):
+            owner = owner.get("name")
+        if owner:
+            return str(owner)
+    return None
+
+
+def exposure_consumers(
+    repo: Path, files: list[tuple[Path, dict[str, Any]]], models: set[str], problems: Problems
+) -> dict[str, list[dict[str, Any]]]:
+    consumers: dict[str, list[dict[str, Any]]] = {}
+    for path, data in files:
+        for exposure in data.get("exposures") or []:
+            for dep in exposure.get("depends_on") or []:
+                if str(dep).lstrip().startswith("source("):
+                    continue
+                found = REF_TEXT.search(str(dep))
+                name = found.group(1) if found else str(dep)
+                if name not in models:
+                    problems.append(
+                        f"{rel_of(repo, path)} {exposure.get('name')}: "
+                        f"depends_on '{name}' is not a gold model of dbt/models/marts"
+                    )
+                    continue
+                consumers.setdefault(name, []).append(exposure)
+    return consumers
+
+
+def refresh_line(repo: Path, problems: Problems) -> str:
+    link = f"[`{BUILD_DAG}`](../engineering/dags.md)"
+    for dag_id, schedule, *_ in dag_rows(repo, []):
+        if dag_id == BUILD_DAG:
+            if str(schedule) == SILVER_SCHEDULE:
+                return f"after every silver merge ({schedule}), DAG {link}"
+            return f"DAG {link}, schedule {schedule}"
+    problems.append(f"airflow/dags: DAG {BUILD_DAG} not found, refresh line of the gold catalog")
+    return f"DAG {link} not found"
+
+
+def freshness_line(repo: Path, problems: Problems) -> str:
+    rules = {rule["alert"]: rule for _, rule in alert_rules(repo, [])}
+    runs: list[str] = []
+    for alert, phrase in FRESHNESS_RULES:
+        match = THRESHOLD.search(str(rules.get(alert, {}).get("expr", "")))
+        if match is None:
+            problems.append(f"observability/prometheus/alerts.yml: no threshold of {alert}")
+            return ""
+        runs.append(f"`{alert}` {phrase} {match.group(1)} runs")
+    return (
+        "`dq_checks` compares gold with silver at rest and counts the runs: "
+        f"{runs[0]} with gold older than silver, {runs[1]} without a comparison."
+    )
+
+
+def consumer_line(exposure: dict[str, Any]) -> str:
+    owner = (exposure.get("owner") or {}).get("name", "not declared")
+    label = exposure.get("label") or exposure.get("name", "")
+    url = exposure.get("url")
+    where = f" ({url})" if url else ""
+    return f"- {label}{where}, owner: {owner}"
+
+
+def gen_marts(repo: Path, out: Path, problems: Problems, tracked: set[str]) -> str:
+    blocks = doc_blocks(repo)
+    marts = repo / "dbt/models/marts"
+    files: list[tuple[Path, dict[str, Any]]] = []
+    for path in sorted(marts.glob("*.yml")):
+        data = load_yaml(repo, path, problems)
+        if data is not None:
+            files.append((path, data))
+    entries: list[tuple[str, dict[str, Any], Path]] = []
+    for path, data in files:
+        for model in data.get("models") or []:
+            entries.append((model["name"], model, path))
+    entries.sort(key=lambda entry: entry[0])
+    names = {name for name, _, _ in entries}
+    for sql in sorted(marts.glob("*.sql")):
+        if sql.stem not in names:
+            problems.append(
+                f"{rel_of(repo, sql)}: no model {sql.stem} in the yml of dbt/models/marts"
+            )
+    consumers = exposure_consumers(repo, files, names, problems)
+    refresh = refresh_line(repo, problems)
+    freshness = freshness_line(repo, problems)
+    singular = singular_tests(repo)
+    if not stage.safe_copy(repo, out, OPERATIONS, tracked):
+        problems.append(
+            f"{OPERATIONS}: not found or not tracked, freshness link of the gold catalog"
+        )
+    summary: list[list[object]] = [
+        [
+            f"[{name}](#{name})",
+            layer_of(name),
+            ", ".join(e.get("label") or e["name"] for e in consumers.get(name, []))
+            or "no declared consumer",
+        ]
+        for name, _, _ in entries
+    ]
+    body = [
+        "Gold models of `dbt/models/marts`. Upstream and consumers are taken from the dbt "
+        "declarations (`ref` in the SQL, `depends_on` of the exposures), not from the lineage "
+        "graphs, so they can differ from what the graphs show.",
+        "",
+        "## Summary",
+        "",
+        *table(["model", "layer", "consumers"], summary),
+    ]
+    for name, model, path in entries:
+        where = f"{rel_of(repo, path)} {name}"
+        description = resolve_docs(str(model.get("description", "")), blocks, where, problems)
+        columns = model.get("columns") or []
+        tests = count_tests(model) + sum(count_tests(col) for col in columns)
+        refs = model_refs(path.parent, name)
+        if refs is None:
+            problems.append(f"{where}: no SQL file {name}.sql next to the yml")
+            upstream = "no SQL file found next to the yml"
+        elif not refs:
+            upstream = "none"
+        else:
+            parts: list[str] = []
+            for ref in refs:
+                kind = None if ref in names else upstream_kind(repo, ref)
+                if ref in names:
+                    parts.append(f"[{ref}](#{ref})")
+                elif kind:
+                    parts.append(f"`{ref}` ({kind})")
+                else:
+                    problems.append(
+                        f"{where}: ref '{ref}' is not a gold model, staging, intermediate or seed"
+                    )
+                    parts.append(f"`{ref}` (not found in dbt)")
+            upstream = ", ".join(parts)
+        owners = consumers.get(name, [])
+        owner = declared_owner(model)
+        singular_names = ", ".join(singular.get(name, [])) or "none"
+        body += [
+            "",
+            f"## {name}",
+            "",
+            f"Layer: {layer_of(name)}.",
+            "",
+            "**Description**",
+            "",
+            " ".join(description.split()) or "No description in dbt.",
+            "",
+            f"**Columns and tests**: {plural(len(columns), 'documented column')}, "
+            f"{plural(tests, 'generic test')} in the yml. "
+            "Per column detail in the [Column dictionary](columns.md).",
+            "",
+            f"**Singular tests**: {singular_names}.",
+            "",
+            f"**Upstream**: {upstream}.",
+            "",
+            f"**Refresh**: {refresh}.",
+            "",
+            f"**Freshness**: see [OPERATIONS.md, SLIs and thresholds]({FRESHNESS_LINK}). "
+            f"There is no gauge for the age of gold. {freshness}".rstrip(),
+            "",
+            "**Consumers**",
+            "",
+            *(
+                [consumer_line(e) for e in owners]
+                if owners
+                else ["- no declared consumer in the dbt exposures"]
+            ),
+            "",
+            f"**Owner**: {owner}." if owner else "**Owner**: not declared in dbt (`meta.owner`).",
+            "",
+            "**How to query**: [Connect and query gold](../guides/query-gold.md).",
+        ]
+    return page("Gold catalog", MARTS_SOURCES, body)
 
 
 if __name__ == "__main__":

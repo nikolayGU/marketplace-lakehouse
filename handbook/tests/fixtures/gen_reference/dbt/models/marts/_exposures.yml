@@ -1,0 +1,11 @@
+version: 2
+
+exposures:
+  - name: x_dashboard
+    label: Dashboard of x
+    type: dashboard
+    url: http://127.0.0.1:9000/x
+    owner:
+      name: Data platform
+    depends_on:
+      - ref('fct_x')

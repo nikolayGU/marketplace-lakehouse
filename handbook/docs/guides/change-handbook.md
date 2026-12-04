@@ -29,7 +29,7 @@ Read first:
 1. `handbook/tools/gen_reference.py:293` (`gen_alerts`): a function that reads repository files and returns the Markdown of the page. Use it as the model; the title, the line "Generated at build time from ..." and the table helpers are in the same module. Open [the file](../../tools/gen_reference.py).
 2. `handbook/tools/gen_reference.py:644` (`gen_alerts`): the call in `generate` that writes the page to its path in the stage folder.
 3. `handbook/docs/reference/alerts.md:3` (`generated`): a stub page with the same path. The build puts the generated page over the stub. Open [the stub](../reference/alerts.md).
-4. `handbook/tests/test_gen_reference.py:15` (`PAGES`): add the path; `handbook/tests/test_gen_reference.py:84` (`test_alerts`) shows a test of one page on the fixture repository `handbook/tests/fixtures/gen_reference/`. Open [the test](../../tests/test_gen_reference.py).
+4. `handbook/tests/test_gen_reference.py:17` (`PAGES`): add the path; `handbook/tests/test_gen_reference.py:87` (`test_alerts`) shows a test of one page on the fixture repository `handbook/tests/fixtures/gen_reference/`. Open [the test](../../tests/test_gen_reference.py).
 5. The nav entries of both configs, as in the previous list.
 
 ### A diagram

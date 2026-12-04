@@ -1,6 +1,8 @@
 """Tests of the reference page generators, on small fixtures and on the real repo."""
 
+import shutil
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -19,6 +21,7 @@ PAGES = [
     "engineering/make-commands.md",
     "engineering/ports-profiles.md",
     "engineering/dags.md",
+    "reference/gold-catalog.md",
 ]
 
 
@@ -114,7 +117,7 @@ def test_ports_profiles_hides_environment(out: Path) -> None:
 def test_dags(out: Path) -> None:
     text = read(out, "engineering/dags.md")
     assert "| one_dag | `*/5 * * * *` |" in text
-    assert "Asset `lake.silver`" in text
+    assert "| second | Asset `lake.silver` |" in text
     assert "one: first paragraph continues here." in text
     assert "Second paragraph" not in text
     assert "helper" not in text
@@ -179,6 +182,10 @@ def test_real_repo_smoke(tmp_path: Path) -> None:
     assert g.count_alert_rules(REAL) == 16
     assert g.count_services(REAL) == 27
     assert g.count_dags(REAL) == 5
+    catalog = read(tmp_path, "reference/gold-catalog.md")
+    headings = [line for line in catalog.splitlines() if line.startswith("## ")]
+    assert len(headings) == 9 and headings[0] == "## Summary"
+    assert "Data platform" in catalog
 
 
 def test_main_does_not_call_every_problem_a_parse_error(
@@ -225,3 +232,204 @@ def test_columns_unknown_doc_block_is_a_problem(tmp_path: Path) -> None:
     problems: list[str] = []
     g.gen_columns(docs_repo(tmp_path, "nope"), problems)
     assert any("nope" in p for p in problems)
+
+
+def section(text: str, model: str) -> str:
+    parts = text.split(f"\n## {model}\n")
+    assert len(parts) == 2, f"one section expected for {model}"
+    return parts[1].split("\n## ")[0]
+
+
+def test_gold_catalog_summary_and_one_section_per_model(out: Path) -> None:
+    text = read(out, "reference/gold-catalog.md")
+    assert text.startswith("# Gold catalog\n")
+    assert "Generated at build time from " in text and "\u2014" not in text
+    assert str(FIX) not in text
+    assert [line for line in text.splitlines() if line.startswith("## ")] == [
+        "## Summary",
+        "## dim_y",
+        "## fct_x",
+    ]
+    assert "| [fct_x](#fct_x) | fact | Dashboard of x |" in text
+    assert "| [dim_y](#dim_y) | dimension | no declared consumer |" in text
+
+
+def test_gold_catalog_model_section_facts(out: Path) -> None:
+    text = section(read(out, "reference/gold-catalog.md"), "fct_x")
+    assert "Fact of x." in text
+    assert "2 documented columns, 4 generic tests in the yml" in text
+    assert "(columns.md)" in text
+    assert "[dim_y](#dim_y)" in text
+    assert "stg_x" in text and text.count("stg_x") == 1
+    assert "after every silver merge" in text and "Asset `lake.silver`" in text
+    assert "../engineering/dags.md" in text
+    assert "OPERATIONS.md" in text and "no gauge for the age of gold" in text
+    assert "`GoldStaleAtRest` fires after 2 runs" in text
+    assert "`SilverGoldNotCompared` after 24 runs" in text
+    assert "(../repo/OPERATIONS.md#slis-and-thresholds)" in text
+    assert "**Singular tests**: assert_x_has_key." in text
+    assert "`stg_x` (staging model)" in text and "`seed_z` (seed)" in text
+    assert "**Owner**: not declared in dbt (`meta.owner`)." in text
+    assert "Dashboard of x" in text and "http://127.0.0.1:9000/x" in text
+    assert "Data platform" in text
+    assert "not declared in dbt (`meta.owner`)" in text
+    assert "../guides/query-gold.md" in text
+
+
+def test_gold_catalog_model_without_consumer(out: Path) -> None:
+    text = section(read(out, "reference/gold-catalog.md"), "dim_y")
+    assert "no declared consumer" in text
+    assert "1 documented column, 2 generic tests in the yml" in text
+
+
+def test_gold_catalog_unknown_depends_on_ref_is_a_problem(tmp_path: Path) -> None:
+    repo = tmp_path / "repo"
+    shutil.copytree(FIX, repo)
+    with (repo / "dbt/models/marts/_exposures.yml").open("a", encoding="utf-8") as handle:
+        handle.write("      - ref('ghost')\n")
+    problems: list[str] = []
+    text = g.gen_marts(repo, tmp_path / "out", problems, stage.all_files(repo))
+    assert any("ghost" in p for p in problems)
+    assert "## fct_x" in text
+
+
+def build_catalog(tmp_path: Path, edit: Callable[[Path], None]) -> tuple[str, list[str]]:
+    repo = tmp_path / "repo"
+    shutil.copytree(FIX, repo)
+    edit(repo)
+    problems: list[str] = []
+    text = g.gen_marts(repo, tmp_path / "out", problems, stage.all_files(repo))
+    return text, problems
+
+
+def append(repo: Path, rel: str, text: str) -> None:
+    with (repo / rel).open("a", encoding="utf-8") as handle:
+        handle.write(text)
+
+
+def test_gold_catalog_layer_of_upstream_follows_the_folder(tmp_path: Path) -> None:
+    text, problems = build_catalog(
+        tmp_path, lambda r: append(r, "dbt/models/marts/fct_x.sql", "-- {{ ref('ghost_up') }}\n")
+    )
+    assert any("ghost_up" in p for p in problems)
+    assert "`ghost_up` (not found" in text
+
+
+def test_gold_catalog_intermediate_upstream(tmp_path: Path) -> None:
+    def edit(repo: Path) -> None:
+        (repo / "dbt/models/intermediate").mkdir()
+        (repo / "dbt/models/intermediate/int_q.sql").write_text("select 1\n")
+        append(repo, "dbt/models/marts/fct_x.sql", "-- {{ ref('int_q') }}\n")
+
+    text, problems = build_catalog(tmp_path, edit)
+    assert "`int_q` (intermediate model)" in text
+    assert problems == []
+
+
+def test_gold_catalog_singular_tests_listed_by_name(tmp_path: Path) -> None:
+    def edit(repo: Path) -> None:
+        (repo / "dbt/tests/assert_other.sql").write_text("select * from {{ ref('fct_x') }}\n")
+        (repo / "dbt/tests/assert_unrelated.sql").write_text("select * from {{ ref('stg_x') }}\n")
+
+    text, _ = build_catalog(tmp_path, edit)
+    assert "**Singular tests**: assert_other, assert_x_has_key." in section(text, "fct_x")
+    assert "**Singular tests**: none." in section(text, "dim_y")
+    assert "assert_unrelated" not in text
+
+
+def test_gold_catalog_owner_from_meta(tmp_path: Path) -> None:
+    def edit(repo: Path) -> None:
+        path = repo / "dbt/models/marts/_m.yml"
+        path.write_text(
+            path.read_text().replace(
+                "    description: Fact of x.\n",
+                "    description: Fact of x.\n    meta:\n      owner: Sales team\n",
+            )
+        )
+        path = repo / "dbt/models/marts/_dim.yml"
+        path.write_text(
+            path.read_text().replace(
+                "    description: Dimension of y.\n",
+                "    description: Dimension of y.\n    config:\n      meta:\n        owner:\n"
+                "          name: Core team\n",
+            )
+        )
+
+    text, _ = build_catalog(tmp_path, edit)
+    assert "**Owner**: Sales team." in section(text, "fct_x")
+    assert "**Owner**: Core team." in section(text, "dim_y")
+
+
+def test_gold_catalog_refresh_names_silver_only_for_the_silver_asset(tmp_path: Path) -> None:
+    def edit(repo: Path) -> None:
+        path = repo / "airflow/dags/dbt_build.py"
+        path.write_text(path.read_text().replace("[Asset(SILVER_ASSET_NAME)]", "'0 * * * *'"))
+
+    text, _ = build_catalog(tmp_path, edit)
+    refresh = next(line for line in section(text, "fct_x").splitlines() if "Refresh" in line)
+    assert "silver" not in refresh and "`0 * * * *`" in refresh
+
+
+def test_gold_catalog_missing_build_dag_is_a_problem(tmp_path: Path) -> None:
+    _, problems = build_catalog(tmp_path, lambda r: (r / "airflow/dags/dbt_build.py").unlink())
+    assert any("dbt_build" in p for p in problems)
+
+
+def test_gold_catalog_thresholds_come_from_alerts_yml(tmp_path: Path) -> None:
+    def edit(repo: Path) -> None:
+        path = repo / "observability/prometheus/alerts.yml"
+        path.write_text(path.read_text().replace(">= 24", ">= 36").replace(">= 2", ">= 3"))
+
+    text, _ = build_catalog(tmp_path, edit)
+    assert "`GoldStaleAtRest` fires after 3 runs" in text
+    assert "`SilverGoldNotCompared` after 36 runs" in text
+
+
+def test_gold_catalog_missing_threshold_rule_is_a_problem(tmp_path: Path) -> None:
+    def edit(repo: Path) -> None:
+        path = repo / "observability/prometheus/alerts.yml"
+        path.write_text(path.read_text().replace("GoldStaleAtRest", "Renamed"))
+
+    text, problems = build_catalog(tmp_path, edit)
+    assert any("GoldStaleAtRest" in p for p in problems)
+    assert "fires after" not in text
+
+
+def test_gold_catalog_source_in_depends_on_is_skipped(tmp_path: Path) -> None:
+    _, problems = build_catalog(
+        tmp_path,
+        lambda r: append(r, "dbt/models/marts/_exposures.yml", "      - source('s', 't')\n"),
+    )
+    assert problems == []
+
+
+def test_gold_catalog_model_without_sql_and_sql_without_model_are_problems(
+    tmp_path: Path,
+) -> None:
+    def edit(repo: Path) -> None:
+        (repo / "dbt/models/marts/dim_y.sql").unlink()
+        (repo / "dbt/models/marts/orphan.sql").write_text("select 1\n")
+
+    _, problems = build_catalog(tmp_path, edit)
+    assert any("dim_y" in p and "no SQL" in p for p in problems)
+    assert any("orphan" in p for p in problems)
+
+
+def test_gold_catalog_unparsable_yml_is_reported_once(tmp_path: Path) -> None:
+    def edit(repo: Path) -> None:
+        (repo / "dbt/models/marts/_bad.yml").write_text("models: [unclosed\n")
+
+    out_dir = tmp_path / "out"
+    repo = tmp_path / "repo"
+    shutil.copytree(FIX, repo)
+    edit(repo)
+    problems = g.generate(repo, out_dir, tracked=stage.all_files(repo))
+    assert sum("_bad.yml" in p for p in problems) == 1
+
+
+def test_gold_catalog_operations_link_target_is_copied(tmp_path: Path) -> None:
+    out_dir = tmp_path / "out"
+    g.generate(FIX, out_dir, tracked=stage.all_files(FIX))
+    assert (out_dir / "repo/OPERATIONS.md").is_file()
+    _, problems = build_catalog(tmp_path, lambda r: (r / "OPERATIONS.md").unlink())
+    assert any("OPERATIONS.md" in p for p in problems)

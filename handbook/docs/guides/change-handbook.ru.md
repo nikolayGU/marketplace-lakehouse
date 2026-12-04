@@ -29,7 +29,7 @@
 1. `handbook/tools/gen_reference.py:293` (`gen_alerts`): функция, которая читает файлы репозитория и возвращает Markdown страницы. Берите её за образец; заголовок, строка «Generated at build time from ...» и помощники для таблиц лежат в том же модуле. Откройте [файл](../../tools/gen_reference.py).
 2. `handbook/tools/gen_reference.py:644` (`gen_alerts`): вызов в `generate`, который пишет страницу по её пути в промежуточную папку.
 3. `handbook/docs/reference/alerts.md:3` (`generated`): страница-заглушка с тем же путём. Сборка кладёт сгенерированную страницу поверх заглушки. Откройте [заглушку](../reference/alerts.md).
-4. `handbook/tests/test_gen_reference.py:15` (`PAGES`): добавьте путь; `handbook/tests/test_gen_reference.py:84` (`test_alerts`) показывает тест одной страницы на тестовом репозитории `handbook/tests/fixtures/gen_reference/`. Откройте [тест](../../tests/test_gen_reference.py).
+4. `handbook/tests/test_gen_reference.py:17` (`PAGES`): добавьте путь; `handbook/tests/test_gen_reference.py:87` (`test_alerts`) показывает тест одной страницы на тестовом репозитории `handbook/tests/fixtures/gen_reference/`. Откройте [тест](../../tests/test_gen_reference.py).
 5. Записи nav в обоих конфигах, как в предыдущем списке.
 
 ### Схема { #a-diagram }

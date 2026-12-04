@@ -16,3 +16,15 @@ groups:
         annotations:
           summary: Second
           runbook_url: docs/runbooks/first.md
+      - alert: SilverGoldNotCompared
+        expr: last_over_time(lakehouse_dq_gold_not_compared_runs[1h]) >= 24
+        labels:
+          severity: warn
+        annotations:
+          summary: Not compared
+      - alert: GoldStaleAtRest
+        expr: last_over_time(lakehouse_dq_gold_stale_runs[1h]) >= 2
+        labels:
+          severity: warn
+        annotations:
+          summary: Stale

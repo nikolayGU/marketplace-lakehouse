@@ -71,6 +71,7 @@ nav = [
     "data/metrics.md",
     "data/lineage.md",
     { "Column dictionary" = "reference/columns.md" },
+    { "Gold catalog" = "reference/gold-catalog.md" },
     { "Data contracts" = "reference/contracts.md" },
     { "dbt docs and column lineage" = "reference/dbt-docs.md" },
   ] },

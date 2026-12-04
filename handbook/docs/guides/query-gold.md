@@ -10,7 +10,7 @@ Level: basic. You know `select`, `where`, `order by` and `limit`. You do not nee
 
 Read first:
 
-- [Data Reference](../data/index.md), then [Business metrics](../data/metrics.md) for what `gmv` and the other numbers mean, and the [column dictionary](../reference/columns.md) for the columns.
+- [Data Reference](../data/index.md), then [Business metrics](../data/metrics.md) for what `gmv` and the other numbers mean, the [column dictionary](../reference/columns.md) for the columns, and the [gold catalog](../reference/gold-catalog.md) for what each gold model is, how it is refreshed and who reads it.
 - [Ports and profiles](../engineering/ports-profiles.md): Trino belongs to the profile `query`, and the stand must be up.
 - [Change process](change-process.md) if you plan to change anything afterwards.
 
