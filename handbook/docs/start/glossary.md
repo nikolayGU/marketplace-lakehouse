@@ -1,6 +1,6 @@
 # Glossary
 
-Словарь терминов платформы: английский термин и русское объяснение. Слои описаны в таблице [ARCHITECTURE, Layers](../../../ARCHITECTURE.md#layers), а LSN, AvailableNow и MoR разбросаны по вопросам interview notes, ADR и OPERATIONS; глоссарий собирает всё в одном месте и идёт первым. Глоссарий двуязычный: термин по-английски, объяснение по-русски. Читатель: новичок и ученик.
+Словарь терминов платформы: английский термин и русское объяснение. Слои описаны в таблице [ARCHITECTURE, Layers](../../../ARCHITECTURE.md#layers), а LSN, AvailableNow и MoR разбросаны по вопросам interview notes, ADR и OPERATIONS; глоссарий собирает всё в одном месте ; открывайте его при первом незнакомом слове. Глоссарий двуязычный: термин по-английски, объяснение по-русски. Читатель: новичок и ученик.
 
 Термины сгруппированы по слою платформы, в порядке движения данных: источник и поток изменений, слои и хранилище, Spark, качество и гарантии, оркестрация и аналитика. Объяснения привязаны к этому проекту; общее определение термина оставлено там, где оно нужно для понимания. Подробности по ссылке в третьей колонке. Читаете впервые: сначала [архитектура за 5 минут](architecture-in-5-minutes.md).
 
@@ -61,6 +61,8 @@
 | At-least-once | Гарантия доставки: каждое событие придёт хотя бы раз, повторы возможны. Так работают Debezium, Kafka и bronze. После жёсткой остановки Connect повторилось 253 события (2026-10-07). | [evidence, Failure scenarios](../../../docs/evidence.md#failure-scenarios), [interview notes](../../../docs/interview-notes.md#idempotency-and-exactly-once) |
 | Effectively-once | В проекте означает одно: конечное состояние silver равно источнику, потому что к доставке at-least-once добавлены идемпотентные приёмники. Это не сквозная транзакционная гарантия и не заявляется как таковая. Условия: Kafka и слот переживают простой читателя, у ключа один писатель, checkpoint соответствует таблице. | [ARCHITECTURE, Delivery guarantees](../../../ARCHITECTURE.md#delivery-guarantees-effectively-once), [interview notes](../../../docs/interview-notes.md#idempotency-and-exactly-once) |
 | Idempotency | Свойство операции: повтор даёт тот же результат. Повтор пакета bronze, слияние silver и `dbt build` результат не меняют: слияние применяет только более новый LSN, запоздалое событие не откатывает строку. | [ARCHITECTURE, Data flow](../../../ARCHITECTURE.md#data-flow), [interview notes](../../../docs/interview-notes.md#idempotency-and-exactly-once) |
+| RPO, RTO | Сколько данных допустимо потерять при восстановлении и за какое время восстановиться. В проекте не определены: восстановление это пересборка `make nuke && make bootstrap`, регулярной копии нет. | [OPERATIONS, Backup](../../../OPERATIONS.md#backup) |
+| Blast radius | Список действий с необратимыми последствиями для данных: удаление томов, checkpoint, таблиц и файлов Lakekeeper, `make nuke`, снятие защиты таблиц. Каждое делает только владелец стенда и только осознанно. | [OPERATIONS, Backup](../../../OPERATIONS.md#backup), [Безопасный первый запуск, уровень 3](first-run.md) |
 
 ## Оркестрация и аналитика
 
@@ -77,6 +79,7 @@
 | Exposure | Объявление в dbt о потребителе моделей. В проекте их два: дашборд Marketplace в Superset (`marketplace_superset`) и в Grafana (`marketplace_grafana`). | [`_exposures.yml`](../../../dbt/models/marts/_exposures.yml) |
 | GMV | Gross merchandise value: сумма `price` по живым позициям заказов, у которых статус не `canceled` и не `unavailable`. Доставка считается отдельно. | [dbt/models/docs.md](../../../dbt/models/docs.md) |
 | AOV | Average order value: GMV, делённый на число заказов, у которых статус не `canceled` и не `unavailable` и есть хотя бы одна живая позиция. | [dbt/models/docs.md](../../../dbt/models/docs.md) |
+| On-time rate | Доля доставленных заказов, у которых дата доставки не позже оценочной. Доставленный заказ без даты доставки считается не вовремя; в знаменателе только заказы со статусом `delivered`. | [dbt/models/docs.md](../../../dbt/models/docs.md) |
 | Trino | Движок SQL для интерактивных запросов и для dbt. Читает те же таблицы Iceberg через Lakekeeper. Входа нет, имя пользователя это только метка, а доступ `grafana` и `superset` ограничен чтением витрин в каталоге `lake_ro`. | [OPERATIONS, Query](../../../OPERATIONS.md#query), [DECISIONS, ADR-028](../../../DECISIONS.md#adr-028-read-only-bi-access-catalog-lake_ro-and-trino-file-based-access-control) |
 
 ## Время и даты

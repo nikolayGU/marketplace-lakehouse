@@ -22,7 +22,7 @@
 
 1. `handbook/docs/<section>/<name>.md`: страница. Её язык задаёт первый подошедший шаблон из `handbook/languages.toml:17` (`patterns`) для английских разделов и из `handbook/languages.toml:13` (`patterns`) для русских. Откройте [файл](../../languages.toml).
 2. `handbook/docs/<section>/<name>.ru.md` или `<name>.en.md`: перевод, рядом со страницей, на другом языке ([README справочника](../../README.md#языки), `handbook/README.md:38` (`x.ru.md`)). Заголовки сохраняют уровни и несут явный id, равный якорю основной страницы; блоки кода и цели ссылок те же. `handbook/tests/test_translations.py:108` (`pair_problems`) перечисляет каждое расхождение.
-3. `handbook/zensical.toml` и `handbook/zensical.en.toml`: по одной записи `nav` в каждом, на том же месте, подпись на языке конфига. `handbook/tests/test_site_configs.py:53` (`test_nav_shape_matches_in_nesting_and_order`) падает, когда формы двух nav различаются. Откройте [русский конфиг](../../zensical.toml) и [английский конфиг](../../zensical.en.toml).
+3. `handbook/zensical.toml` и `handbook/zensical.en.toml`: по одной записи `nav` в каждом, на том же месте, подпись на языке конфига. `handbook/tests/test_site_configs.py:54` (`test_nav_shape_matches_in_nesting_and_order`) падает, когда формы двух nav различаются. Откройте [русский конфиг](../../zensical.toml) и [английский конфиг](../../zensical.en.toml).
 
 ### Генерируемая справочная страница { #a-generated-reference-page }
 
@@ -51,7 +51,7 @@
 2. Поставьте метку (Implemented, Verified, Measured, Not proven) на каждое утверждение о состоянии проекта и источник на каждое число. Проверка: прочитайте [Status labels](../architecture/index.md#status-labels). Not proven: ни один тест не читает метки собственных страниц. Проверьте на копии: удалите метку и запустите сборку.
 3. Пишите ссылки относительными. Ссылка на раздел той же страницы содержит имя файла, `x.md#id`, и никогда `](#id)` (`handbook/README.md:41` (`Правило`)). Проверка: `make check` запускает `tests/unit/test_docs_hygiene.py:218` (`test_relative_links_and_anchors_resolve`) по отслеживаемым страницам, а `./build.sh --check` запускает офлайн-проверку ссылок на обоих сайтах.
 4. Добавьте перевод рядом со страницей: те же уровни заголовков, явные id, те же блоки кода и цели ссылок. Ссылка ведёт на основной файл, не на перевод. Проверка, из корня репозитория: `uv run --no-project --exclude-newer 2026-11-27 --with pytest==9.1.1 --with pyyaml==6.0.3 python -m pytest -p no:cacheprovider handbook/tests/test_translations.py -q` печатает `<n> passed`; вашу пару читает тест `handbook/tests/test_translations.py:350` (`test_real_pairs_are_consistent`).
-5. Добавьте запись nav в оба конфига. Проверка: `handbook/tests/test_site_configs.py:41` (`test_configs_are_equal_without_language_keys`) и тест формы nav проходят в той же команде с `test_site_configs.py`.
+5. Добавьте запись nav в оба конфига. Проверка: `handbook/tests/test_site_configs.py:42` (`test_configs_are_equal_without_language_keys`) и тест формы nav проходят в той же команде с `test_site_configs.py`.
 6. У страницы раздела guides есть ещё один тест, `handbook/tests/test_guides.py:270` (`guide_problems`): фиксированный набор файлов (имя новой страницы руководства нужно добавить в `handbook/tests/test_guides.py:29` (`GUIDE_NAMES`)), девять разделов шаблона и существующий хеш коммита. Проверка: та же команда pytest с `test_guides.py`.
 
 ### Генерируемая справочная страница { #a-generated-reference-page-1 }

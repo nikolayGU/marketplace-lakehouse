@@ -1,6 +1,6 @@
 # Безопасный первый запуск
 
-Что можно делать на стенде без риска (команды только на чтение), а что требует отдельного согласования и ведёт к записи или потере данных. Читатель: новичок, который собирается запускать проект.
+Что можно делать на стенде без риска (команды только на чтение), а что требует отдельного согласования и ведёт к записи или потере данных. Читатель: новичок, который собирается запускать проект. Незнакомые слова: [Glossary](glossary.md).
 
 Стенд это набор контейнеров на вашей машине с настоящим состоянием: данные Postgres, топики Kafka, файлы озера, контрольные точки Spark. Часть команд это состояние читает, часть меняет, часть уничтожает, и по названию команды это не всегда видно. Правило первой сессии: сначала только чтение, запись только осознанно, уничтожение только после того, как вы поняли, что именно пропадёт. Полные описания команд остаются в [OPERATIONS](../../../OPERATIONS.md), эта страница их называет и сортирует по риску.
 
@@ -18,7 +18,7 @@
 | `make reconcile` | сверить Postgres с silver по 7 таблицам; только читает | [evidence, Reconciliation](../../../docs/evidence.md#reconciliation-source-against-silver), [OPERATIONS, Daily commands](../../../OPERATIONS.md#daily-commands) |
 | `make report` | факты о состоянии стенда, в том числе контейнеры, которые упали после сна ноутбука | [OPERATIONS, Alerts](../../../OPERATIONS.md#alerts) |
 | `make status`, `make logs S=<сервис>`, `make kafka-topics`, `make connector-status`, `make replay-status` | посмотреть контейнеры, логи, топики, коннектор, позицию реплеера | [OPERATIONS, Daily commands](../../../OPERATIONS.md#daily-commands) |
-| `make trino` и только `select` | читать таблицы всех слоёв | [OPERATIONS, Query](../../../OPERATIONS.md#query) |
+| `make trino` (каталог `lake`, запись возможна) и только `select` | читать таблицы всех слоёв; только gold и без права записи: каталог `lake_ro`, [Запрос к gold](../guides/query-gold.md) | [OPERATIONS, Query](../../../OPERATIONS.md#query) |
 | Интерфейсы: Grafana, Superset, Airflow, Lakekeeper UI | смотреть дашборды, DAG и таблицы каталога | [OPERATIONS, Ports](../../../OPERATIONS.md#ports-all-on-127001) |
 
 Что нужно знать про эти команды:
@@ -54,7 +54,7 @@
 | `make chaos-<имя>` | намеренно ломает сервисы (убивает Spark, Connect, Kafka, Postgres) и проверяет восстановление | [OPERATIONS, Failure scenarios](../../../OPERATIONS.md#failure-scenarios) |
 | `make replay-reset` | очищает таблицы `shop` командой `TRUNCATE`; Debezium такие события пропускает, bronze и silver остаются, и `make reconcile` краснеет по числу строк | [OPERATIONS, Daily commands](../../../OPERATIONS.md#daily-commands) |
 | `make nuke` | удаляет тома, контрольные точки и данные; запрашивает подтверждение | [OPERATIONS, Runbooks](../../../OPERATIONS.md#runbooks), [OPERATIONS, Backup](../../../OPERATIONS.md#backup) |
-| `make down` | не удаляет тома: данные остаются. Без `PROFILE` останавливает только `core`, поэтому сначала прочитайте, что запущено | [OPERATIONS, Daily commands](../../../OPERATIONS.md#daily-commands) |
+| `make down` | останавливает сервисы выбранных профилей: пока они стоят, приём изменений не идёт; тома и данные остаются. Без `PROFILE` останавливает только `core`, поэтому сначала прочитайте, что запущено | [OPERATIONS, Daily commands](../../../OPERATIONS.md#daily-commands) |
 | `DROP TABLE` и REST `DELETE` в Lakekeeper | обычное удаление мягкое: файлы удаляются через 7 дней, до этого таблицу можно вернуть; `DROP ... PURGE` и `force=true` удаляют файлы сразу, вернуть нельзя; таблицы bronze и silver защищены, и на обычное удаление каталог отвечает 409, но `force=true` защиту обходит | [OPERATIONS, Lakekeeper](../../../OPERATIONS.md#lakekeeper-rest-catalog) |
 | `expire_snapshots`, `remove_orphan_files`, команды `maintenance` | удаляют снимки и файлы; регулярной резервной копии нет | [OPERATIONS, Maintenance](../../../OPERATIONS.md#maintenance) |
 | Удаление префикса контрольной точки Spark | у silver следующий запуск перечитает весь bronze (долго, результат тот же); новая контрольная точка bronze читает Kafka с `earliest` и дописывает всё заново: bronze только дописывается, поэтому появятся дубли, и `make verify` упадёт на проверке offsets. Это ручное решение (в том числе `make cdc-snapshot` для того, что вышло из Kafka по retention), автоматически ничего не восстанавливается; на живом стенде не проверялось | [OPERATIONS, Silver upsert](../../../OPERATIONS.md#silver-upsert), [OPERATIONS, Bronze ingest](../../../OPERATIONS.md#bronze-ingest), [evidence, Not proven yet](../../../docs/evidence.md#not-proven-yet) |

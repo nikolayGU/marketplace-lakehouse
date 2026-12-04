@@ -15,7 +15,7 @@
 
 Страница `reference/dbt-docs.md` и сайты dbt docs и колоночного lineage необязательны (R6). `./build.sh dbt` запускает `dbt docs generate --static` из `dbt/` (только чтение метаданных Trino) с выводом в `handbook/.cache/dbt/target` и `logs`, затем `dbt-colibri` в `.cache/dbt/colibri/`; `dbt/target` и `dbt/logs` не используются. Обычная сборка кладёт найденные файлы в сайт как `dbt-docs/index.html` и `lineage-colibri/index.html`; без них страница пишет, что артефакты не сгенерированы. HTML около 2,5 и 4 MB, зависят от стенда, поэтому в git не попадают, `lychee.toml` их не проверяет.
 
-Каждый шаг печатает время; при любой ошибке код возврата не ноль. Готовый сайт открывается с диска: `site/index.html` (`use_directory_urls = false`, ссылки относительные).
+Каждый шаг печатает время; при любой ошибке код возврата не ноль. Готовый сайт открывается с диска: `site/index.html` (`use_directory_urls = false`, ссылки относительные); поиск с диска (`file://`) не работает: сборка не выпускает `search.js`, который тема грузит на этом протоколе. Плагин `offline` его выпускает, но подключает скрипт `iframe-worker` с `unpkg.com`: без сети поиск с диска заработает, только если положить этот скрипт в сайт (`extra.polyfills`, решение владельца). Поиск работает через `./build.sh serve`.
 
 ## Сеть и кэш
 
@@ -53,3 +53,7 @@ Python-часть (`stage.py`, генераторы, тесты) и Zensical з�
 Тесты `handbook/tests` не входят в `make check`, хук коммита и CI: гейт для `handbook/` это `./build.sh --check`, его запускают руками перед коммитом (он же гоняет эти тесты через `uv run --no-project`, без записи в `.venv`). Свои исключения: `_typos.toml` (обрезанный SQL `UPDAT`, `RTO`, опечатка `lenght` из колонок Olist, `PN` из PNGs) и `lychee.toml` (ссылки GitHub на `actions/runs` и `actions/workflows`, точные пути процессных документов и `.env.example`). Zensical не считает отсутствующую цель ошибкой (`validation.not_found = "ignore"`, иначе ссылки на процессные документы роняли бы `--strict`), это делает lychee; якоря Zensical проверяет сам.
 
 Папки `site/` и `.cache/` не коммитятся: строки `handbook/site/` и `handbook/.cache/` есть в `.gitignore`.
+
+## Проверка в браузере
+
+Из корня репозитория, не часть `./build.sh --check`: `uv run --no-project --with playwright==1.48.0 python handbook/tools/browser_check.py [site]` (по умолчанию `handbook/site`). Headless Chromium открывает собранный сайт дважды: с диска (`file`) и через локальный http-сервер на свободном порту (`http`); `--mode file` или `--mode http` выбирает один режим. Проверки: клик по узлу схемы D18, переключатель языков, сеть и отрисовка dbt docs и colibri (ни одного внешнего запроса), Mermaid, BPMN и поиск без внешней сети. Строка на проверку: `ok`, `fail` или `skip`; `skip` бывает только у необязательных dbt docs и colibri, пропавшая обязательная страница или схема это `fail`; код возврата не ноль при любом `fail`. Нужны системные библиотеки `libnss3 libnspr4 libasound2t64`. Поиск в режиме `file` сейчас даёт `fail`: на этом протоколе тема грузит `search.js`, сборка его не выпускает.

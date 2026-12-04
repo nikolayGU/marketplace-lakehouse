@@ -1,6 +1,6 @@
 # A safe first run { #безопасный-первый-запуск }
 
-What you can do on the stack without risk (read-only commands), and what needs separate approval and leads to writes or data loss. Audience: a newcomer who is about to run the project.
+What you can do on the stack without risk (read-only commands), and what needs separate approval and leads to writes or data loss. Audience: a newcomer who is about to run the project. Unfamiliar words: [Glossary](glossary.md).
 
 The stack is a set of containers on your machine with real state: Postgres data, Kafka topics, lake files, Spark checkpoints. Some commands read this state, some change it, some destroy it, and the name of a command does not always show which. The rule of the first session: read only at first, write only on purpose, destroy only after you understand what exactly will be lost. Full descriptions of the commands stay in [OPERATIONS](../../../OPERATIONS.md); this page names them and sorts them by risk.
 
@@ -18,7 +18,7 @@ These commands write nothing to Postgres, Kafka, bronze, silver or gold. Start w
 | `make reconcile` | compare Postgres with silver on 7 tables; read only | [evidence, Reconciliation](../../../docs/evidence.md#reconciliation-source-against-silver), [OPERATIONS, Daily commands](../../../OPERATIONS.md#daily-commands) |
 | `make report` | facts about the state of the stack, including containers that fell over after the laptop slept | [OPERATIONS, Alerts](../../../OPERATIONS.md#alerts) |
 | `make status`, `make logs S=<сервис>`, `make kafka-topics`, `make connector-status`, `make replay-status` | look at containers, logs, topics, the connector, the replayer position | [OPERATIONS, Daily commands](../../../OPERATIONS.md#daily-commands) |
-| `make trino` and `select` only | read tables of all layers | [OPERATIONS, Query](../../../OPERATIONS.md#query) |
+| `make trino` (catalog `lake`, writes are possible) and `select` only | read tables of all layers; gold only and without write access: the catalog `lake_ro`, [Query gold](../guides/query-gold.md) | [OPERATIONS, Query](../../../OPERATIONS.md#query) |
 | Interfaces: Grafana, Superset, Airflow, Lakekeeper UI | look at dashboards, DAGs and catalog tables | [OPERATIONS, Ports](../../../OPERATIONS.md#ports-all-on-127001) |
 
 What to know about these commands:
@@ -54,7 +54,7 @@ Do not run these on a stack that has anything to lose until you have read the de
 | `make chaos-<имя>` | deliberately breaks services (kills Spark, Connect, Kafka, Postgres) and checks recovery | [OPERATIONS, Failure scenarios](../../../OPERATIONS.md#failure-scenarios) |
 | `make replay-reset` | clears the `shop` tables with `TRUNCATE`; Debezium skips such events, bronze and silver stay, and `make reconcile` turns red on the row count | [OPERATIONS, Daily commands](../../../OPERATIONS.md#daily-commands) |
 | `make nuke` | deletes volumes, checkpoints and data; asks for confirmation | [OPERATIONS, Runbooks](../../../OPERATIONS.md#runbooks), [OPERATIONS, Backup](../../../OPERATIONS.md#backup) |
-| `make down` | does not delete volumes: the data stays. Without `PROFILE` it stops only `core`, so first read what is running | [OPERATIONS, Daily commands](../../../OPERATIONS.md#daily-commands) |
+| `make down` | stops the services of the chosen profiles: while they are down, changes are not ingested; volumes and data stay. Without `PROFILE` it stops only `core`, so first read what is running | [OPERATIONS, Daily commands](../../../OPERATIONS.md#daily-commands) |
 | `DROP TABLE` and REST `DELETE` in Lakekeeper | an ordinary delete is soft: the files are deleted after 7 days, until then the table can be restored; `DROP ... PURGE` and `force=true` delete the files at once, with no way back; the bronze and silver tables are protected, and the catalog answers an ordinary delete with 409, but `force=true` bypasses the protection | [OPERATIONS, Lakekeeper](../../../OPERATIONS.md#lakekeeper-rest-catalog) |
 | `expire_snapshots`, `remove_orphan_files`, `maintenance` commands | delete snapshots and files; there is no regular backup | [OPERATIONS, Maintenance](../../../OPERATIONS.md#maintenance) |
 | Deleting a Spark checkpoint prefix | for silver the next run rereads all of bronze (long, same result); a new bronze checkpoint reads Kafka from `earliest` and appends everything again: bronze is append-only, so duplicates appear, and `make verify` fails on the offsets check. This is a manual decision (including `make cdc-snapshot` for what left Kafka by retention), nothing is restored automatically; not checked on a live stack | [OPERATIONS, Silver upsert](../../../OPERATIONS.md#silver-upsert), [OPERATIONS, Bronze ingest](../../../OPERATIONS.md#bronze-ingest), [evidence, Not proven yet](../../../docs/evidence.md#not-proven-yet) |

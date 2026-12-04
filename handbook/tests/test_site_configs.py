@@ -1,6 +1,7 @@
-"""The two Zensical configs differ only in language keys and nav labels."""
+"""Zensical configs differ only in language keys; home pages link each section in the table."""
 
 import copy
+import re
 import tomllib
 from pathlib import Path
 from typing import Any
@@ -75,3 +76,58 @@ def test_alternate_links_and_switch_script_in_both() -> None:
         assert {item["lang"] for item in alternate} == {"ru", "en"}
         assert project["extra_javascript"][-1] == "assets/js/lang-switch.js"
     assert (HANDBOOK / "docs/assets/js/lang-switch.js").is_file()
+
+
+HOME_PAGES = {"ru": "docs/index.md", "en": "docs/index.en.md"}
+# The home page is the nav's own first item, so it does not link to itself.
+HOME_ENTRY = "index.md"
+
+
+def section_entry(item: Any) -> str:
+    """The first page of a top-level nav item (a bare page, a labelled page or a section)."""
+    if isinstance(item, str):
+        return item
+    ((_, value),) = item.items()
+    return section_entry(value[0]) if isinstance(value, list) else value
+
+
+def link_target(entry: str) -> str:
+    """How docs/index.md spells a link to the nav entry: repo files sit two levels up."""
+    return "../../" + entry.removeprefix("repo/") if entry.startswith("repo/") else entry
+
+
+def sections_table(home_text: str) -> str:
+    """The text under the home page's sections heading, up to the next heading."""
+    match = re.search(r"^## (?:Разделы|Sections)\b.*?$(.*?)(?=^## |\Z)", home_text, re.M | re.S)
+    return match.group(1) if match else ""
+
+
+def missing_entries(nav: list[Any], home_text: str) -> list[str]:
+    table = sections_table(home_text)
+    linked = {target.split("#")[0] for target in re.findall(r"\]\(([^)\s]+)\)", table)}
+    entries = [section_entry(item) for item in nav]
+    return [e for e in entries if e != HOME_ENTRY and link_target(e) not in linked]
+
+
+def test_home_check_catches_a_section_without_a_link() -> None:
+    nav = load("ru")["project"]["nav"]
+    text = (HANDBOOK / HOME_PAGES["ru"]).read_text(encoding="utf-8")
+    stripped = "\n".join(line for line in text.splitlines() if "guides/index.md" not in line)
+    assert "guides/index.md" in missing_entries(nav, stripped)
+    assert missing_entries(nav, "") != []
+
+
+def test_section_link_elsewhere_on_the_page_does_not_count() -> None:
+    nav = load("ru")["project"]["nav"]
+    text = (HANDBOOK / HOME_PAGES["ru"]).read_text(encoding="utf-8")
+    stripped = "\n".join(
+        line for line in text.splitlines() if not line.startswith("| [Учебный маршрут](learn/")
+    )
+    assert "learn/index.md" in stripped  # the roles table still links it
+    assert "learn/index.md" in missing_entries(nav, stripped)
+
+
+def test_home_pages_link_to_every_top_level_section() -> None:
+    for lang, page in HOME_PAGES.items():
+        text = (HANDBOOK / page).read_text(encoding="utf-8")
+        assert missing_entries(load(lang)["project"]["nav"], text) == [], page

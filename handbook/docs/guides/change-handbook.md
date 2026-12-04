@@ -22,7 +22,7 @@ Read first:
 
 1. `handbook/docs/<section>/<name>.md`: the page. Its language is set by the first matching pattern of `handbook/languages.toml:17` (`patterns`) for English sections and `handbook/languages.toml:13` (`patterns`) for Russian ones. Open [the file](../../languages.toml).
 2. `handbook/docs/<section>/<name>.ru.md` or `<name>.en.md`: the translation, next to the page, in the other language ([handbook README](../../README.md#языки), `handbook/README.md:38` (`x.ru.md`)). Headings keep the same levels and carry an explicit id equal to the anchor of the main page, code blocks and link targets are the same. `handbook/tests/test_translations.py:108` (`pair_problems`) lists every difference.
-3. `handbook/zensical.toml` and `handbook/zensical.en.toml`: one `nav` entry in each, same place, label in the language of the config. `handbook/tests/test_site_configs.py:53` (`test_nav_shape_matches_in_nesting_and_order`) fails when the two navs differ in shape. Open [the Russian config](../../zensical.toml) and [the English config](../../zensical.en.toml).
+3. `handbook/zensical.toml` and `handbook/zensical.en.toml`: one `nav` entry in each, same place, label in the language of the config. `handbook/tests/test_site_configs.py:54` (`test_nav_shape_matches_in_nesting_and_order`) fails when the two navs differ in shape. Open [the Russian config](../../zensical.toml) and [the English config](../../zensical.en.toml).
 
 ### A generated reference page
 
@@ -51,7 +51,7 @@ The label of each step is in [Status](change-handbook.md#status) and in the [wor
 2. Put a label (Implemented, Verified, Measured, Not proven) on each statement about the state of the project, and a source for each number. Check: read [Status labels](../architecture/index.md#status-labels). Not proven: no test reads the labels of own pages. Check it on a copy by deleting a label and running the build.
 3. Write links relative. A link to a section of the same page has the file name, `x.md#id`, never `](#id)` (`handbook/README.md:41` (`Правило`)). Check: `make check` runs `tests/unit/test_docs_hygiene.py:218` (`test_relative_links_and_anchors_resolve`) over the tracked pages, and `./build.sh --check` runs the offline link check on both sites.
 4. Add the translation next to the page: same heading levels, explicit ids, the same code blocks and link targets. The link goes to the main file, not to the translation. Check, from the repository root: `uv run --no-project --exclude-newer 2026-11-27 --with pytest==9.1.1 --with pyyaml==6.0.3 python -m pytest -p no:cacheprovider handbook/tests/test_translations.py -q` prints `<n> passed`; the test `handbook/tests/test_translations.py:350` (`test_real_pairs_are_consistent`) is the one that reads your pair.
-5. Add the nav entry to both configs. Check: `handbook/tests/test_site_configs.py:41` (`test_configs_are_equal_without_language_keys`) and the nav-shape test pass in the same command with `test_site_configs.py`.
+5. Add the nav entry to both configs. Check: `handbook/tests/test_site_configs.py:42` (`test_configs_are_equal_without_language_keys`) and the nav-shape test pass in the same command with `test_site_configs.py`.
 6. A page of the guides section has an extra test, `handbook/tests/test_guides.py:270` (`guide_problems`): the fixed set of files (a new guide page needs its name in `handbook/tests/test_guides.py:29` (`GUIDE_NAMES`)), the nine sections of the template and a commit hash that exists. Check: the same pytest command with `test_guides.py`.
 
 ### A generated reference page { #a-generated-reference-page-1 }
