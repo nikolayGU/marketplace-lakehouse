@@ -200,7 +200,7 @@ def facts_files() -> list[Path]:
 
 @pytest.mark.parametrize("facts", facts_files(), ids=lambda p: p.parent.name)
 def test_facts_references_are_in_range(facts: Path) -> None:
-    problems = check_facts(facts, REPO, repo_files())
+    problems = check_facts(facts, REPO, repo_files()) + note_problems(facts, REPO, repo_files())
     assert not problems, f"{facts.parent.name}/facts.md:\n" + "\n".join(problems)
 
 
@@ -231,3 +231,60 @@ def test_the_expected_facts_files_exist() -> None:
     missing = [f for f in folders if not (DIAGRAMS / f / "facts.md").is_file()]
     assert not missing, f"diagram folders without facts.md: {missing}"
     assert len(facts_files()) >= len(folders)
+
+
+# ------------------------------------------------ names of notes in backticks
+
+NOTE = re.compile(r"`([\w./-]+\.md)`")
+
+
+def note_problems(page: Path, repo: Path, files: set[str]) -> list[str]:
+    """Markdown file names in backticks that exist neither as a repo path, nor next to the page,
+    nor as the name of a tracked file. `path:N` references are check_facts's; fences are skipped."""
+    names = {Path(f).name for f in files}
+    problems: list[str] = []
+    in_fence = False
+    for line in page.read_text(encoding="utf-8").splitlines():
+        if line.lstrip().startswith("```"):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        for name in NOTE.findall(line):
+            rel = name.removeprefix("./")
+            found = (
+                rel in files
+                or (repo / rel).is_file()
+                or (page.parent / rel).is_file()
+                or Path(rel).name in names
+            )
+            if not found:
+                problems.append(f"{page.name}: `{name}` is not a file in the repo")
+    return problems
+
+
+FILES = {"src/a.py", "docs/guide.md"}
+
+
+def write(repo: Path, body: str) -> Path:
+    facts = repo / "facts.md"
+    facts.write_text(body, encoding="utf-8")
+    return facts
+
+
+def test_note_name_that_does_not_exist_is_reported(repo: Path) -> None:
+    problems = note_problems(write(repo, "| `stand.md` | `sources-cdc.md` |\n"), repo, FILES)
+    assert len(problems) == 2 and "stand.md" in problems[0] and "sources-cdc.md" in problems[1]
+
+
+def test_note_name_resolves_from_root_folder_or_basename(repo: Path) -> None:
+    assert note_problems(write(repo, "`docs/guide.md`\n"), repo, FILES) == []
+    assert note_problems(write(repo, "`./docs/guide.md`\n"), repo, FILES) == []
+    assert note_problems(write(repo, "`guide.md`\n"), repo, FILES) == []
+    (repo / "local.md").write_text("x\n", encoding="utf-8")
+    assert note_problems(write(repo, "`local.md`\n"), repo, FILES) == []
+
+
+def test_note_check_skips_fences_line_references_and_other_suffixes(repo: Path) -> None:
+    body = "`gone.md:3`\n`gone.txt`\n```\n`gone.md`\n```\n"
+    assert note_problems(write(repo, body), repo, FILES) == []

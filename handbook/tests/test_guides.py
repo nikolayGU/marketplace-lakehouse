@@ -70,7 +70,7 @@ LEVEL_LINE = {
 }
 COMMIT = re.compile(r"`([0-9a-f]{7,40})`")
 ANCHOR = re.compile(r"\s*\(`([^`]+)`\)")
-FORBIDDEN = re.compile(r"\b(?:agent|claude|subagent|агент)", re.IGNORECASE)
+FORBIDDEN = re.compile(r"(?<![^\W_])(?:agent|claude|subagent|агент|субагент)", re.IGNORECASE)
 
 
 class Section:
@@ -525,6 +525,28 @@ def test_forbidden_word_is_reported(guides: Path, repo: Path, word: str) -> None
         (guides / "add-dag.ru.md").read_text(encoding="utf-8") + f"\n{word}\n", encoding="utf-8"
     )
     assert any("add-dag.ru.md" in p and "forbidden" in p for p in guide_problems(guides, repo))
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "tests/unit/test_agent_hooks.py",
+        "AGENTS.md",
+        "the agent",
+        "Claude Code",
+        "subagent",
+        "субагент",
+        "Агент",
+        "my_claude_dir",
+    ],
+)
+def test_forbidden_pattern_finds_the_word(text: str) -> None:
+    assert FORBIDDEN.search(text)
+
+
+@pytest.mark.parametrize("text", ["reagent", "reagents", "coagent", "Reagent test"])
+def test_forbidden_pattern_ignores_words_that_only_contain_it(text: str) -> None:
+    assert not FORBIDDEN.search(text)
 
 
 def test_index_must_link_every_guide_and_have_the_table(guides: Path, repo: Path) -> None:

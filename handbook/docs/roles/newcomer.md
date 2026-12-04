@@ -7,7 +7,7 @@
 3. [Безопасный первый запуск](../start/first-run.md): что можно и чего нельзя.
 4. [README, Quick start](../../../README.md#quick-start): сами команды запуска.
 5. [Glossary](../start/glossary.md): слова, которые нужно знать.
-6. [Учебный маршрут](../learn/index.md): уроки 1-3 для начала.
+6. [Учебный маршрут](../learn/index.md): для начала [урок 1](../learn/01-platform.md) (платформа и результат), [урок 2](../learn/02-source.md) (источник) и [урок 3](../learn/03-cdc.md) (CDC).
 7. [OPERATIONS](../../../OPERATIONS.md): справка по ежедневной работе.
 
 Что роль меняет по [руководствам](../guides/index.md): ничего; чтобы посмотреть данные, [запрос к gold](../guides/query-gold.md). Любая роль читает [порядок изменений](../guides/change-process.md) и меняет справочник по руководству [страница или схема справочника](../guides/change-handbook.md).

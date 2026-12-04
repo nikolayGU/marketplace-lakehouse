@@ -26,6 +26,9 @@
 | D16 | Граница доступа: `lake_ro`, порты на 127.0.0.1 | context | platform | `d16-*/` | планируется, P3 |
 | D17 | Анимированный путь события для поста | D2 boards, MP4 | читатель канала | из D10 | планируется, P3 |
 | D18 | [Путь данных с проверками качества](d18-quality-flow/enterprise.svg) | flowchart | platform, инженер данных, рекрутер | [`d18-quality-flow/`](d18-quality-flow/facts.md) | готова |
+| D19 | [Анатомия события CDC: от записи WAL до записи Kafka](d19-cdc-event/enterprise.svg) | data flow | ученик, инженер данных | [`d19-cdc-event/`](d19-cdc-event/facts.md) | готова |
+| D20 | [Топик, партиции и offset против checkpoint Spark: кто что помнит](d20-offsets-checkpoint/enterprise.svg) | data flow | ученик, инженер данных | [`d20-offsets-checkpoint/`](d20-offsets-checkpoint/facts.md) | готова |
+| D21 | [Таблица Iceberg изнутри: каталог, метаданные, снимки, манифесты, файлы в MinIO](d21-iceberg-table/enterprise.svg) | structure | ученик, инженер данных | [`d21-iceberg-table/`](d21-iceberg-table/facts.md) | готова |
 
 
 ## Где схемы используются
@@ -40,6 +43,9 @@
 - [Deployment](../architecture/deployment.md): D04
 - [Business metrics](../data/metrics.md): ссылка на D13
 - [Operations](../operations/index.md): ссылка на D14 в [Runtime](../architecture/runtime.md#failure-and-recovery)
+- [Урок 3, CDC](../learn/03-cdc.md): D19, D10
+- [Урок 4, Kafka](../learn/04-kafka.md) и [урок 5, Spark и bronze](../learn/05-spark-bronze.md): D20
+- [Урок 6, Iceberg](../learn/06-iceberg.md) и [урок 7, silver](../learn/07-silver.md): D21
 
 ## Sources
 

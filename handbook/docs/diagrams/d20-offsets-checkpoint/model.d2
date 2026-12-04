@@ -1,0 +1,102 @@
+direction: right
+# Content only. Classes come from ../_style/*.d2 (imported by enterprise.d2 and dark.d2).
+
+title: |md
+  # Who remembers what: Kafka topic, Connect offsets, Spark checkpoint
+  Kafka keeps the records and their offsets. Connect remembers how far it has read the source. Spark remembers how far it has read Kafka, in its own checkpoint, not in a consumer group.
+  Level: state and positions in the CDC path (bronze side).
+| {
+  near: top-center
+  class: title
+}
+
+pg: "PostgreSQL\nWAL, slot shop_slot" {class: source}
+
+connect: "Kafka Connect worker\nconnector shop-connector, 1 task" {class: container}
+
+coffsets: "topic connect-offsets\nConnect remembers the source position\nflushed every 60 s by default,\nso a hard stop re-sends events" {class: queue}
+
+topic: "Kafka topic oltp.shop.orders\n3 partitions, replication factor 1,\nretention 24 h or 2 GiB per partition" {
+  class: zone
+  p0: "partition 0\noffset 0, 1, 2 ...\nin order inside the partition" {class: transport}
+  p1: "partition 1\noffset 0, 1, 2 ...\nin order inside the partition" {class: transport}
+  p2: "partition 2\noffset 0, 1, 2 ...\nin order inside the partition" {class: transport}
+}
+
+keynote: "Key = primary key of the row.\nhash(key) picks the partition,\nso one row stays in one partition.\nMore partitions would move keys." {class: note}
+
+spark: "spark-bronze\nbronze_cdc_ingest\nreadStream, subscribePattern oltp.shop.*" {class: container}
+
+ckpt: "Spark checkpoint\ns3a://lakehouse/checkpoints/bronze_cdc_ingest\nranges of offsets per micro-batch;\nresume point after a restart" {class: db}
+
+groups: "Consumer groups\nSpark commits no offset to a group:\nkafka-consumer-groups shows\nno group for Spark" {class: observe}
+
+bronze: "Iceberg bronze.cdc_events\nkafka_partition and kafka_offset\nstored in every row" {class: bronze}
+
+check: "bronze_offsets_ok\nper topic partition:\nno offset twice, no gap" {class: check}
+
+lost: "Spark down longer than retention:\nthe offsets it needs are deleted,\nfailOnDataLoss=true fails the query" {class: reject}
+
+pg -> connect: "logical decoding" {class: flow}
+connect -> topic.p0: "produce" {class: flow}
+connect -> topic.p1: "" {class: flow}
+connect -> topic.p2: "" {class: flow}
+connect -> coffsets: "stores source offsets" {class: control}
+topic.p1 -> keynote: "" {class: telemetry}
+topic.p0 -> spark: "poll" {class: flow}
+topic.p1 -> spark: "" {class: flow}
+topic.p2 -> spark: "" {class: flow}
+spark -> ckpt: "offsets per batch" {class: control}
+spark -> groups: "no commit" {class: telemetry}
+spark -> bronze: "append" {class: flow}
+bronze -> check: "read by" {class: checkflow}
+topic -> lost: "retention" {class: rejectflow}
+
+legend: Legend {
+  near: bottom-center
+  class: legendbox
+  grid-columns: 5
+  horizontal-gap: 20
+  vertical-gap: 10
+  k1: "Process" {class: container; width: 130; height: 50}
+  k2: "Topic or partition" {class: transport; width: 190; height: 50}
+  k3: "State kept by Spark" {class: db; width: 190; height: 60}
+  k4: "Check" {class: check; width: 110; height: 40}
+  k5: "Topic kept by Connect" {class: queue; width: 190; height: 60}
+  r1: "" {
+    class: legrow
+    width: 250
+    height: 44
+    direction: right
+    s: "" {class: dot}
+    e: "" {class: dot}
+    s -> e: "Records" {class: flow}
+  }
+  r2: "" {
+    class: legrow
+    width: 250
+    height: 44
+    direction: right
+    s: "" {class: dot}
+    e: "" {class: dot}
+    s -> e: "Position saved" {class: control}
+  }
+  r3: "" {
+    class: legrow
+    width: 250
+    height: 44
+    direction: right
+    s: "" {class: dot}
+    e: "" {class: dot}
+    s -> e: "Not saved here" {class: telemetry}
+  }
+  r4: "" {
+    class: legrow
+    width: 250
+    height: 44
+    direction: right
+    s: "" {class: dot}
+    e: "" {class: dot}
+    s -> e: "Failure path" {class: rejectflow}
+  }
+}

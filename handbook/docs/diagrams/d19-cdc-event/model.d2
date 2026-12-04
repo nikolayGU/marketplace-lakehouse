@@ -1,0 +1,45 @@
+direction: down
+# Content only. Classes come from ../_style/*.d2 (imported by enterprise.d2 and dark.d2).
+
+title: |md
+  # Anatomy of one CDC event: from a WAL record to a Kafka record
+  One UPDATE of shop.orders (shipped to delivered) through the slot, pgoutput and Debezium. Example values are shortened.
+  Level: data flow, one change.
+| {
+  near: top-center
+  class: title
+}
+
+pg: "PostgreSQL (wal_level=logical)" {
+  class: zone
+  direction: right
+  wal: "WAL record\nUPDATE shop.orders\nholds old and new row\n(REPLICA IDENTITY FULL)\nposition: LSN" {class: source}
+  slot: "Logical slot shop_slot\nkeeps WAL from restart_lsn;\nreader confirms up to\nconfirmed_flush_lsn" {class: source}
+  pub: "pgoutput + publication\nshop_publication\nschema shop and\ncdc.debezium_signal" {class: source}
+  wal -> slot: "logical decoding" {class: flow}
+  slot -> pub: "plugin.name\npgoutput" {class: flow}
+}
+
+dbz: "Debezium PostgreSQL connector (Kafka Connect)\nreads the stream and builds the envelope\nJsonConverter, no schema registry" {class: transport}
+
+sig: "Heartbeat every 10 s.\nSignals arrive as rows of\ncdc.debezium_signal (execute-snapshot)" {class: note}
+
+rec: "Kafka record, topic oltp.shop.orders" {
+  class: zone
+  direction: right
+  key: "key\n{\"order_id\": \"order-1\"}\nprimary key columns;\nsame key, same partition" {class: transport}
+  val: |md
+    **value: the envelope**
+    - op: "u" (c, u, d, r)
+    - before: order_status "shipped"
+    - after: order_status "delivered"
+    - source.lsn: 1110641816
+    - source.sequence: "[prev commit, this LSN]"
+    - ts_ms: connector processing time
+  | {class: code}
+}
+
+pg.pub -> dbz: "stream" {class: flow}
+dbz -> sig: "heartbeat record to Kafka,\nconfirmed LSN to the database" {class: control}
+dbz -> rec.key: "key" {class: flow}
+dbz -> rec.val: "value" {class: flow}
