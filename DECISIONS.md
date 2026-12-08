@@ -30,7 +30,7 @@ superseded. Measurements behind the decisions:
 | ADR-022 | Bronze keeps `source.sequence`; silver orders by `lsn` until a second writer | accepted |
 | ADR-023 | Metric sources: own container-exporter, custom WAL query, JMX agent, StatsD; no Alertmanager | accepted |
 | ADR-024 | `orders_per_minute`: Kafka input, own service, distinct count, MERGE that never lowers | accepted |
-| ADR-025 | Maintenance: 7 days of snapshots in silver and gold, bronze never expired, orphans weekly | accepted |
+| ADR-025 | Maintenance: 7 days of snapshots in silver and gold when the Spark steps run (by param), bronze never expired, orphans weekly (DAG paused) | accepted |
 | ADR-026 | MinIO and `mc` built from the source of the pinned release tags | accepted |
 | ADR-027 | Superset as the BI layer, with an MCP endpoint | accepted |
 | ADR-028 | Read-only BI access: catalog `lake_ro` and Trino file-based access control | accepted |
@@ -85,6 +85,10 @@ Lakekeeper a drop, `unregister_table` or REST `DELETE` without `purgeRequested=f
 (f) `quay.io/lakekeeper/catalog:v0.13.6` by digest: an image cannot be rolled back after it
 migrated the schema. Consequences: zero new services in week 1; the move shows what a catalog
 stores.
+
+As built (2026-12-08), on point (b): `protect.sh` sets `protected` on the tables that exist when it
+runs, 9 after `make bootstrap`. `silver.orders_per_minute` is created later by profile `stateful`
+and stays unprotected until `protect.sh` runs again.
 
 ### Cutover, 2026-10-08
 
@@ -424,6 +428,11 @@ Decision (2026-10-23):
 | bronze | `remove_orphan_files` in `.../metadata` only | weekly | older than 7 days |
 | bronze | `expire_snapshots` | never | refused by the code |
 
+As built (2026-12-08): the Spark steps of `iceberg_maintenance` run only with
+`{"expire_and_compact": true}`, a scheduled run does `optimize` only, and `iceberg_orphans` is
+paused. The 7 days are the policy of a run with the param, not the state of the stand: on
+2026-12-08 `silver.orders` kept snapshots from 2026-10-23.
+
 - A Spark job (`maintenance.py`): only Spark has `dry_run`, `location` and
   `rewrite_position_delete_files`; silver `optimize` stays in Trino. Before a session starts the
   job refuses bronze `expire_snapshots` (ADR-021), less than 7 days on silver and gold (Trino's
@@ -540,6 +549,9 @@ Alternatives: Docker secrets; a socket proxy; per-service MinIO users and polici
 Consequences: any local process, or an escape from a container that holds the socket, owns the
 stack. Lakekeeper protection (ADR-005) guards bronze and silver against a mistaken drop, not
 against an attacker. Nothing may be exposed beyond loopback as it is.
+
+As built (2026-12-08): protection covers the tables that existed when `protect.sh` ran, see the
+note on ADR-005.
 
 ## ADR-030 Gold: dbt on Trino, tables per run, one incremental mart
 

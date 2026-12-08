@@ -43,11 +43,11 @@ Runbook алертов `FreshnessAbove15m` и `DqChecksStale` начинаетс
 | Что | Как | Источник |
 |---|---|---|
 | Любой контейнер | `make logs S=<service>`, то есть `compose logs -f --tail=200` | `Makefile:51` (`logs`) |
-| Задача Airflow | Интерфейс `http://127.0.0.1:8090`; без `AIRFLOW_API_SECRET_KEY` интерфейс не показывает лог задачи | `OPERATIONS.md:73` (`8090`), `OPERATIONS.md:533` (`AIRFLOW_API_SECRET_KEY`) |
+| Задача Airflow | Интерфейс `http://127.0.0.1:8090`; без `AIRFLOW_API_SECRET_KEY` интерфейс не показывает лог задачи | `OPERATIONS.md:73` (`8090`), `OPERATIONS.md:536` (`AIRFLOW_API_SECRET_KEY`) |
 | Spark | Интерфейс на 4040 (bronze), 4041 (метрики bronze), 4042 (silver, только пока идёт `make silver`), 4043 (`orders_per_minute`, профиль `stateful`) | `OPERATIONS.md:67` (`4040`), `OPERATIONS.md:71` (`4043`) |
 | Kafka Connect | `make connector-status`, затем `make logs S=kafka-connect`; API на 8083 | `Makefile:118` (`connector-status`), `OPERATIONS.md:63` (`8083`) |
 | Ротация | `json-file`, 20 MB, 3 файла (`docker/compose.yaml:12-16`), у каждого сервиса: через `x-common` (`docker/compose.yaml:20`) или напрямую у пяти одноразовых задач. Тест этого не проверяет | `docker/compose.yaml:15` (`max-size`), `docker/compose.yaml:16` (`max-file`) |
-| Smoke в CI | При сбое артефакт `smoke-logs` хранит состояние контейнеров и последние 200 строк лога каждого сервиса | `OPERATIONS.md:836` (`smoke-logs`) |
+| Smoke в CI | При сбое артефакт `smoke-logs` хранит состояние контейнеров и последние 200 строк лога каждого сервиса | `OPERATIONS.md:839` (`smoke-logs`) |
 
 ## Дозаливка (backfill) { #reload-data-backfill }
 
@@ -65,7 +65,7 @@ Runbook алертов `FreshnessAbove15m` и `DqChecksStale` начинаетс
 
 - `make nuke` (`OPERATIONS.md:140`), удаление томов, checkpoint или bucket, `expire_snapshots`, `remove_orphan_files` ([OPERATIONS, Maintenance](../../../OPERATIONS.md#maintenance), [disk-full](../../../docs/runbooks/disk-full.md), шаг 4).
 - Удаление слота репликации или топика `connect-offsets`: это вынуждает новый начальный снимок, а события между старым и новым слотом пропадают ([connector-failed](../../../docs/runbooks/connector-failed.md), шаг 6, и [slot-wal-growth](../../../docs/runbooks/slot-wal-growth.md), шаг 5).
-- Снятие защиты таблицы или удаление таблицы в Lakekeeper: он удаляет файлы (`OPERATIONS.md:409` (`blast-radius`)).
+- Снятие защиты таблицы или удаление таблицы в Lakekeeper: он удаляет файлы (`OPERATIONS.md:412` (`blast-radius`)).
 - `make silver` и полный `make verify`: оба пишут в silver. `make verify-fast` только читает.
 - `make replay-burst`, `make replay-start`, `make replay-live`, `make replay-reset`.
 - Настройки базы-источника или коннектора.

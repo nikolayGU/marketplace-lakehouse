@@ -402,7 +402,10 @@ then it can be undropped (below).
 catalog at once and, unless `purgeRequested=false`, its whole location is deleted at once too.
 All of it is on the blast-radius list.
 
-Protection. `scripts/lakekeeper/protect.sh` set `protected` on all 9 bronze and silver tables.
+Protection. `scripts/lakekeeper/protect.sh` sets `protected` on every bronze and silver table that
+exists when it runs: 9 after `make bootstrap`. `silver.orders_per_minute` appears only with profile
+`stateful`, after that step, and stays unprotected until the script runs again (on the reference
+stand it ran on 2026-12-08, all 10 are protected since).
 Lakekeeper then answers a drop of any of them with 409 before anything is deleted, Spark
 `DROP ... PURGE` included; commits are not affected. Run it again when a new bronze or silver table
 appears or a table is re-registered (it comes back unprotected); it only sets the flag and reads it

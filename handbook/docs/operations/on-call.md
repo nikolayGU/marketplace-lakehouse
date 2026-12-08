@@ -43,11 +43,11 @@ Severity routes nothing, because there is no Alertmanager. Not proven: who react
 | What | How | Source |
 |---|---|---|
 | Any container | `make logs S=<service>`, that is `compose logs -f --tail=200` | `Makefile:51` (`logs`) |
-| Airflow task | The UI at `http://127.0.0.1:8090`; without `AIRFLOW_API_SECRET_KEY` the UI shows no task log | `OPERATIONS.md:73` (`8090`), `OPERATIONS.md:533` (`AIRFLOW_API_SECRET_KEY`) |
+| Airflow task | The UI at `http://127.0.0.1:8090`; without `AIRFLOW_API_SECRET_KEY` the UI shows no task log | `OPERATIONS.md:73` (`8090`), `OPERATIONS.md:536` (`AIRFLOW_API_SECRET_KEY`) |
 | Spark | UI on 4040 (bronze), 4041 (bronze metrics), 4042 (silver, only while `make silver` runs), 4043 (`orders_per_minute`, profile `stateful`) | `OPERATIONS.md:67` (`4040`), `OPERATIONS.md:71` (`4043`) |
 | Kafka Connect | `make connector-status`, then `make logs S=kafka-connect`; the API is on 8083 | `Makefile:118` (`connector-status`), `OPERATIONS.md:63` (`8083`) |
 | Rotation | `json-file`, 20 MB, 3 files (`docker/compose.yaml:12-16`), on every service: through `x-common` (`docker/compose.yaml:20`) or directly on the five one-shot jobs. No test checks it | `docker/compose.yaml:15` (`max-size`), `docker/compose.yaml:16` (`max-file`) |
-| CI smoke | On failure the artifact `smoke-logs` holds the container state and the last 200 log lines of every service | `OPERATIONS.md:836` (`smoke-logs`) |
+| CI smoke | On failure the artifact `smoke-logs` holds the container state and the last 200 log lines of every service | `OPERATIONS.md:839` (`smoke-logs`) |
 
 ## Reload data (backfill)
 
@@ -65,7 +65,7 @@ Each action below needs an explicit yes from the owner of the data platform, eve
 
 - `make nuke` (`OPERATIONS.md:140`), deleting volumes, a checkpoint or a bucket, `expire_snapshots`, `remove_orphan_files` ([OPERATIONS, Maintenance](../../../OPERATIONS.md#maintenance), [disk-full](../../../docs/runbooks/disk-full.md), step 4).
 - Dropping the replication slot or the `connect-offsets` topic: this forces a new initial snapshot, and the events between the old and the new slot are gone ([connector-failed](../../../docs/runbooks/connector-failed.md), step 6, and [slot-wal-growth](../../../docs/runbooks/slot-wal-growth.md), step 5).
-- Removing the protection of a table, or dropping a table on Lakekeeper: it removes the files (`OPERATIONS.md:409` (`blast-radius`)).
+- Removing the protection of a table, or dropping a table on Lakekeeper: it removes the files (`OPERATIONS.md:412` (`blast-radius`)).
 - `make silver` and the full `make verify`: both write silver. `make verify-fast` only reads.
 - `make replay-burst`, `make replay-start`, `make replay-live`, `make replay-reset`.
 - Settings of the source database or the connector.

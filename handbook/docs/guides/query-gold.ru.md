@@ -79,11 +79,11 @@
 
 ### Superset SQL Lab { #superset-sql-lab }
 
-То же чтение доступно в браузере, в Superset SQL Lab, без терминала. База `Lakehouse (Trino lake_ro)` подключается как `trino://superset@trino:8080/lake_ro` (`OPERATIONS.md:459` (`superset`)).
+То же чтение доступно в браузере, в Superset SQL Lab, без терминала. База `Lakehouse (Trino lake_ro)` подключается как `trino://superset@trino:8080/lake_ro` (`OPERATIONS.md:462` (`superset`)).
 
-- Разрешено: `select` на `fct_*`, `dim_*` и `mart_*` в `lake_ro.gold` (`OPERATIONS.md:499` (`select`)). SQL Lab открыт для этой базы (`docker/superset/dashboards/databases/Lakehouse_Trino_lake_ro.yaml:4` (`expose_in_sqllab`)).
+- Разрешено: `select` на `fct_*`, `dim_*` и `mart_*` в `lake_ro.gold` (`OPERATIONS.md:502` (`select`)). SQL Lab открыт для этой базы (`docker/superset/dashboards/databases/Lakehouse_Trino_lake_ro.yaml:4` (`expose_in_sqllab`)).
 - Запрещено: DML (`docker/superset/dashboards/databases/Lakehouse_Trino_lake_ro.yaml:8` (`allow_dml`)) и CTAS (`docker/superset/dashboards/databases/Lakehouse_Trino_lake_ro.yaml:6` (`allow_ctas`)). Trino отклоняет и промежуточные представления `stg_*` и `int_*`, и seed `category_translation` (`OPERATIONS.md:318` (`stg_`)).
-- Лимиты: 10000 строк на результат (`docker/superset/superset_config.py:24` (`SQL_MAX_ROW`)); данные графиков кэшируются на 300 с, поэтому график может отставать на это время (`OPERATIONS.md:495` (`300`)).
+- Лимиты: 10000 строк на результат (`docker/superset/superset_config.py:24` (`SQL_MAX_ROW`)); данные графиков кэшируются на 300 с, поэтому график может отставать на это время (`OPERATIONS.md:498` (`300`)).
 - Периоды: относительные периоды вроде «Last quarter» считаются от якоря данных `SUPERSET_DATA_ANCHOR`, а не от сегодняшнего дня (`docker/superset/superset_config.py:100` (`DEFAULT_RELATIVE_START_TIME`), умолчание `2026-07-01` в `docker/compose.yaml:775` (`SUPERSET_DATA_ANCHOR`)). Ваш запрос «за прошлый квартал» должен брать те же даты, см. [Дашборд](../data/dashboard.md).
 
 ### Из своего SQL-клиента { #from-your-own-sql-client }
@@ -165,7 +165,7 @@ print(run("select count(*) from fct_orders"))
 
 ### Учётные записи и правки в Superset { #accounts-and-edits-in-superset }
 
-В Superset один вход, `admin`, с паролем из `.env` (`README.md:92` (`admin`)). На стенде, который поднимали не вы, спросите пароль у владельца платформы данных. Модель записана в решении: один пользователь на одном ноутбуке (`DECISIONS.md:520` (`laptop`)). Все, кто входит, работают под одним пользователем: личных учётных записей нет. Бандл импортируется с `overwrite=True` (`docker/superset/import_bundle.py:56` (`overwrite`)): правка графика или датасета бандла в интерфейсе заменяется следующим импортом (`OPERATIONS.md:463` (`overwrite`)). Свою работу делайте в копии графика под другим именем; копию здесь не пробовали, `Not proven`.
+В Superset один вход, `admin`, с паролем из `.env` (`README.md:92` (`admin`)). На стенде, который поднимали не вы, спросите пароль у владельца платформы данных. Модель записана в решении: один пользователь на одном ноутбуке (`DECISIONS.md:529` (`laptop`)). Все, кто входит, работают под одним пользователем: личных учётных записей нет. Бандл импортируется с `overwrite=True` (`docker/superset/import_bundle.py:56` (`overwrite`)): правка графика или датасета бандла в интерфейсе заменяется следующим импортом (`OPERATIONS.md:466` (`overwrite`)). Свою работу делайте в копии графика под другим именем; копию здесь не пробовали, `Not proven`.
 
 ## Проверки { #checks }
 

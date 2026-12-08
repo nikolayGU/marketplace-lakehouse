@@ -10,7 +10,7 @@ file in this repository. Paths are relative to the repository root. `ARCH` means
 |---|---|---|
 | Data analyst | `ARCHITECTURE.md:116` | "Superset is the main BI layer ... a dashboard `Marketplace`" (the person is a role, not a service) |
 | Data / platform engineer | `README.md:168`, `docker/compose.yaml:541`, `:648` | "New engineer, 1 h" at `README.md:168` (weak source: the person is a role; Airflow UI is published on `:8090`, Grafana on `:3000`) |
-| oltp-replayer (optional, host process or container, on request) | `docker/compose.yaml:425`, `Makefile:36`, `:74`, `:77`, `DECISIONS.md:214` | "`make start` brings up `core` without the replayer container"; `make replay-burst` "on the host"; `make replay-live` "the oltp-replayer container" (ADR-016) |
+| oltp-replayer (optional, host process or container, on request) | `docker/compose.yaml:425`, `Makefile:36`, `:74`, `:77`, `DECISIONS.md:218` | "`make start` brings up `core` without the replayer container"; `make replay-burst` "on the host"; `make replay-live` "the oltp-replayer container" (ADR-016) |
 | postgres-oltp | `docker/compose.yaml:57`, `:62` | `postgres-oltp:`, `postgres -c wal_level=logical` |
 | schema shop, 7 tables | `connect/shop-connector.json:16`, `README.md:6` | `"table.include.list": "shop.customers,shop.sellers,...,shop.reviews"` |
 | kafka-connect (Debezium PostgreSQL connector) | `docker/compose.yaml:122`, `connect/shop-connector.json:4` | `kafka-connect:`, `io.debezium.connector.postgresql.PostgresConnector` |
@@ -78,7 +78,7 @@ file in this repository. Paths are relative to the repository root. `ARCH` means
   the replayer node).
 - Replayer: shown as optional, "host process or container, started on request". `ARCHITECTURE.md:18`
   says "host, bursts"; `make replay-burst` runs on the host, `make replay-live` starts the container
-  (`Makefile:74`, `:77`, ADR-016 at `DECISIONS.md:214`). The edge to postgres-oltp uses the optional
+  (`Makefile:74`, `:77`, ADR-016 at `DECISIONS.md:218`). The edge to postgres-oltp uses the optional
   line style for the same reason.
 - `dq_checks` reads Postgres (`airflow/dags/dq_checks.py:145`, `postgres_value`) and Trino. Only the
   Trino read is drawn (edge label "Trino SQL (dbt build, dq_checks)"); a dq_checks to postgres-oltp

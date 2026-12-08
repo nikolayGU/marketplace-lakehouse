@@ -15,8 +15,8 @@
 Что видно по слоям:
 
 1. **Connect и Kafka.** Connect раз в 60 секунд сохраняет (сбрасывает, flush) offset источника: у Debezium это позиция в WAL с LSN, она лежит в служебном топике `connect-offsets` и не равна Kafka offset записи. После рестарта он продолжает с последнего сохранённого offset, поэтому всё, что было отправлено в Kafka после него, уходит второй раз. У повтора новый Kafka offset и тот же LSN.
-2. **Bronze.** Повторы попадают в таблицу как новые записи. Bronze по контракту at-least-once: дубли по `(source_table, key, lsn)` ожидаемы ([ADR-007](../../../DECISIONS.md), `DECISIONS.md:108` (`ADR-007`)).
-3. **Silver.** Слияние оставляет одну строку на ключ и не меняет строку при равном LSN ([ADR-021](../../../DECISIONS.md), `DECISIONS.md:298` (`ADR-021`)).
+2. **Bronze.** Повторы попадают в таблицу как новые записи. Bronze по контракту at-least-once: дубли по `(source_table, key, lsn)` ожидаемы ([ADR-007](../../../DECISIONS.md), `DECISIONS.md:112` (`ADR-007`)).
+3. **Silver.** Слияние оставляет одну строку на ключ и не меняет строку при равном LSN ([ADR-021](../../../DECISIONS.md), `DECISIONS.md:302` (`ADR-021`)).
 4. **Сверка.** `reconcile` сравнивает Postgres и silver по семи таблицам и подтверждает равенство.
 
 Потерь нет. Документ сценария объясняет это так: и сохранённый offset, и позиция слота стоят позади того, что дошло до Kafka (`docs/failure-scenarios.md:130` (`behind`)). Это объяснение проекта: роль слота официальные страницы прямо не описывают (ниже, «Слот и крах сервера»), а результат подтверждает сверка после прогона. Повторы есть, и их число зависит от времени с последнего сброса offset: прогон 07.10.2026 дал 253 повторных события после остановки примерно через 9 секунд после сброса, прогон 26.09.2026 дал 11 после остановки через 2 секунды (оба факта в разделе 2b `docs/failure-scenarios.md`).
@@ -53,7 +53,7 @@
 
 - `streaming/spark_jobs/silver_upsert.py:132` (`latest_per_key`): из пакета берётся одна строка на ключ, новейшая по LSN.
 - `streaming/spark_jobs/silver_upsert.py:158` (`newer`): условие слияния. Строка заменяется, только если у цели нет LSN или LSN события больше. Равный LSN (повтор) ничего не меняет.
-- `streaming/spark_jobs/silver_upsert.py:325` (`availableNow`): silver запускается как короткое задание, а не как постоянный поток ([ADR-007](../../../DECISIONS.md), `DECISIONS.md:108` (`ADR-007`)).
+- `streaming/spark_jobs/silver_upsert.py:325` (`availableNow`): silver запускается как короткое задание, а не как постоянный поток ([ADR-007](../../../DECISIONS.md), `DECISIONS.md:112` (`ADR-007`)).
 
 Что проверяет:
 
@@ -63,13 +63,13 @@
 
 Сам сценарий 2b: `scripts/chaos/connect-restart.sh` с `MODE=kill`. Он играет 180-секундный всплеск реплея (`scripts/chaos/connect-restart.sh:20` (`replay_burst`)), через 90 секунд убивает контейнер (`scripts/chaos/connect-restart.sh:37` (`kill`)), ждёт, пока коннектор снова RUNNING и слот подключён, а bronze догонит Kafka. Затем считает повторы (`scripts/chaos/connect-restart.sh:63` (`lsn_duplicates_since`)), запускает слияние silver (`scripts/chaos/connect-restart.sh:76` (`merge_silver`)) и сверку (`scripts/chaos/connect-restart.sh:77` (`reconcile`)). Скрипт выходит с кодом 1 как «неопределённый» в трёх случаях: всплеск кончился раньше убийства, по одну сторону от убийства не было событий CDC, убийство не породило ни одного повтора (пришлось сразу после сброса offset) (`scripts/chaos/connect-restart.sh:70` (`inconclusive`)).
 
-Решения: [ADR-007](../../../DECISIONS.md) (bronze добавляет, гарантия от дублей живёт в silver), [ADR-008](../../../DECISIONS.md) (`DECISIONS.md:126` (`ADR-008`), bronze хранит payload как JSON, поэтому не падает от содержимого), [ADR-021](../../../DECISIONS.md) (`DECISIONS.md:298` (`ADR-021`), слияние по LSN идемпотентно), [ADR-019](../../../DECISIONS.md) (`DECISIONS.md:248` (`ADR-019`), начало топиков, удалённое retention, восстанавливается инкрементальным снимком).
+Решения: [ADR-007](../../../DECISIONS.md) (bronze добавляет, гарантия от дублей живёт в silver), [ADR-008](../../../DECISIONS.md) (`DECISIONS.md:130` (`ADR-008`), bronze хранит payload как JSON, поэтому не падает от содержимого), [ADR-021](../../../DECISIONS.md) (`DECISIONS.md:302` (`ADR-021`), слияние по LSN идемпотентно), [ADR-019](../../../DECISIONS.md) (`DECISIONS.md:252` (`ADR-019`), начало топиков, удалённое retention, восстанавливается инкрементальным снимком).
 
 Измерения (раздел 2b и [evidence](../../../docs/evidence.md#adr-007-duplicates-across-restarts)): 07.10.2026 остановка пришлась примерно через 9 секунд после сброса offset, 253 события пришли дважды (orders 173 на 152 ключах, order_items 40, payments 39, reviews 1), живые счётчики всех семи таблиц silver совпали с Postgres. Коннектор возобновился через 26 секунд после `docker start`.
 
 ## Что будет, если
 
-- **Простой дольше retention Kafka.** Важно, что стоит. Стоит коннектор (сценарий 6, `docs/failure-scenarios.md:312` (`30`)): в Kafka ничего не приходит, в слоте копится WAL. Стоит Kafka (сценарий 8): потерь нет, пока простой короче retention (24 ч) и слот жив (`docs/failure-scenarios.md:411` (`retention`)). Стоит потребитель, Spark bronze, дольше retention: непрочитанное удаляется, Spark падает на `failOnDataLoss`, пропущенную историю восстанавливает `make cdc-snapshot`, решение пропустить потерянные offset принимает владелец ([runbook spark-stalled](../../../docs/runbooks/spark-stalled.md)). Chaos-прогона «дольше 24 ч» нет, но живой случай был: 22.09.2026 стек 26 часов работал без читателя Kafka, retention удалил начальный снимок, историю вернул инкрементальный снимок (`DECISIONS.md:250` (`26 hours`)).
+- **Простой дольше retention Kafka.** Важно, что стоит. Стоит коннектор (сценарий 6, `docs/failure-scenarios.md:312` (`30`)): в Kafka ничего не приходит, в слоте копится WAL. Стоит Kafka (сценарий 8): потерь нет, пока простой короче retention (24 ч) и слот жив (`docs/failure-scenarios.md:411` (`retention`)). Стоит потребитель, Spark bronze, дольше retention: непрочитанное удаляется, Spark падает на `failOnDataLoss`, пропущенную историю восстанавливает `make cdc-snapshot`, решение пропустить потерянные offset принимает владелец ([runbook spark-stalled](../../../docs/runbooks/spark-stalled.md)). Chaos-прогона «дольше 24 ч» нет, но живой случай был: 22.09.2026 стек 26 часов работал без читателя Kafka, retention удалил начальный снимок, историю вернул инкрементальный снимок (`DECISIONS.md:254` (`26 hours`)).
 - **Убит Spark bronze.** Сценарий 1 (`docs/failure-scenarios.md:31` (`Spark`)): позиция из checkpoint, повторов offset нет. Уже записанная эпоха пропускается, это воспроизводит `tests/unit/test_iceberg_sink.py:129` (`test_replayed_epoch_is_skipped`), на живом стенде оба убийства пришлись до фазы записи.
 - **Убит silver между двумя таблицами.** Сценарий 10b (`docs/failure-scenarios.md:446` (`10b`)): слияние перезапускается повтором Airflow, bronze append-only, слияние по ключу, silver выравнивается с Postgres. Скрипт и его проверки покрыты `tests/unit/test_chaos_silver_kill.py:218` (`test_kill_and_retry_that_heals_ends_ok`).
 

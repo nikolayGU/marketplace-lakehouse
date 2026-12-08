@@ -79,11 +79,11 @@ Use `lake_ro`, not `lake`. Both names point at the same Iceberg tables in the sa
 
 ### Superset SQL Lab
 
-The same read is possible in the browser, in Superset SQL Lab, without a terminal. The database `Lakehouse (Trino lake_ro)` connects as `trino://superset@trino:8080/lake_ro` (`OPERATIONS.md:459` (`superset`)).
+The same read is possible in the browser, in Superset SQL Lab, without a terminal. The database `Lakehouse (Trino lake_ro)` connects as `trino://superset@trino:8080/lake_ro` (`OPERATIONS.md:462` (`superset`)).
 
-- Allowed: `select` on `fct_*`, `dim_*` and `mart_*` of `lake_ro.gold` (`OPERATIONS.md:499` (`select`)). SQL Lab is exposed on this database (`docker/superset/dashboards/databases/Lakehouse_Trino_lake_ro.yaml:4` (`expose_in_sqllab`)).
+- Allowed: `select` on `fct_*`, `dim_*` and `mart_*` of `lake_ro.gold` (`OPERATIONS.md:502` (`select`)). SQL Lab is exposed on this database (`docker/superset/dashboards/databases/Lakehouse_Trino_lake_ro.yaml:4` (`expose_in_sqllab`)).
 - Forbidden: DML (`docker/superset/dashboards/databases/Lakehouse_Trino_lake_ro.yaml:8` (`allow_dml`)) and CTAS (`docker/superset/dashboards/databases/Lakehouse_Trino_lake_ro.yaml:6` (`allow_ctas`)). Trino refuses the staging views `stg_*` and `int_*` and the seed `category_translation` too (`OPERATIONS.md:318` (`stg_`)).
-- Limits: 10000 rows per result (`docker/superset/superset_config.py:24` (`SQL_MAX_ROW`)); chart data is cached for 300 s, so a chart can lag by that much (`OPERATIONS.md:495` (`300`)).
+- Limits: 10000 rows per result (`docker/superset/superset_config.py:24` (`SQL_MAX_ROW`)); chart data is cached for 300 s, so a chart can lag by that much (`OPERATIONS.md:498` (`300`)).
 - Periods: relative periods such as "Last quarter" count from the data anchor `SUPERSET_DATA_ANCHOR`, not from today (`docker/superset/superset_config.py:100` (`DEFAULT_RELATIVE_START_TIME`), default `2026-07-01` in `docker/compose.yaml:775` (`SUPERSET_DATA_ANCHOR`)). A query you write for "last quarter" must use the same dates, see [Dashboard](../data/dashboard.md).
 
 ### From your own SQL client
@@ -165,7 +165,7 @@ The three differ and that is normal: here gold was built on 2026-11-20, the newe
 
 ### Accounts and edits in Superset
 
-Superset has one login, `admin`, with the password from `.env` (`README.md:92` (`admin`)). On a stand you did not start yourself, ask the owner of the data platform for the password. The decision record states the model: one user on one laptop (`DECISIONS.md:520` (`laptop`)). Everyone who logs in is the same user, so there are no personal accounts. The bundle is imported with `overwrite=True` (`docker/superset/import_bundle.py:56` (`overwrite`)): a UI edit of a bundled chart or dataset is replaced by the next import (`OPERATIONS.md:463` (`overwrite`)). Do your own work in a copy of the chart under another name; a copy is not tried here, `Not proven`.
+Superset has one login, `admin`, with the password from `.env` (`README.md:92` (`admin`)). On a stand you did not start yourself, ask the owner of the data platform for the password. The decision record states the model: one user on one laptop (`DECISIONS.md:529` (`laptop`)). Everyone who logs in is the same user, so there are no personal accounts. The bundle is imported with `overwrite=True` (`docker/superset/import_bundle.py:56` (`overwrite`)): a UI edit of a bundled chart or dataset is replaced by the next import (`OPERATIONS.md:466` (`overwrite`)). Do your own work in a copy of the chart under another name; a copy is not tried here, `Not proven`.
 
 ## Checks
 

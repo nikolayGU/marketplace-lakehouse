@@ -8,13 +8,13 @@ Purpose: where one Iceberg table (`silver.orders`) keeps its state: which metada
 |---|---|
 | Spark, catalog lake, type rest | `streaming/spark_jobs/catalog.py:7` `CATALOG = "lake"`; `:33` `f"{cat}.type": "rest"`; `:34` `f"{cat}.uri": settings.lakekeeper_uri`; `:35` `f"{cat}.warehouse": settings.lakekeeper_warehouse`; `streaming/spark_jobs/settings.py:16-17` `lakekeeper_uri`, `lakekeeper_warehouse` |
 | Spark (MERGE) | `streaming/spark_jobs/silver_upsert.py:32` "MERGE writes position deletes" (the append into bronze, `streaming/spark_jobs/bronze_cdc_ingest.py:140` `.writeStream.format("iceberg")`, is not drawn: the diagram shows `silver.orders`) |
-| Trino (reads, optimize, metadata tables) | `DECISIONS.md:91` "Spark and Trino read and write through Lakekeeper"; `DECISIONS.md:156` ADR-010 "Trino `optimize` folds them in a `replace` snapshot"; Trino 483 metadata tables `$snapshots`, `$manifests`, `$files`: https://trino.io/docs/483/connector/iceberg.html#snapshots-table |
+| Trino (reads, optimize, metadata tables) | `DECISIONS.md:95` "Spark and Trino read and write through Lakekeeper"; `DECISIONS.md:160` ADR-010 "Trino `optimize` folds them in a `replace` snapshot"; Trino 483 metadata tables `$snapshots`, `$manifests`, `$files`: https://trino.io/docs/483/connector/iceberg.html#snapshots-table |
 | Lakekeeper (REST catalog), warehouse lake | `docker/compose.yaml:249` `quay.io/lakekeeper/catalog:v0.13.6`; `streaming/spark_jobs/settings.py:17` `lakekeeper_warehouse`; https://docs.lakekeeper.io/docs/0.13.x/concepts/#architecture "Lakekeeper is an implementation of the Apache Iceberg REST Catalog API." |
 | Title: the catalog says which metadata file is current | https://github.com/apache/iceberg/blob/apache-iceberg-1.11.0/open-api/rest-catalog-open-api.yaml line 3498 "The table metadata JSON is returned in the `metadata` field. The corresponding file location of table metadata should be returned in the `metadata-location` field"; https://iceberg.apache.org/docs/1.11.0/reliability/ "Commits replace the path of the current table metadata file using an atomic operation." The catalog also returns the metadata itself and Lakekeeper keeps table metadata in Postgres (migration `20241106201139_split_table_metadata.sql` of v0.13.6: tables `table_schema`, `table_properties`, `table_snapshot`, `table_metadata_log`, `table_refs`), so the title says what the catalog is needed for, not what it stores |
 | load table: returns metadata-location | https://github.com/apache/iceberg/blob/apache-iceberg-1.11.0/open-api/rest-catalog-open-api.yaml (LoadTableResult, line 3498) "The corresponding file location of table metadata should be returned in the `metadata-location` field" |
 | commit: requirements + updates | same yaml, line 1037 "Commits have two parts, requirements and updates." |
 | pointer: metadata-location | same yaml, line 3498; https://iceberg.apache.org/docs/1.11.0/reliability/ "Commits replace the path of the current table metadata file using an atomic operation." |
-| Note: engines open files with their own S3 keys | `DECISIONS.md:92` ADR-005 cutover "Clients keep their own S3 keys"; `scripts/lakekeeper/bootstrap.sh:55` "No vended credentials: Spark and Trino keep their own S3 keys."; `streaming/spark_jobs/catalog.py:22` `HadoopFileIO` |
+| Note: engines open files with their own S3 keys | `DECISIONS.md:96` ADR-005 cutover "Clients keep their own S3 keys"; `scripts/lakekeeper/bootstrap.sh:55` "No vended credentials: Spark and Trino keep their own S3 keys."; `streaming/spark_jobs/catalog.py:22` `HadoopFileIO` |
 
 ## Files in MinIO
 
@@ -32,7 +32,7 @@ Purpose: where one Iceberg table (`silver.orders`) keeps its state: which metada
 | Parquet data files | Trino `silver.orders$files` run of 04.12.2026 17:04 UTC shows `.parquet` paths; `$properties` `format` = `iceberg/parquet` |
 | position delete files (file path + row position) | https://github.com/apache/iceberg/blob/apache-iceberg-1.11.0/format/spec.md#position-delete-files "Position-based delete files identify deleted rows by file and position in one or more data files" |
 | mark rows deleted | same spec line; a read applies them |
-| Note: orders only merge-on-read | `streaming/spark_jobs/silver_upsert.py:35` `write.merge.mode`; `:36` `write.update.mode`; `:37` `write.delete.mode`; `:39` `write.delete.granularity`; `:43` `PROPERTIES`; `DECISIONS.md:150` ADR-010 "other tables stay copy-on-write and unpartitioned" |
+| Note: orders only merge-on-read | `streaming/spark_jobs/silver_upsert.py:35` `write.merge.mode`; `:36` `write.update.mode`; `:37` `write.delete.mode`; `:39` `write.delete.granularity`; `:43` `PROPERTIES`; `DECISIONS.md:154` ADR-010 "other tables stay copy-on-write and unpartitioned" |
 
 ## Gaps
 

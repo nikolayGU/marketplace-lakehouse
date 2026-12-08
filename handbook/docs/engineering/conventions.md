@@ -52,7 +52,7 @@ Five invariants hold for every change: a rerun changes nothing, silver equals th
 
 ## Decision records
 
-`DECISIONS.md:3` says one entry per decision that someone might question. The newest record, ADR-026, has five parts: Status, Context, Decision, Alternatives, Consequences (`DECISIONS.md:447`, `DECISIONS.md:450`, `DECISIONS.md:455`, `DECISIONS.md:464`, `DECISIONS.md:468`). Older records are shorter: of 25, 22 have Context and 7 have Alternatives; the status is in the table at the top. No file states a required template: Not proven as a rule. A note on an older row says when a record replaces part of it. A change to a contract always needs one (`contracts/README.md:3`). When to write one: [Change process](../guides/change-process.md), step 3.
+`DECISIONS.md:3` says one entry per decision that someone might question. The newest record, ADR-026, has five parts: Status, Context, Decision, Alternatives, Consequences (`DECISIONS.md:456`, `DECISIONS.md:459`, `DECISIONS.md:464`, `DECISIONS.md:473`, `DECISIONS.md:477`). Older records are shorter: of 25, 22 have Context and 7 have Alternatives; the status is in the table at the top. No file states a required template: Not proven as a rule. A note on an older row says when a record replaces part of it. A change to a contract always needs one (`contracts/README.md:3`). When to write one: [Change process](../guides/change-process.md), step 3.
 
 ## Pinned versions
 

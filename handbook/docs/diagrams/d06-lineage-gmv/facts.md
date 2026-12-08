@@ -10,7 +10,7 @@ The metric lives in `mart_daily_sales.gmv` (`dbt/models/marts/_marts.yml:40-41`)
 | Hop and label | Source | Quote |
 |---|---|---|
 | 1. Postgres type `numeric(10, 2) not null` | `oltp/migrations/001_schema.sql:57` | `price numeric(10, 2) not null,` |
-| 2. Debezium serializes it as a JSON number (double) | `connect/shop-connector.json:21,25,26`; `DECISIONS.md:277,288-289` | `"decimal.handling.mode": "double"`; `"value.converter.schemas.enable": "false"`; ``Alternatives for decimals on the wire: `precise` (base64 bytes ...) or `string`; `double` stays`` |
+| 2. Debezium serializes it as a JSON number (double) | `connect/shop-connector.json:21,25,26`; `DECISIONS.md:281,288-289` | `"decimal.handling.mode": "double"`; `"value.converter.schemas.enable": "false"`; ``Alternatives for decimals on the wire: `precise` (base64 bytes ...) or `string`; `double` stays`` |
 | 2. Wire type of price is "number" in the silver contract | `contracts/silver/order_items.json:15` | `"price": {"type": "number", "x-silver-type": "decimal(10,2)"}` |
 | 3. Bronze keeps the row as JSON text, no typing | `streaming/spark_jobs/bronze_cdc_ingest.py:3-5,31,59` | `keeps `before` and `after` as JSON text. Typing happens in silver`; `StructField("after", StringType())`; `after string,` |
 | 4. Silver picks the image: delete reads `before` | `streaming/spark_jobs/silver_upsert.py:84` | `payload = F.when(F.col("op") == "d", F.col("before")).otherwise(F.col("after"))` |
@@ -41,7 +41,7 @@ Superset charts by dataset (`dataset_uuid` in `docker/superset/dashboards/charts
 
 Where the type changes: numeric(10,2) to double on the wire (hop 2), double back to decimal(10,2) in
 silver (hop 4). The repository states the reason: row fingerprints match at two decimals
-(`DECISIONS.md:288-289`).
+(`DECISIONS.md:292-293`).
 
 Consumers: the Grafana GMV-over-time panel reads `mart_daily_sales.gmv` (the "GMV by category" panel reads `fct_order_items`, so the Grafana box says "GMV over time"). Superset computes GMV in the dataset metric on `fct_orders` (same definition text, `items_value` summed over live items by the status filter), so on the diagram its box sits in "Read by" without an arrow from hop 8.
 

@@ -1,19 +1,20 @@
-# Следующая сессия: пакет 23, P09 завершение документации
+# Следующая сессия: пакет 23, P09 части Г и Д
 
-P01-P06 исполнены. Аудит 08.12 (`docs/planning/23-handbook/audit-2026-12-08/`) дал уровень по
-ролям и план завершения `P09-completion.md`: части А-Д, затем вычитка владельцем и выпуск (P08).
-Решения приёмки Р-1...Р-6 вошли в P09 как В-2, В-9, В-10 и шаги части А.
+P09 (`docs/planning/23-handbook/P09-completion.md`): части А, Б, В исполнены 08.12, часть Г
+начата. Осталось: документы-источники, описания колонок dbt, повторная приёмка; потом владелец
+вычитывает и решает о выпуске (P08). «Итоги», «Открыто» и ТЗ в конце файла пакета.
 
-Первый вопрос владельцу (одним вопросом): «ок» на P09 и рутину сессии (В-1); В-2 поиск с диска;
-В-3 правка документов, которые живут и в `main`; В-6 описания колонок dbt; остальные В по
-рекомендациям или поимённо. Класс C (В-5 `protect.sh`, блок примечаний ADR В-4) отдельным текстом.
+Первый вопрос владельцу (одним вопросом): рутина сессии на остаток Г и часть Д (коммиты в
+`study/handbook` после гейта, без push и слияния); пауза `dbt_build` на правку описаний колонок и
+один `airflow dags trigger dbt_build` после (класс C); может ли дежурный сам снимать паузу
+`dq_checks` (`docs/runbooks/dq-checks.md:20` против G0).
 
 ```text
 /task docs/planning/23-handbook/P09-completion.md
 ```
 
 Запуск из корня репо в WSL: `claude --model opus --permission-mode acceptEdits` (не `--bare`,
-не `bypassPermissions`). P07 (медиа) в P09 не входит и остаётся отдельным пакетом.
+не `bypassPermissions`). P07 (медиа) в P09 не входит.
 
 Текст ниже копируется в сессию, если пакет запускается без `/task`.
 
@@ -24,17 +25,17 @@ P01-P06 исполнены. Аудит 08.12 (`docs/planning/23-handbook/audit-2
 study/handbook: коммиты можно, слияние в main и push нельзя без нового «ок». Правила: AGENTS.md,
 docs/planning/13-harness.md. Пишут агенты на Sonnet, проверяют свежие агенты на Opus.
 
-Пакеты в docs/planning/23-handbook/, статусы в README.md папки. P01-P06 исполнены; отчёт
-приёмки acceptance-report.md. P09 завершение документации по аудиту 08.12 (ждёт «ок» на план,
-решения В-1...В-11 в файле пакета). P07 медиа отдельно, P08 выпуск после P09 и вычитки
-владельцем. Класс C спросить отдельно.
+Пакеты в docs/planning/23-handbook/, статусы в README.md папки. P01-P06 исполнены. P09
+завершение документации: части А-В исполнены 08.12, остались части Г и Д (ТЗ в
+docs/NEXT_SESSION.md, «Итоги» и «Открыто» в конце P09-completion.md). P07 медиа отдельно, P08
+выпуск после P09 и вычитки владельцем. Класс C спросить отдельно.
 
 Холодный старт, только чтение: git status --short; git branch --show-current (не study/handbook:
 спросить владельца); git log --oneline -5; docker ps -a --format '{{.Names}} {{.Status}}' | sort;
-make verify-fast; cd handbook && ./build.sh --check (ждём build ok). Просмотр: ./build.sh serve,
-http://localhost:8008/ (порт 8000 у oltp-replayer). Проверка в браузере:
+make verify-fast; cd handbook && ./build.sh --check (ждём build ok, 572 passed). Просмотр:
+./build.sh serve, http://localhost:8008/ (порт 8000 у oltp-replayer). Проверка в браузере:
 uv run --no-project --with playwright==1.48.0 python handbook/tools/browser_check.py handbook/site
-(сейчас 25 ok, 1 fail: поиск с диска, Р-1).
+(поиск с диска не обещан, критерий 2.3).
 
 Стенд: после перезапуска хоста проверь контейнеры Exited (127) и пустые папки bind mount (у
 dag-processor 0 DAG): чинится docker start и docker restart только по «ок» с поимённым списком

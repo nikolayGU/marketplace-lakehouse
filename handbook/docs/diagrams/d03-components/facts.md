@@ -40,9 +40,9 @@ Purpose: the modules and functions inside the two Spark jobs, `spark-bronze` (br
 | prometheus, scrape spark-bronze:4041, /metrics | `observability/prometheus/prometheus.yml:15` | `- targets: ["spark-bronze:4041"]` |
 | Iceberg tables: bronze.cdc_events, append-only journal | `streaming/spark_jobs/bronze_cdc_ingest.py:18`, `:142`; `ARCHITECTURE.md:79-81` | `TABLE = f"{CATALOG}.bronze.cdc_events"`; `.outputMode("append")` |
 | silver.* (7 tables), typed, soft deletes | `streaming/spark_jobs/silver_upsert.py:25`, `:7`; `airflow/dags/lakehouse/settings.py:30-40` | `SILVER = f"{CATALOG}.silver"`; "Deletes are soft (`_is_deleted`, ADR-009...)" |
-| silver.quarantine, one row per Kafka record | `streaming/spark_jobs/silver_upsert.py:26`, `:8`; `DECISIONS.md:298` ADR-021 | `QUARANTINE = f"{SILVER}.quarantine"`; "`silver.quarantine` with a reason, once per Kafka record" |
+| silver.quarantine, one row per Kafka record | `streaming/spark_jobs/silver_upsert.py:26`, `:8`; `DECISIONS.md:302` ADR-021 | `QUARANTINE = f"{SILVER}.quarantine"`; "`silver.quarantine` with a reason, once per Kafka record" |
 | Iceberg append from bronze job; data files in MinIO | `streaming/spark_jobs/catalog.py:22`, `:26`; `ARCHITECTURE.md:79-81` | `HadoopFileIO` with S3A at `settings.s3_endpoint`; "appends raw envelopes to `bronze.cdc_events` (Iceberg)" |
-| snapshots after the checkpoint (silver reads bronze incrementally) | `streaming/spark_jobs/silver_upsert.py:3`, `:317-321`; `DECISIONS.md:108` ADR-007 | "reads every bronze snapshot committed since the last run, then exits"; `.load(BRONZE)` |
+| snapshots after the checkpoint (silver reads bronze incrementally) | `streaming/spark_jobs/silver_upsert.py:3`, `:317-321`; `DECISIONS.md:112` ADR-007 | "reads every bronze snapshot committed since the last run, then exits"; `.load(BRONZE)` |
 | Legend: solid line is data flow, dashed amber is call, catalog or start, dotted is telemetry, red is the quarantine path | diagram convention shared with `d02-containers` | the same classes `flow`, `control`, `telemetry`, `rejectflow` as d02 and d05 |
 
 ## Gaps
