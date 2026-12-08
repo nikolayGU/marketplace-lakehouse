@@ -1,0 +1,84 @@
+# On-call: an alert fires
+
+For the engineer who sees a firing alert for the first time. The page gives the alert, how urgent it is, the runbook, the first step, the logs and the actions that need approval. Every row below is a quote of `observability/prometheus/alerts.yml` or of a runbook; the labels are from [status labels](../architecture/index.md#status-labels).
+
+## An alert fires: where to start
+
+Alerts are delivered nowhere: there is no Alertmanager (ADR-023, `observability/prometheus/alerts.yml:2`). Read them in the Prometheus UI at `http://127.0.0.1:9090/alerts`, with `curl -s 127.0.0.1:9090/api/v1/alerts`, or on the Firing alerts panel ([OPERATIONS, Alerts](../../../OPERATIONS.md#alerts)). The rules are Implemented and Verified by `make alerts-test` (`observability/prometheus/alerts.yml:5`). "No `for`" means the rule fires as soon as the expression is true.
+
+In one minute:
+
+1. Open the Prometheus UI and read the alert name and its labels (`dag_id`, `name`, `job`, `cause`).
+2. Find the name in the table: it gives the severity, the runbook and a first step.
+3. Run the first step, then follow the runbook. A first step reads, it does not change the stand.
+
+| Alert | Severity, threshold, `for` | What it means | Runbook | First step |
+|---|---|---|---|---|
+| `ConnectorNotRunning` | `page`: no running task of `shop-connector`, `for` 1m | No CDC: bronze stops growing | [connector-failed](../../../docs/runbooks/connector-failed.md) | Read the connector status: `make connector-status` |
+| `SlotWalRetainedHigh` | `page`: `shop_slot` over 64 MiB and inactive, or over 512 MiB, `for` 5m | Nobody reads the slot, or the reader cannot keep up; Postgres keeps the WAL and the VM disk fills | [slot-wal-growth](../../../docs/runbooks/slot-wal-growth.md) | Is the connector there: `make connector-status` |
+| `SlotWalHeldIdle` | `warn`: slot active, over 64 MiB for a whole hour, at most 512 MiB, at least 200 samples in the hour, no `for` | The reader is fine and the source did not write: nothing to fix | [slot-wal-growth](../../../docs/runbooks/slot-wal-growth.md) | Confirm the slot state in `make psql` (step 3) |
+| `SparkNoBatch5m` | `page`, two rules: no batch for over 300 s, `for` 1m; metrics series absent, `for` 5m | The bronze query is stuck, or its driver is gone | [spark-stalled](../../../docs/runbooks/spark-stalled.md) | `docker inspect -f '{{.State.Status}} {{.RestartCount}}' lakehouse-spark-bronze-1` |
+| `SparkRestartLoop` | `page`: more than 2 starts of `spark-bronze` in 10 minutes, no `for` | The driver dies before its first batch | [spark-stalled](../../../docs/runbooks/spark-stalled.md) | `make logs S=spark-bronze` |
+| `FreshnessAbove15m` | `warn`, two rules: silver lag over 900 s, no `for`; lag series absent, `for` 15m | Silver is behind bronze, or the lag is not reported | [freshness](../../../docs/runbooks/freshness.md) | Is `silver_upsert` unpaused (Airflow UI, `http://127.0.0.1:8090`) and the scheduler up: `make status` |
+| `DqChecksStale` | `warn`, two rules: last run older than 1800 s, no `for`; stamp series absent, `for` 15m | `dq_checks` has not finished a run, so its gauges stop | [dq-checks](../../../docs/runbooks/dq-checks.md) | Is `dq_checks` unpaused (Airflow UI, `http://127.0.0.1:8090`) and the scheduler up: `make status` |
+| `CdcStalledSourceWrites` | `warn`: the gauge is 1 for 20 minutes, at least 70 samples, no `for` | The source wrote and the slot confirmed nothing for two `dq_checks` runs | [connector-failed](../../../docs/runbooks/connector-failed.md) | `make status`, then `make connector-status` (step 7) |
+| `SilverGoldNotCompared` | `warn`: 24 or more runs without a comparison (6 hours), no `for` | Silver and gold were not compared: a replay with no pause, or gold not rebuilt | [dq-checks](../../../docs/runbooks/dq-checks.md) | Is a replay running without a pause: `make replay-status` |
+| `GoldStaleAtRest` | `warn`: 2 or more runs (30 minutes) with gold older than silver, no `for` | `dbt_build` is paused or red | [dq-checks](../../../docs/runbooks/dq-checks.md) | `airflow dags list-runs dbt_build` in the scheduler container |
+| `ScrapeTargetDown` | `warn`: `up == 0` except the job `spark-orders-per-minute`, `for` 2m | Prometheus cannot scrape a target, so that target's own alerts are silent | [containers](../../../docs/runbooks/containers.md) | Find the target with the `api/v1/targets` command of step 1, then `make status` |
+| `AirflowDagFailed` | `warn`: a failed run in the last 30 minutes, no `for` | A DAG named in the label `dag_id` has a red run | [airflow-dag-failed](../../../docs/runbooks/airflow-dag-failed.md) | Read `dag_id` in `curl -s 127.0.0.1:9090/api/v1/alerts`, then open the red task log |
+| `ContainerRestarting` | `warn`: the start time of a compose container changed in 15 minutes, no `for` | A container restarted, often a planned restart | [containers](../../../docs/runbooks/containers.md) | `docker inspect -f '{{.RestartCount}} {{.State.OOMKilled}}' <name>` |
+
+No alert watches the disk. Its runbook is [disk-full](../../../docs/runbooks/disk-full.md): the first four steps only read. Not proven live: no full disk was run on this stack.
+
+The runbooks of `FreshnessAbove15m` and `DqChecksStale` start with `docker compose ps airflow-scheduler`. From the repository root that command fails without `-f docker/compose.yaml`; `make status` runs it with the right files.
+
+## Severity
+
+The file has 16 rules: 5 carry `severity: page` and 11 carry `severity: warn` (`observability/prometheus/alerts.yml:14`, `observability/prometheus/alerts.yml:44`). The five `page` rules are `ConnectorNotRunning`, `SlotWalRetainedHigh`, both `SparkNoBatch5m` rules and `SparkRestartLoop`. They all watch the path into bronze: the connector, the slot and the bronze driver. Every rule on silver, gold, DAGs, containers and scraping is `warn`. That is a reading of the file: no document states a criterion for the split.
+
+Severity routes nothing, because there is no Alertmanager. Not proven: who reacts to `page` or `warn` and how fast. No such rule is written in the repository, so the company substitutes its own on-call policy.
+
+## Where the logs are
+
+| What | How | Source |
+|---|---|---|
+| Any container | `make logs S=<service>`, that is `compose logs -f --tail=200` | `Makefile:51` (`logs`) |
+| Airflow task | The UI at `http://127.0.0.1:8090`; without `AIRFLOW_API_SECRET_KEY` the UI shows no task log | `OPERATIONS.md:73` (`8090`), `OPERATIONS.md:533` (`AIRFLOW_API_SECRET_KEY`) |
+| Spark | UI on 4040 (bronze), 4041 (bronze metrics), 4042 (silver, only while `make silver` runs), 4043 (`orders_per_minute`, profile `stateful`) | `OPERATIONS.md:67` (`4040`), `OPERATIONS.md:71` (`4043`) |
+| Kafka Connect | `make connector-status`, then `make logs S=kafka-connect`; the API is on 8083 | `Makefile:118` (`connector-status`), `OPERATIONS.md:63` (`8083`) |
+| Rotation | `json-file`, 20 MB, 3 files (`docker/compose.yaml:12-16`), on every service: through `x-common` (`docker/compose.yaml:20`) or directly on the five one-shot jobs. No test checks it | `docker/compose.yaml:15` (`max-size`), `docker/compose.yaml:16` (`max-file`) |
+| CI smoke | On failure the artifact `smoke-logs` holds the container state and the last 200 log lines of every service | `OPERATIONS.md:836` (`smoke-logs`) |
+
+## Reload data (backfill)
+
+There is no backfill by date in Airflow: all five DAGs have `catchup=False` (`airflow/dags/silver_upsert.py:32`, `airflow/dags/dbt_build.py:17`, `airflow/dags/dq_checks.py:73`, `airflow/dags/iceberg_maintenance.py:38`, `airflow/dags/iceberg_orphans.py:32`). Three paths exist. The owner of the data platform approves each of them ([change process](../guides/change-process.md#what-writes-data-and-who-approves)).
+
+| Path | What it does and what it does not | Writes |
+|---|---|---|
+| `make cdc-snapshot`, or `make cdc-snapshot TABLES="shop.orders"` | Asks the running connector for an incremental snapshot: the source is re-read into the topics as `op=r`, the slot and offsets stay put (`connect/snapshot.sh:3`). A key that silver already holds with a streamed LSN is not changed by a snapshot: it catches up with its next streamed change (`OPERATIONS.md:245`, ADR-019) | The source database (a signal row in `cdc.debezium_signal` and watermark rows per chunk, ADR-019), then the Kafka topics, bronze and, at the next `silver_upsert` run, silver |
+| `dbt build ... --select mart_daily_sales --full-refresh`, from silver | Rebuilds the whole mart; `make dbt-build` does not pass the flag. The command is in step 9 of [Add a dbt model, metric or gold column](../guides/add-dbt-model.md). Not proven: no commit adds a column to that mart | `lake.gold` |
+| Quarantine | Quarantined events are not retried. A key silver never received arrives with its next change or with a snapshot of its table. A quarantined delete needs a hand fix that the owner of the data platform approves (`OPERATIONS.md:247`) | Nothing by itself |
+
+## Do not do without approval
+
+Each action below needs an explicit yes from the owner of the data platform, every time, as [change process](../guides/change-process.md#what-writes-data-and-who-approves) and [OPERATIONS](../../../OPERATIONS.md#maintenance) say.
+
+- `make nuke` (`OPERATIONS.md:140`), deleting volumes, a checkpoint or a bucket, `expire_snapshots`, `remove_orphan_files` ([OPERATIONS, Maintenance](../../../OPERATIONS.md#maintenance), [disk-full](../../../docs/runbooks/disk-full.md), step 4).
+- Dropping the replication slot or the `connect-offsets` topic: this forces a new initial snapshot, and the events between the old and the new slot are gone ([connector-failed](../../../docs/runbooks/connector-failed.md), step 6, and [slot-wal-growth](../../../docs/runbooks/slot-wal-growth.md), step 5).
+- Removing the protection of a table, or dropping a table on Lakekeeper: it removes the files (`OPERATIONS.md:409` (`blast-radius`)).
+- `make silver` and the full `make verify`: both write silver. `make verify-fast` only reads.
+- `make replay-burst`, `make replay-start`, `make replay-live`, `make replay-reset`.
+- Settings of the source database or the connector.
+- Changing Kafka retention ([disk-full](../../../docs/runbooks/disk-full.md), step 4).
+- Pausing a DAG ([change process](../guides/change-process.md#what-writes-data-and-who-approves)), and unpausing the maintenance DAGs, `iceberg_orphans` included ([OPERATIONS, Maintenance](../../../OPERATIONS.md#maintenance)).
+
+## Sources
+
+- [OPERATIONS, Alerts](../../../OPERATIONS.md#alerts)
+- [OPERATIONS, Runbooks](../../../OPERATIONS.md#runbooks)
+- [OPERATIONS, Bronze ingest](../../../OPERATIONS.md#bronze-ingest)
+- [OPERATIONS, Maintenance](../../../OPERATIONS.md#maintenance)
+- [Alerts reference](../reference/alerts.md)
+- [Operations](index.md)
+- [Change process](../guides/change-process.md)
+- [Failure scenarios](../../../docs/failure-scenarios.md)

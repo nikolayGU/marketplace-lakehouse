@@ -49,6 +49,8 @@ nav = [
     "guides/add-alert.md",
     "guides/add-quality-check.md",
     "guides/change-handbook.md",
+    "guides/upgrade-component.md",
+    "guides/rotate-secret.md",
   ] },
   { "Architecture" = [
     "architecture/index.md",
@@ -79,16 +81,19 @@ nav = [
   ] },
   { "Operations" = [
     "operations/index.md",
+    "operations/on-call.md",
     { "OPERATIONS.md" = "repo/OPERATIONS.md" },
     { "Alerts" = "reference/alerts.md" },
     { "Failure scenarios" = "repo/docs/failure-scenarios.md" },
   ] },
   { "Engineering Reference" = [
     "engineering/index.md",
+    "engineering/repo-map.md",
     "engineering/dags.md",
     "engineering/make-commands.md",
     "engineering/ports-profiles.md",
     "engineering/tests.md",
+    "engineering/conventions.md",
   ] },
   { "Evidence" = [
     { "Evidence" = "repo/docs/evidence.md" },

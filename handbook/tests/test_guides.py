@@ -36,6 +36,8 @@ GUIDE_NAMES = [
     "add-alert",
     "add-quality-check",
     "change-handbook",
+    "upgrade-component",
+    "rotate-secret",
 ]
 EXPECTED_FILES = sorted(
     f"{name}{suffix}.md" for name in [INDEX, *GUIDE_NAMES] for suffix in ("", ".ru")
@@ -415,9 +417,9 @@ def test_empty_folder_reports_every_file(tmp_path: Path, repo: Path) -> None:
     empty = tmp_path / "empty"
     empty.mkdir()
     problems = guide_problems(empty, repo)
-    assert len(problems) == len(EXPECTED_FILES) == 20
+    assert len(problems) == len(EXPECTED_FILES) == 2 * (len(GUIDE_NAMES) + 1)
     assert all(str(empty) in p and "missing" in p for p in problems)
-    assert len(guide_problems(tmp_path / "absent", repo)) == 20
+    assert len(guide_problems(tmp_path / "absent", repo)) == len(EXPECTED_FILES)
 
 
 def test_missing_translation_is_reported(guides: Path, repo: Path) -> None:

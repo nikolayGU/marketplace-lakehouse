@@ -30,9 +30,9 @@ All roles: [Routes by role](roles/index.md).
 | [Routes by role](roles/index.md) | one page per role | RU |
 | [Architecture](architecture/index.md) | arc42 chapters | EN |
 | [Data Reference](data/index.md) | ERD, metrics, contracts, lineage | EN |
-| [Operations](operations/index.md) | profiles, ports, alerts, runbooks | EN |
-| [Engineering Reference](engineering/index.md) | DAGs, make commands, ports, tests | EN |
-| [Guides](guides/index.md) | how to change the platform and read its data: the change process and guides G1-G8 | EN |
+| [Operations](operations/index.md) | profiles, ports, alerts, runbooks, on-call page | EN |
+| [Engineering Reference](engineering/index.md) | repository map, conventions, DAGs, make commands, ports, tests | EN |
+| [Guides](guides/index.md) | how to change the platform and read its data: the change process and guides G1-G10 | EN |
 | [Diagrams](diagrams/index.md) | catalog of all diagrams | RU |
 | [Evidence](../../docs/evidence.md) | measurements, failure scenarios, what is not proven | EN |
 

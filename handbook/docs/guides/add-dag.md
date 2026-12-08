@@ -6,7 +6,7 @@ You need a new Airflow DAG, or a new task in a DAG that is not one of the mainte
 
 ## Level and prerequisites
 
-Level: intermediate. You write Python and know what a DAG, a task and a pool are.
+Level: intermediate. You write Python and know what a DAG, a task and a pool are. A check "on a copy" in this guide means a copy of the stand: see [Change process, Where to check](change-process.md#where-to-check-a-copy-of-the-stand).
 
 Read first:
 

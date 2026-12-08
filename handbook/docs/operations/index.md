@@ -2,6 +2,7 @@
 
 Entry page for operations: the working document is `OPERATIONS.md`, the step-by-step actions are in the runbooks. This page only links: it has no text of its own beyond the lists. Audience: platform engineers and on-call staff.
 
+- [On-call: an alert fires](on-call.md): the 13 alerts with severity and first step, logs, reloading data, actions that need approval
 - [OPERATIONS](../../../OPERATIONS.md): profiles, ports, daily commands, jobs, observability, maintenance, backup
 - [Alerts](../reference/alerts.md): generated from the Prometheus rules, 16 rules and 13 names, each with a link to its runbook; alerts are not delivered, read them in the Prometheus UI (ADR-023)
 - [Failure scenarios](../../../docs/failure-scenarios.md): eleven written scenarios, covered by ten chaos scripts, and their checks

@@ -8,6 +8,9 @@
 
 Уровень: средний. Вы пишете SQL и читаете YAML; Spark не нужен.
 
+Обе цели dbt, `dev` и `ci`, смотрят в `lake.gold` (`dbt/profiles.yml:12` (`schema`), `dbt/profiles.yml:22` (`schema`)); песочницы нет. Любой `dbt build` на стенде пишет в gold, который читают Superset и Grafana. Ничего не пишет только `make dbt-parse` (`Makefile:205` (`dbt-parse`)): он проверяет синтаксис и `ref`, а не данные.
+Проверка «на копии» в этом руководстве означает копию стенда: см. [Процесс изменений, Где проверять](change-process.md#where-to-check-a-copy-of-the-stand).
+
 Сначала прочитайте:
 
 - [Справочник данных](../data/index.md), затем [Бизнес-метрики](../data/metrics.md), чтобы узнать, где определена метрика, и [Lineage](../data/lineage.md), чтобы увидеть, что питает таблицу gold.

@@ -17,5 +17,7 @@ Every guide has the same sections: when to use, level and prerequisites, files i
 | Add an alert with a runbook | platform engineer | intermediate | [G6 Add an alert with a runbook](add-alert.md) |
 | Add a data quality check | data engineer | intermediate | [G7 Add a data quality check](add-quality-check.md) |
 | Change the handbook | any | basic | [G8 Change the handbook](change-handbook.md) |
+| Upgrade the version of a component | platform engineer | advanced | [G9 Upgrade a component version](upgrade-component.md) |
+| Rotate a secret | platform engineer | advanced | [G10 Rotate a secret](rotate-secret.md) |
 
 Start with G0 if you have not changed this repository before. Which roles change what is on the page of each role in [Routes by role](../roles/index.md).

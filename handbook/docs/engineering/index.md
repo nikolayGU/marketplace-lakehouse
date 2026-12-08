@@ -7,6 +7,8 @@ Entry page for the engineering reference: DAGs, make commands, ports and profile
 - [Ports and profiles](ports-profiles.md): services of `docker/compose.yaml`, generated
 - [Alerts](../reference/alerts.md): generated from the Prometheus rules
 - [Tests and checks](tests.md): each check with its command, where it runs, whether it writes data, and the state of its evidence
+- [Repository map](repo-map.md): what each folder holds and which guide to open for a change
+- [Code and review conventions](conventions.md): linters, hooks, commit format, decision records, who approves
 
 ## Sources
 

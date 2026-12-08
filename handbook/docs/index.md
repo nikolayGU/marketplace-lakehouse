@@ -30,9 +30,9 @@
 | [Маршруты по ролям](roles/index.md) | по странице на роль | RU |
 | [Architecture](architecture/index.md) | главы arc42 | EN |
 | [Data Reference](data/index.md) | ERD, метрики, контракты, lineage | EN |
-| [Operations](operations/index.md) | профили, порты, алерты, runbooks | EN |
-| [Engineering Reference](engineering/index.md) | DAG, команды make, порты, тесты | EN |
-| [Руководства](guides/index.md) | как менять платформу и читать данные: порядок изменений и руководства G1-G8 | EN |
+| [Operations](operations/index.md) | профили, порты, алерты, runbooks, страница дежурного | EN |
+| [Engineering Reference](engineering/index.md) | карта репозитория, соглашения, DAG, команды make, порты, тесты | EN |
+| [Руководства](guides/index.md) | как менять платформу и читать данные: порядок изменений и руководства G1-G10 | EN |
 | [Схемы](diagrams/index.md) | каталог всех диаграмм | RU |
 | [Evidence](../../docs/evidence.md) | замеры, сценарии отказов, что не доказано | EN |
 

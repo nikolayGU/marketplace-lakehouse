@@ -8,7 +8,7 @@
 
 ## Уровень и что нужно знать { #level-and-prerequisites }
 
-Уровень: средний. Вы читаете SQL и Python и знаете, что такое задача Airflow.
+Уровень: средний. Вы читаете SQL и Python и знаете, что такое задача Airflow. «На копии» в этом руководстве означает копию стенда, как она определена в [Процесс изменений, Где проверять](change-process.md#where-to-check-a-copy-of-the-stand).
 
 Сначала прочитайте:
 
@@ -55,7 +55,7 @@
 4. `scripts/verify.sh:69` (`reconcile`): здесь `make verify` останавливается, когда silver отличается от Postgres. Откройте [файл](../../../scripts/verify.sh).
 5. `tests/unit/test_reconcile_sql.py:113` (`test_cli_value_queries_are_the_ones_the_dag_builds`) и `tests/unit/test_reconcile_shell.py:83` (`test_changed_value_under_equal_counts_and_keys_is_a_difference`). Откройте [test_reconcile_sql.py](../../../tests/unit/test_reconcile_sql.py) и [test_reconcile_shell.py](../../../tests/unit/test_reconcile_shell.py).
 
-Вид C также первый шаг новой таблицы silver, см. [Add a source table up to silver](add-source-table.md).
+Вид C также один из шагов новой таблицы silver: запись в `TABLES` это шаг 10 руководства [Add a source table up to silver](add-source-table.md#steps).
 
 ## Шаги { #steps }
 
@@ -67,7 +67,7 @@
 4. Напишите проверку: SQL, функцию решения и задачу, либо тест dbt и его запись в YAML. Не копируйте порог из результата, который видите сейчас. Проверка: `make lint`, код выхода 0.
 5. Запустите модульные тесты и проверки без стенда: `make check`, для вида B ещё `make dags-check`, для вида A `make dbt-parse`. Проверка: [Checks](add-quality-check.md#checks).
 6. Если проверке нужен алерт, добавьте его вместе с runbook, см. [Add an alert with a runbook](add-alert.md). Проверка: `make alerts-test`. Образец: `85f84bb` добавил алерт `GoldStaleAtRest` и 35 строк случаев promtool. Записи runbook в этом коммите нет (правило получило `runbook_url` позже, `observability/prometheus/alerts.yml:178` (`runbook_url`)): здесь Not proven, см. руководство по алертам.
-7. Один раз запустите новую проверку на живом стенде. Вид A: `make dbt-build`, пока `dbt_build` на паузе, см. [What writes data and who approves](add-quality-check.md#what-writes-data-and-who-approves). Вид B: снимите DAG с паузы и посмотрите первый запуск или запустите его руками: `docker compose --env-file .env -f docker/compose.yaml exec airflow-scheduler airflow dags trigger dq_checks` (глагол из `OPERATIONS.md:579` (`trigger`)), с согласия владельца платформы данных. Вид C: `make reconcile`. Проверка: запуск зелёный или красный по причине, которую вы можете назвать. Not proven: ни один коммит не фиксирует первый запуск новой проверки. Проверьте на копии.
+7. Один раз запустите новую проверку на живом стенде. Вид A: `make dbt-build`, пока `dbt_build` на паузе, см. [Что пишет данные и кто согласует](add-quality-check.md#what-writes-data-and-who-approves). Вид B: снимите DAG с паузы и посмотрите первый запуск или запустите его руками: `docker compose --env-file .env -f docker/compose.yaml exec airflow-scheduler airflow dags trigger dq_checks` (глагол из `OPERATIONS.md:579` (`trigger`)), с согласия владельца платформы данных. Вид C: `make reconcile`. Проверка: запуск зелёный или красный по причине, которую вы можете назвать. Not proven: ни один коммит не фиксирует первый запуск новой проверки. Проверьте на копии.
 8. Если новая проверка красная, остановитесь. Выясните, неверны данные или неверна проверка. Обычная причина в данных: [OPERATIONS, Airflow](../../../OPERATIONS.md#airflow) и runbook `docs/runbooks/dq-checks.md:68` (`red`) описывают, что значит упавшая задача `dq_checks`. Устраните причину. Никогда не смягчайте проверку, чтобы она прошла. Откройте [runbook](../../../docs/runbooks/dq-checks.md#a-red-dq_checks-task).
 9. Снимите DAG с паузы в последнюю очередь: `airflow dags unpause dq_checks` в контейнере планировщика. Для вида A снимите с паузы `dbt_build` и один раз запустите его, см. шаг 2. Проверка: DAG идёт по расписанию в пределах 15 минут (`airflow/dags/dq_checks.py:71` (`schedule`)). Not proven: ни один коммит это не фиксирует.
 

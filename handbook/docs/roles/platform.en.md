@@ -15,5 +15,6 @@ For someone who brings the stack up, watches it and fixes it. Almost everything 
 11. [Failure scenarios](../../../docs/failure-scenarios.md): the verified failures.
 12. [Lesson 10, failure and recovery](../learn/10-failure.md): what happens on failures and how the stack comes back.
 13. [Glossary](../start/glossary.md): WAL, replication slot, checkpoint, retention.
+14. [On-call](../operations/on-call.md): the page of the person on duty.
 
-What this role changes by the [guides](../guides/index.md): [a DAG or task](../guides/add-dag.md), [an alert with a runbook](../guides/add-alert.md). Every role reads the [change process](../guides/change-process.md) and changes the handbook by the guide [a handbook page or diagram](../guides/change-handbook.md).
+What this role changes by the [guides](../guides/index.md): [a DAG or task](../guides/add-dag.md), [an alert with a runbook](../guides/add-alert.md), [a component version upgrade](../guides/upgrade-component.md), [a secret rotation](../guides/rotate-secret.md). Every role reads the [change process](../guides/change-process.md) and changes the handbook by the guide [a handbook page or diagram](../guides/change-handbook.md).

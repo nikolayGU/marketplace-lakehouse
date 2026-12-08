@@ -8,7 +8,7 @@ The project rule: a check is never weakened to fit a result. If a new check is r
 
 ## Level and prerequisites
 
-Level: intermediate. You read SQL and Python and know what an Airflow task is.
+Level: intermediate. You read SQL and Python and know what an Airflow task is. "On a copy" in this guide means a copy of the stand, as defined in [Change process, Where to check](change-process.md#where-to-check-a-copy-of-the-stand).
 
 Read first:
 
@@ -55,7 +55,7 @@ Choose the kind first.
 4. `scripts/verify.sh:69` (`reconcile`): `make verify` stops here when silver differs from Postgres. Open [the file](../../../scripts/verify.sh).
 5. `tests/unit/test_reconcile_sql.py:113` (`test_cli_value_queries_are_the_ones_the_dag_builds`) and `tests/unit/test_reconcile_shell.py:83` (`test_changed_value_under_equal_counts_and_keys_is_a_difference`). Open [test_reconcile_sql.py](../../../tests/unit/test_reconcile_sql.py) and [test_reconcile_shell.py](../../../tests/unit/test_reconcile_shell.py).
 
-Kind C is also the first step of a new silver table, see [Add a source table up to silver](add-source-table.md).
+Kind C is also one of the steps of a new silver table: the entry in `TABLES` is step 10 of [Add a source table up to silver](add-source-table.md#steps).
 
 ## Steps
 

@@ -556,3 +556,25 @@ def test_gold_catalog_operations_link_target_is_copied(tmp_path: Path) -> None:
     assert (out_dir / "repo/OPERATIONS.md").is_file()
     _, problems = build_catalog(tmp_path, lambda r: (r / "OPERATIONS.md").unlink())
     assert any("OPERATIONS.md" in p for p in problems)
+
+
+def test_consumer_name_pattern_equals_the_trino_table_rule() -> None:
+    import json  # local import keeps the line numbers the guides cite
+
+    rules = json.loads((REAL / "docker/trino/etc/rules.json").read_text(encoding="utf-8"))
+    patterns = [
+        rule["table"]
+        for rule in rules["tables"]
+        if rule.get("user") == "grafana|superset"
+        and rule.get("catalog") == "lake_ro"
+        and rule.get("schema") == "gold"
+        and "table" in rule
+    ]
+    assert patterns == [g.CONSUMER_NAME.pattern]
+
+
+def test_gold_internal_name_containing_a_consumer_prefix_stays_internal(tmp_path: Path) -> None:
+    problems, text = place_yml(tmp_path, "staging/_s.yml", "stg_dim_x")
+    consumer, internal = split_gold(text)
+    assert "| stg_dim_x | c1 |" in internal and "stg_dim_x" not in consumer
+    assert problems == []

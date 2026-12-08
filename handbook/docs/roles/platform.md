@@ -15,5 +15,6 @@
 11. [Failure scenarios](../../../docs/failure-scenarios.md): проверенные отказы.
 12. [Урок 10, отказ и восстановление](../learn/10-failure.md): что происходит при отказах и как стенд возвращается.
 13. [Glossary](../start/glossary.md): WAL, слот репликации, checkpoint, retention.
+14. [On-call](../operations/on-call.md): страница дежурного.
 
-Что роль меняет по [руководствам](../guides/index.md): [DAG или задача](../guides/add-dag.md), [алерт с runbook](../guides/add-alert.md). Любая роль читает [порядок изменений](../guides/change-process.md) и меняет справочник по руководству [страница или схема справочника](../guides/change-handbook.md).
+Что роль меняет по [руководствам](../guides/index.md): [DAG или задача](../guides/add-dag.md), [алерт с runbook](../guides/add-alert.md), [обновление версии компонента](../guides/upgrade-component.md), [смена секрета](../guides/rotate-secret.md). Любая роль читает [порядок изменений](../guides/change-process.md) и меняет справочник по руководству [страница или схема справочника](../guides/change-handbook.md).

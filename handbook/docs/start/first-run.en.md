@@ -8,6 +8,8 @@ The stack is a set of containers on your machine with real state: Postgres data,
 
 You can bring it up from a clean clone on a small sample from the repository by following [README, Quick start](../../../README.md#quick-start). These commands create state from scratch, they do not change someone else's. `make bootstrap` does a lot: it starts the stack, applies migrations, registers the Debezium connector, loads data into the source, runs `make verify` (which does a silver merge) and sets table protection through `scripts/lakekeeper/protect.sh`. No step deletes anything ([OPERATIONS, Daily commands](../../../OPERATIONS.md#daily-commands)). Which profiles to start together and how much memory they need: [OPERATIONS, Profiles](../../../OPERATIONS.md#profiles-and-what-runs-together). Before changing anything in the network settings, read [README, Limits and security](../../../README.md#limits-and-security): all ports are bound to `127.0.0.1`, and this should not be changed.
 
+Docker needs a Compose version that understands optional `depends_on` entries with `required: false` (`docker/compose.yaml:359`). The stack runs on Docker Compose v5.5.1 (measured 2026-12-08, `docker compose version`). The minimum version is not checked: the [Compose reference on `depends_on`](https://docs.docker.com/reference/compose-file/services/#depends_on) describes `required` without a version. Not proven.
+
 ## Level 1: read only { #уровень-1-только-чтение }
 
 These commands write nothing to Postgres, Kafka, bronze, silver or gold. Start with them.

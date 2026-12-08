@@ -50,6 +50,20 @@ The handbook has its own unit tests in `handbook/tests` and a `./build.sh --chec
 - A green `make check` says nothing about live data; `verify ok` is Measured only for the runs dated in evidence.
 - Labels: Implemented (code exists), Verified (a named test or check in the repository), Measured (live numbers with a date), Not proven.
 
+## Run one test
+
+The full suite is `make test`. To run less, use these forms from the repository root.
+
+| What | Command | Notes |
+|---|---|---|
+| One unit test | `uv run pytest tests/unit/test_dags.py::test_secrets_go_to_private_environment_only -q` | writes nothing to the stack; checked on 2026-12-08: `1 passed` |
+| One unit test file | `uv run pytest tests/unit/test_dags.py -q` | same |
+| Spark tests | `make test-spark SPARK_TESTS=test_silver_upsert.py` | `make test-spark` runs them in the image `lakehouse/spark:dev`, for a host without Java 17; `SPARK_TESTS` is passed to pytest as is (`Makefile:171`), so it takes file names; a `file::test` id is Not proven, the default list is at `Makefile:160`, the command at `Makefile:167`; a skip fails the run |
+| One dbt model | `cd dbt && uv run dbt build --profiles-dir . --target dev --select <model>` | writes to `lake.gold`; needs the stack and the approval of the owner of the data platform |
+| dbt without a warehouse | `make dbt-parse` | parses the project with `--target ci`, writes nothing (`Makefile:205`) |
+
+Import roots come from `pyproject.toml:71`: `replayer` is in `oltp/`, `spark_jobs` in `streaming/`, `lakehouse` in `airflow/dags/`. This is why `pytest` finds them without an install, and why the Spark image sees the same names. Spark tests on a host without Java 17 skip, see [Skips on a host](../../../tests/README.md#skips-on-a-host).
+
 ## Sources
 
 - [README, Quality, tests and CI](../../../README.md#quality-tests-and-ci)

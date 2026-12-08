@@ -50,6 +50,20 @@
 - Зелёный `make check` ничего не говорит о живых данных; `verify ok` это Measured только для прогонов с датой в evidence.
 - Метки: Implemented (код есть), Verified (названный тест или проверка в репозитории), Measured (числа живого прогона с датой), Not proven.
 
+## Запуск одного теста { #run-one-test }
+
+Весь набор это `make test`. Чтобы запустить меньше, используйте эти формы из корня репозитория.
+
+| Что | Команда | Примечания |
+|---|---|---|
+| Один unit-тест | `uv run pytest tests/unit/test_dags.py::test_secrets_go_to_private_environment_only -q` | в стенд ничего не пишет; проверено 2026-12-08: `1 passed` |
+| Один файл unit-тестов | `uv run pytest tests/unit/test_dags.py -q` | то же |
+| Тесты Spark | `make test-spark SPARK_TESTS=test_silver_upsert.py` | `make test-spark` запускает их в образе `lakehouse/spark:dev`, для хоста без Java 17; `SPARK_TESTS` уходит в pytest как есть (`Makefile:171`), поэтому принимает имена файлов; форма `file::test`: Not proven, список по умолчанию в `Makefile:160`, команда в `Makefile:167`; пропуск роняет запуск |
+| Одна модель dbt | `cd dbt && uv run dbt build --profiles-dir . --target dev --select <model>` | пишет в `lake.gold`; нужны стенд и согласование владельца платформы данных |
+| dbt без хранилища | `make dbt-parse` | разбирает проект с `--target ci`, ничего не пишет (`Makefile:205`) |
+
+Корни импорта заданы в `pyproject.toml:71`: `replayer` лежит в `oltp/`, `spark_jobs` в `streaming/`, `lakehouse` в `airflow/dags/`. Поэтому `pytest` находит их без установки, а образ Spark видит те же имена. Тесты Spark на хосте без Java 17 пропускаются, см. [Пропуски на хосте](../../../tests/README.md#skips-on-a-host).
+
 ## Источники { #sources }
 
 - [README, Quality, tests and CI](../../../README.md#quality-tests-and-ci)

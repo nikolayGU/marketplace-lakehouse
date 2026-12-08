@@ -8,6 +8,8 @@
 
 Поднять его с чистого клона на маленькой выборке из репозитория можно по [README, Quick start](../../../README.md#quick-start). Эти команды создают состояние с нуля, а не меняют чужое. `make bootstrap` делает много: запускает стек, применяет миграции, регистрирует коннектор Debezium, загружает данные в источник, запускает `make verify` (а он делает слияние silver) и ставит защиту таблиц через `scripts/lakekeeper/protect.sh`. Ни один шаг ничего не удаляет ([OPERATIONS, Daily commands](../../../OPERATIONS.md#daily-commands)). Какие профили поднимать вместе и сколько памяти им нужно: [OPERATIONS, Profiles](../../../OPERATIONS.md#profiles-and-what-runs-together). Прежде чем что-то менять в сетевых настройках, прочитайте [README, Limits and security](../../../README.md#limits-and-security): все порты привязаны к `127.0.0.1`, и это не нужно менять.
 
+Для Docker нужна версия Compose, которая понимает необязательные зависимости `depends_on` с `required: false` (`docker/compose.yaml:359`). Стенд работает на Docker Compose v5.5.1 (замер 2026-12-08, `docker compose version`). Минимальная версия не проверена: [справочник Compose о `depends_on`](https://docs.docker.com/reference/compose-file/services/#depends_on) описывает `required` без версии. Not proven.
+
 ## Уровень 1: только чтение
 
 Эти команды ничего не пишут в Postgres, Kafka, bronze, silver и gold. Начинайте с них.

@@ -14,5 +14,8 @@
 10. [Interview notes](../../../docs/interview-notes.md): вопросы по Kafka, Spark, Iceberg и идемпотентности.
 11. Глубокие уроки [учебного маршрута](../learn/index.md): механизм технологии по документации закреплённой версии и как он настроен у нас: [CDC](../learn/03-cdc.md), [Kafka](../learn/04-kafka.md), [Spark и bronze](../learn/05-spark-bronze.md), [Iceberg](../learn/06-iceberg.md), [silver](../learn/07-silver.md), [отказ и восстановление](../learn/10-failure.md).
 12. [Glossary](../start/glossary.md): LSN, effectively-once, MERGE, Asset, quarantine.
+13. [Карта репозитория](../engineering/repo-map.md): где что лежит и с какого файла начинать изменение.
+14. [Соглашения по коду и ревью](../engineering/conventions.md): линтеры, хуки, формат коммитов, кто согласует.
+15. [Страница дежурного](../operations/on-call.md): что делать при отказе, раздел про [дозаливку данных](../operations/on-call.md#reload-data-backfill).
 
 Что роль меняет по [руководствам](../guides/index.md): [новая таблица источника](../guides/add-source-table.md), [новая колонка](../guides/add-column.md), [модель dbt, метрика или колонка gold](../guides/add-dbt-model.md), [DAG или задача](../guides/add-dag.md), [проверка качества данных](../guides/add-quality-check.md). Любая роль читает [порядок изменений](../guides/change-process.md) и меняет справочник по руководству [страница или схема справочника](../guides/change-handbook.md).
