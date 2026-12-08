@@ -24,7 +24,7 @@ The internal structure behind the boundary is the next level of detail: [Buildin
 
 Static fallback: [order-process.svg](../diagrams/d12-order-process/order-process.svg). [Facts behind the diagram](../diagrams/d12-order-process/facts.md).
 
-The lanes of the process are customer, marketplace, seller and carrier. The process is the business view of the data that the replayer writes. Of the history, 80% is bulk-loaded as final rows and the remaining 20% is replayed: for that part each step of the process (created, approved, shipped, delivered, canceled) is written to the source as a real statement and travels the pipeline as a CDC change ([ARCHITECTURE, Data flow](../../../ARCHITECTURE.md#data-flow), item 1).
+Level: business process, one order across four participants. The lanes of the process are customer, marketplace, seller and carrier. The process is the business view of the data that the replayer writes. Of the history, 80% is bulk-loaded as final rows and the remaining 20% is replayed: for that part each step of the process (created, approved, shipped, delivered, canceled) is written to the source as a real statement and travels the pipeline as a CDC change ([ARCHITECTURE, Data flow](../../../ARCHITECTURE.md#data-flow), item 1).
 
 ## Order states (D13)
 

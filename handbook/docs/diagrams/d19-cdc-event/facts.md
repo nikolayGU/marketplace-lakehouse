@@ -37,6 +37,8 @@ Purpose: one UPDATE of a `shop.orders` row (shipped to delivered) from the WAL r
 | ts_ms: connector processing time | `contracts/cdc-envelope.schema.json:9` `ts_ms`. General: Debezium 3.5 events page, "the time at which the connector processed the event." |
 | (JSON, decimals as double) is not drawn on the value box: the connector setting is named in the lesson | `connect/shop-connector.json:21` `"decimal.handling.mode": "double"` |
 
+Layer colors, the dashed arrow and the legend are drawing conventions. The legend entries (group, PostgreSQL side, Debezium and record key, record value, note, data flow, control or heartbeat arrow) name the classes used above; they carry no repository fact of their own.
+
 ## Gaps
 
 - The values in the example (`order-1`, `1110641816`) are fixture values, not a live read. The sequence is shown as a schematic `[prev commit, this LSN]`, the fixture holds two numbers.

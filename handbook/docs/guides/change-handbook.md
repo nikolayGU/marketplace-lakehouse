@@ -64,7 +64,7 @@ The label of each step is in [Status](change-handbook.md#status) and in the [wor
 ### A diagram { #a-diagram-1 }
 
 1. Draw the model in `model.d2`, the site version in `enterprise.d2`, the dark version in `dark.d2`. Logos and links live only in `icons.d2` and `links.d2`; the dark version and the PNG for posts take neither (`handbook/README.md:47` (`Логотипы`)). Check: `handbook/tests/test_icons.py:151` (`test_valid_tree_has_no_problems`) shows what the tests accept.
-2. Use a logo only where the owner of the mark allows it and only from `handbook/docs/diagrams/_icons/`, with its row in `LICENSES.md`. Check: the same test. Not proven: no new logo was added after the pilot. Check it on a copy by naming an icon with no file.
+2. Use a logo only where the owner of the mark allows it and only from `handbook/docs/diagrams/_icons/`, with its row in `LICENSES.md`. Check: the same test. Not proven: no logo was added after diagram D18. Check it on a copy by naming an icon with no file.
 3. Write `facts.md`: a `file:line` and a quote for every node and edge, the aliases of long paths declared in the file, the sections of D18 on gaps and "Render". Check: `handbook/tests/test_facts_refs.py:228` (`test_the_expected_facts_files_exist`) and the reference tests in the same file check only that each file exists and each line is in range (`handbook/tests/test_facts_refs.py:106` (`bad`)); they do not compare the quote with the line, so check quotes by hand with `sed -n 'Np'`.
 4. Run `./build.sh` from `handbook/`. It draws `enterprise.svg` and the two PNG files for posts (`handbook/build.sh:80` (`render_diagrams`)). Check: `git status` shows the new SVG; `git add` it, and the `.d2` files and `facts.md` with it.
 5. Embed the diagram in the page with the `object` tag and add the row to `diagrams/index.md`. Check: `./build.sh --check`, which compares the size of the `object` with the `viewBox` of the SVG.
@@ -96,7 +96,7 @@ Not proven: no revert of a handbook change is recorded. Check it on a copy: reve
 
 ## Worked example
 
-Two commits of the package that built this handbook.
+Commits that built this handbook, two of them as examples.
 
 Commit `bd8cdc1` made the site build in two languages. `git show --stat bd8cdc1` lists 15 files, among them:
 

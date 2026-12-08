@@ -4,7 +4,7 @@ Entry page for the data reference: structure of silver, columns, business metric
 
 - [ERD](erd.md): silver and gold tables, keys and technical columns; the seven silver tables mirror the seven source tables plus technical columns (see `contracts/` and `oltp/migrations/001_schema.sql`)
 - [Column dictionary](../reference/columns.md): generated from contracts and dbt files
-- [Gold catalog](../reference/gold-catalog.md): one section for each gold model: description, columns and tests, upstream models, refresh, freshness and declared consumers; generated at build time
+- [Gold catalog](../reference/gold-catalog.md): one section for each gold mart (`fct_*`, `dim_*`, `mart_*`): description, columns and tests, upstream models, refresh, freshness and declared consumers; generated at build time
 - [Business metrics](metrics.md): GMV, AOV and the other definitions
 - [Data contracts](../reference/contracts.md): generated from `contracts/*.json`
 - [Lineage](lineage.md): table flow, column example for GMV

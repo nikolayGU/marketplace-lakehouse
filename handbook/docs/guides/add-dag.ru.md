@@ -89,7 +89,7 @@
 | `tests/unit/test_dags.py` | 81 новая строка | 3 |
 | `OPERATIONS.md`, `ARCHITECTURE.md`, `DECISIONS.md` | таблица DAG и решение | 10 |
 
-`617a8b0` добавил `dq_checks` и `iceberg_maintenance`. `git show --stat 617a8b0`: два файла DAG (85 и 34 строки), 28, 23 и 54 новые строки в `checks.py`, `clients.py` и `sql.py`, изменение 51 строки в `tests/unit/test_dags.py` и изменение 17 строк в `airflow/README.md`. Он доказывает шаги 3, 4 и 5 для DAG по cron, который читает, и pool на простой задаче. Он же изменил две таблицы DAG из шага 10, но ни один тест не сравнивает их с кодом.
+`617a8b0` добавил `dq_checks` и `iceberg_maintenance`. `git show --stat 617a8b0`: два файла DAG (85 и 34 строки), 28, 22 и 53 новые строки в `checks.py`, `clients.py` и `sql.py`, изменение 51 строки в `tests/unit/test_dags.py` и изменение 17 строк в `airflow/README.md`. Он доказывает шаги 3, 4 и 5 для DAG по cron, который читает, и pool на простой задаче. Он же изменил две таблицы DAG из шага 10, но ни один тест не сравнивает их с кодом.
 
 `2afb936` добавил первый pool, `lake_writers`, в `airflow-init` и задал `AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION`. Он доказывает форму шага 6 для одного pool и правило шага 2, что новые DAG стартуют на паузе. Второй pool это `0134d57`, `780795e` и `432190e`, см. шаг 6.
 

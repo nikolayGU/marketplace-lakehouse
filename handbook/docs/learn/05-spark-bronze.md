@@ -142,7 +142,7 @@ docker compose --env-file .env -f docker/compose.yaml exec kafka /opt/kafka/bin/
 
 Вывод пуст. Список групп, `kafka-consumer-groups.sh --list` в контейнере `kafka`, на тот же момент тоже вернул пустой результат. Из пустого вывода не следует ни что Spark работал, ни что он стоял: он проверяет только отсутствие групп.
 
-Проверка offsets целиком входит в `make verify-fast` (читает bronze и сверяет с источником, ничего не пишет); последняя строка при успехе `verify ok`. Отдельный отчёт по повторам и дырам: `bash -c '. scripts/chaos/lib.sh && bronze_offsets_report'` (команда из [runbook](../../../docs/runbooks/spark-stalled.md), вывод в снимке стенда не снимался: «не проверено»). Содержимое `s3a://lakehouse/checkpoints/bronze_cdc_ingest` не смотрели: листинг бакета требует ключей из `.env`, для владельца это `mc ls` в контейнере `minio`.
+Проверка offsets целиком входит в `make verify-fast` (читает bronze и сверяет с источником, ничего не пишет); последняя строка при успехе `verify ok`; вывод запуска целиком: [evidence](../../../docs/evidence.md#reconciliation-source-against-silver). Отдельный отчёт по повторам и дырам: `bash -c '. scripts/chaos/lib.sh && bronze_offsets_report'` (команда из [runbook](../../../docs/runbooks/spark-stalled.md), вывод в снимке стенда не снимался: «не проверено»). Содержимое `s3a://lakehouse/checkpoints/bronze_cdc_ingest` не смотрели: листинг бакета требует ключей из `.env`, для владельца это `mc ls` в контейнере `minio`.
 
 ## Упражнение с записью
 

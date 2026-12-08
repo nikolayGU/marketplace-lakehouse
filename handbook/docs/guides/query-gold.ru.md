@@ -74,7 +74,7 @@
    from fct_order_items where not is_deleted order by order_id, order_item_id limit 5
    ```
 
-   Проверка: 5 строк, в каждой `is_deleted` равно `false`, см. [Запрос 3](query-gold.md#query-3-live-items). Удаления мягкие: `fct_order_items` хранит удалённые позиции, «kept for canceled GMV; live metrics filter it» (`dbt/models/marts/_core.yml:95` (`filter`)). Без `where not is_deleted` сумма по `price` считает и удалённые позиции. В `mart_daily_sales` денежные колонки считают живые позиции (`dbt/models/marts/_marts.yml:37` (`Live`)). `orders_count` там считает живые заказы всех статусов, отменённые тоже, и относит заказ к штату каждого его продавца, по удалённым позициям тоже (`dbt/models/marts/_marts.yml:32` (`deleted`)); заказ с продавцами в двух штатах попадает в обе строки. Поэтому сумма `orders_count` по штатам больше числа заказов дня; число заказов считайте как `count(*)` по `fct_orders`.
+   Проверка: 5 строк, в каждой `is_deleted` равно `false`, см. [Запрос 3](query-gold.md#query-3-live-items). Удаления мягкие: `fct_order_items` хранит удалённые позиции, «kept for canceled GMV; live metrics filter it» (`dbt/models/marts/_core.yml:95` (`filter`)). Без `where not is_deleted` сумма по `price` считает и удалённые позиции. Это ещё не GMV. GMV также отбрасывает заказы со статусом `canceled` или `unavailable` ([Бизнес-метрики, Фильтры](../data/metrics.md#filters)): для суммы по `price` пишите `where not is_deleted and order_status not in ('canceled', 'unavailable')` или читайте `gmv` из `mart_daily_sales`. В `mart_daily_sales` `gmv` и `freight_value` считают живые позиции заказов, которые не `canceled` и не `unavailable` (`dbt/models/docs.md:9` (`GMV`), `dbt/models/marts/_marts.yml:39` (`Freight`)); `canceled_gmv` считает все позиции отменённых заказов, удалённые тоже (`dbt/models/docs.md:19` (`Canceled`)). `orders_count` там считает живые заказы всех статусов, отменённые тоже, и относит заказ к штату каждого его продавца, по удалённым позициям тоже (`dbt/models/marts/_marts.yml:32` (`deleted`)); заказ с продавцами в двух штатах попадает в обе строки. Поэтому сумма `orders_count` по штатам больше числа заказов дня; число заказов считайте как `count(*)` по `fct_orders`.
 6. Всегда добавляйте `limit` или `where` по дате. Запрос без лимита вернёт все строки таблицы. По той же причине Superset ограничивает результат 10000 строками, см. ниже. В SQL Lab пишите таблицу как `gold.fct_orders` или выберите схему `gold` в редакторе; в сессии CLI из шага 1 схема уже задана.
 
 ### Superset SQL Lab { #superset-sql-lab }
@@ -179,7 +179,7 @@
 Что пример не покрывает:
 
 - SQL Lab: в браузере ни один запрос не запускали. Лимиты и флаги выше взяты из файлов и `tests/unit/test_superset_bundle.py`. Как сессия: `Not proven`. Проверьте на стенде: откройте SQL Lab на базе `Lakehouse (Trino lake_ro)` и выполните шаг 3.
-- Отклонённая запись в `lake_ro`: команды есть в OPERATIONS, это руководство их не запускал.
+- Отклонённая запись в `lake_ro`: команды есть в OPERATIONS, это руководство их не запускало.
 
 ## Статус { #status }
 

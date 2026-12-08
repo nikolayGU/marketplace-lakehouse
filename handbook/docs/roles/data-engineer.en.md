@@ -9,7 +9,7 @@ For someone who wants to understand how the final state without duplicates is gu
 5. [Data contracts](../reference/contracts.md): the silver schemas that MERGE relies on.
 6. [ERD](../data/erd.md): the structure of silver and the service columns.
 7. [Tests and checks](../engineering/tests.md): which checks compare silver with the source.
-8. [DAGs and jobs](../engineering/dags.md): schedules, Assets and tasks.
+8. [DAGs and jobs](../engineering/dags.md): schedules, Assets and the purpose of each DAG.
 9. [Failure scenarios](../../../docs/failure-scenarios.md): how the system behaves under failures.
 10. [Interview notes](../../../docs/interview-notes.md): questions on Kafka, Spark, Iceberg and idempotency.
 11. The deep lessons of the [learning path](../learn/index.md): the mechanism of a technology from the documentation of the pinned version, and how it is configured here: [CDC](../learn/03-cdc.md), [Kafka](../learn/04-kafka.md), [Spark and bronze](../learn/05-spark-bronze.md), [Iceberg](../learn/06-iceberg.md), [silver](../learn/07-silver.md), [failure and recovery](../learn/10-failure.md).

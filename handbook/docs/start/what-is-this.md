@@ -19,7 +19,7 @@ Marketplace Lakehouse (mini) это небольшая, но настоящая 
 
 ## Чего здесь намеренно нет
 
-Платформа не притворяется продакшеном. Сознательно отсутствуют: Kafka из нескольких брокеров, кластер Spark, Schema Registry, ClickHouse, Kubernetes, Terraform, Ansible, Loki и управляемое облако. Каждое из них лежит за пределами того, что нужно одному ноутбуку и целям проекта. Причины записаны в решениях ADR-012 и ADR-015 ([ARCHITECTURE, What is deliberately absent](../../../ARCHITECTURE.md#what-is-deliberately-absent), [DECISIONS](../../../DECISIONS.md)).
+Платформа не притворяется продакшеном. Сознательно отсутствуют: Kafka из нескольких брокеров, кластер Spark, Schema Registry, ClickHouse, Kubernetes, Terraform, Ansible, Loki и управляемое облако. Каждое из них лежит за пределами того, что нужно одному ноутбуку и целям проекта. Причины записаны в решениях ADR-003 (один брокер Kafka), ADR-006 (Spark в `local[2]`), ADR-012 (без Schema Registry) и ADR-015 (ClickHouse, Kubernetes, Terraform, Ansible, Loki) ([ARCHITECTURE, What is deliberately absent](../../../ARCHITECTURE.md#what-is-deliberately-absent), [DECISIONS](../../../DECISIONS.md)).
 
 ## Разрыв с продакшеном
 
@@ -27,7 +27,7 @@ Marketplace Lakehouse (mini) это небольшая, но настоящая 
 
 ## Что доказано и что нет
 
-Метки справочника: Implemented (есть код), Verified (есть тест или проверка в репозитории), Measured (числа живого прогона с датой), Not proven (не проверялось, с причиной). Источник меток один: [evidence, Status](../../../docs/evidence.md#status).
+Метки справочника: Implemented (есть код), Verified (есть тест или проверка в репозитории), Measured (числа живого прогона с датой), Not proven (не проверялось, с причиной). Measured и Verified прогоном ссылаются на запись в [evidence, Status](../../../docs/evidence.md#status), Implemented на код, Verified тестом на тест; Not proven значит, что записи в evidence нет. В evidence те же статусы называются иначе: `done` это Implemented и Verified, `measured` это Measured, `not done` и раздел Not proven yet это Not proven.
 
 | Утверждение | Метка | Где видно |
 |---|---|---|
@@ -41,7 +41,7 @@ Marketplace Lakehouse (mini) это небольшая, но настоящая 
 
 ## Для кого этот справочник
 
-Start Here, учебные уроки и маршруты написаны по-русски. Главы Architecture, Data Reference, Operations и Engineering написаны по-английски, а глоссарий идёт в обе стороны: термин по-английски, объяснение по-русски. Справочник объясняет то, что в документах репозитория сказано коротко. Факты, команды и числа остаются в документах репозитория, а страницы справочника ссылаются на них.
+Сайт на двух языках, переключатель в шапке ([как читать](../index.md#как-читать)). У своих страниц есть перевод, кроме уроков 1-10. Документы репозитория и генерируемые справочники только на английском. Глоссарий: английский термин и объяснение на языке страницы. Справочник объясняет то, что в документах репозитория сказано коротко. Факты, команды и числа остаются в документах репозитория, а страницы справочника ссылаются на них.
 
 - Новичок и ученик: пройти [Start Here](index.md) по порядку, потом [учебный маршрут](../learn/index.md). Страницы маршрутов: [новичок](../roles/newcomer.md), [ученик](../roles/student.md).
 - Бизнес-аналитик и аналитик: [определения метрик](../../../dbt/models/docs.md) и [маршрут аналитика](../roles/analyst.md), [маршрут бизнес-аналитика](../roles/business-analyst.md).

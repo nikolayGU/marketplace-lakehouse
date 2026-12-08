@@ -8,7 +8,7 @@ Where a number comes from: the table flow through bronze, silver and gold, and t
 
 Evidence for every node and edge: [facts of D05](../diagrams/d05-data-flow/facts.md).
 
-Read it top to bottom, one zone per layer: Postgres tables, Kafka topics, bronze (`cdc_events`, one append-only table), the seven silver tables, dbt staging views, intermediate views and marts, then the two dashboards. The label on an arrow names who moves the data and is shown once per hop. A dashed edge is the incremental watermark of `mart_daily_sales`. Dashboard edges follow the `depends_on` of the dbt exposures ([`_exposures.yml`](../../../dbt/models/marts/_exposures.yml)). Background: [ARCHITECTURE, Data flow](../../../ARCHITECTURE.md#data-flow).
+Read it top to bottom, one zone per layer: Postgres tables, Kafka topics, bronze (`cdc_events`, one append-only table), the seven silver tables, dbt staging views, intermediate views and marts, then the two dashboards. The label on an arrow names who moves the data and is shown once per hop. A dashed edge is the incremental watermark of `mart_daily_sales` (Incremental watermark in the [glossary](../start/glossary.md#оркестрация-и-аналитика)): the mart rebuilds only the dates that hold an order of `fct_orders` updated after `max(source_updated_at)` (`dbt/models/marts/mart_daily_sales.sql:31` (`max`)). It is not the Spark watermark of the [glossary](../start/glossary.md). Dashboard edges follow the `depends_on` of the dbt exposures ([`_exposures.yml`](../../../dbt/models/marts/_exposures.yml)). Background: [ARCHITECTURE, Data flow](../../../ARCHITECTURE.md#data-flow).
 
 ## GMV column lineage (D06)
 

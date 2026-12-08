@@ -12,7 +12,7 @@ The diagram groups the containers by compose profile. The profile table with the
 
 ## Why profiles
 
-The memory limits of all profiles add up to more than the 12 GB that WSL2 is capped at, so compose profiles split the platform into groups that are started on purpose; at rest, all profiles but `tools` did run together (below) ([ADR-016](../../../DECISIONS.md#adr-016-compose-profiles-the-replayer-container-only-on-request), [ARCHITECTURE, Resource model](../../../ARCHITECTURE.md#resource-model)). The idea in one list:
+The memory limits of all profiles add up to more than the 12 GB that WSL2 is capped at, so compose profiles split the platform into groups that are started on purpose; at rest, all profiles but `tools` did run together (below) ([ADR-016](../../../DECISIONS.md#adr-016-compose-profiles-the-replayer-container-only-on-request), [ARCHITECTURE, Resource model](../../../ARCHITECTURE.md#resource-model)). Label: **Implemented**, profiles and memory limits in [`docker/compose.yaml`](../../../docker/compose.yaml), the sums of the limits in [OPERATIONS, Profiles](../../../OPERATIONS.md#profiles-and-what-runs-together); all profiles but `tools` running together: **Measured**, 2026-11-21, 20 of 20 containers healthy after a stop and start of the whole stack ([evidence, Status](../../../docs/evidence.md#status)); their memory at rest is recorded only in OPERATIONS (below). The idea in one list:
 
 - `core` is the always-on base: source database, Kafka and Connect, object storage, the catalog and the bronze job. `make start` brings it up without the replayer container, plus `trino` from `query`.
 - `query`, `orchestrate`, `stateful`, `obs` and `bi` add one concern each, and `jobs` holds the one-shot silver merge that Airflow launches.

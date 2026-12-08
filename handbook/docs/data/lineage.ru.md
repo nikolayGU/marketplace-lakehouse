@@ -8,7 +8,7 @@
 
 Доказательства для каждого узла и ребра: [факты D05](../diagrams/d05-data-flow/facts.md).
 
-Читать сверху вниз, одна зона на слой: таблицы Postgres, топики Kafka, bronze (`cdc_events`, одна таблица только на добавление), семь таблиц silver, представления staging в dbt, промежуточные представления и витрины, затем два дашборда. Подпись на стрелке называет, кто двигает данные, и показана один раз на переход. Пунктирное ребро это инкрементальный водяной знак `mart_daily_sales`. Рёбра к дашбордам повторяют `depends_on` из exposures dbt ([`_exposures.yml`](../../../dbt/models/marts/_exposures.yml)). Основа: [ARCHITECTURE, Data flow](../../../ARCHITECTURE.md#data-flow).
+Читать сверху вниз, одна зона на слой: таблицы Postgres, топики Kafka, bronze (`cdc_events`, одна таблица только на добавление), семь таблиц silver, представления staging в dbt, промежуточные представления и витрины, затем два дашборда. Подпись на стрелке называет, кто двигает данные, и показана один раз на переход. Пунктирное ребро это incremental watermark витрины `mart_daily_sales` (Incremental watermark в [глоссарии](../start/glossary.md#оркестрация-и-аналитика)): витрина пересобирает только даты, в которых есть заказ из `fct_orders`, обновлённый после `max(source_updated_at)` (`dbt/models/marts/mart_daily_sales.sql:31` (`max`)). Это не watermark Spark из [глоссария](../start/glossary.md). Рёбра к дашбордам повторяют `depends_on` из exposures dbt ([`_exposures.yml`](../../../dbt/models/marts/_exposures.yml)). Основа: [ARCHITECTURE, Data flow](../../../ARCHITECTURE.md#data-flow).
 
 ## Lineage колонки GMV (D06) { #gmv-column-lineage-d06 }
 

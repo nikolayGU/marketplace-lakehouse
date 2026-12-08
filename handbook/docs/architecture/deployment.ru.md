@@ -12,7 +12,7 @@
 
 ## Зачем профили { #why-profiles }
 
-Лимиты памяти всех профилей в сумме больше 12 GB, которыми ограничен WSL2, поэтому профили compose делят платформу на группы, которые запускают сознательно; в покое все профили, кроме `tools`, всё же работали вместе (ниже) ([ADR-016](../../../DECISIONS.md#adr-016-compose-profiles-the-replayer-container-only-on-request), [ARCHITECTURE, Resource model](../../../ARCHITECTURE.md#resource-model)). Идея одним списком:
+Лимиты памяти всех профилей в сумме больше 12 GB, которыми ограничен WSL2, поэтому профили compose делят платформу на группы, которые запускают сознательно; в покое все профили, кроме `tools`, всё же работали вместе (ниже) ([ADR-016](../../../DECISIONS.md#adr-016-compose-profiles-the-replayer-container-only-on-request), [ARCHITECTURE, Resource model](../../../ARCHITECTURE.md#resource-model)). Метка: **Implemented**, профили и лимиты памяти в [`docker/compose.yaml`](../../../docker/compose.yaml), суммы лимитов в [OPERATIONS, Profiles](../../../OPERATIONS.md#profiles-and-what-runs-together); совместная работа всех профилей, кроме `tools`: **Measured**, 2026-11-21, 20 из 20 контейнеров здоровы после остановки и запуска всего стенда ([evidence, Status](../../../docs/evidence.md#status)); память в покое записана только в OPERATIONS (ниже). Идея одним списком:
 
 - `core` это базовая часть, всегда включённая: база-источник, Kafka и Connect, объектное хранилище, каталог и задача bronze. `make start` поднимает её без контейнера реплеера, плюс `trino` из `query`.
 - `query`, `orchestrate`, `stateful`, `obs` и `bi` добавляют по одной задаче, а `jobs` содержит разовое слияние silver, которое запускает Airflow.

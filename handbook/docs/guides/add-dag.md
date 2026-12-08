@@ -89,7 +89,7 @@ Two commits built the first four DAGs, and four more commits are samples for sin
 | `tests/unit/test_dags.py` | 81 new lines | 3 |
 | `OPERATIONS.md`, `ARCHITECTURE.md`, `DECISIONS.md` | the DAG table and the decision | 10 |
 
-`617a8b0` added `dq_checks` and `iceberg_maintenance`. `git show --stat 617a8b0`: two DAG files (85 and 34 lines), 28, 23 and 54 new lines in `checks.py`, `clients.py` and `sql.py`, a 51 line change of `tests/unit/test_dags.py`, and a 17 line change of `airflow/README.md`. It proves steps 3, 4 and 5 for a cron DAG that reads, and a pool on a plain task. It also changed the two DAG tables of step 10, but no test compares them with the code.
+`617a8b0` added `dq_checks` and `iceberg_maintenance`. `git show --stat 617a8b0`: two DAG files (85 and 34 lines), 28, 22 and 53 new lines in `checks.py`, `clients.py` and `sql.py`, a 51 line change of `tests/unit/test_dags.py`, and a 17 line change of `airflow/README.md`. It proves steps 3, 4 and 5 for a cron DAG that reads, and a pool on a plain task. It also changed the two DAG tables of step 10, but no test compares them with the code.
 
 `2afb936` added the first pool, `lake_writers`, to `airflow-init` and set `AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION`. It proves the shape of step 6 for one pool, and the new-DAGs-start-paused rule of step 2. The second pool is `0134d57`, `780795e` and `432190e`, see step 6.
 

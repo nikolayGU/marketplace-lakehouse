@@ -29,7 +29,7 @@ file in this repository. Paths are relative to the repository root. `ARCH` means
 | dbt (inside the airflow node text, not a container) | `docker/compose.yaml:527`, `:572`, `docker/airflow/airflow.env:3`, `airflow/dags/dbt_build.py:24-31` | "apache/airflow:3.3.2 + dbt-trino", `AIRFLOW__CORE__EXECUTOR=LocalExecutor`, `BashOperator(task_id="dbt_build", ...)`; tasks "run as processes inside the scheduler container" |
 | trino (Iceberg connector) | `docker/compose.yaml:458`, `docker/trino/etc/catalog/lake.properties:4` | `trino:`, `connector.name=iceberg` |
 | superset (profile bi, Marketplace dashboard) | `docker/compose.yaml:755`, `:762`, `ARCHITECTURE.md:116` | `superset:`, `profiles: [bi]`, "a dashboard `Marketplace`" |
-| superset-mcp (MCP endpoint) | `docker/compose.yaml:834`, `:824` | `superset-mcp:`, "MCP endpoint of Superset for agents" |
+| superset-mcp (MCP endpoint) | `docker/compose.yaml:834`, `:824` | `superset-mcp:`, "MCP endpoint of Superset" |
 | exporters (JMX, postgres, kafka, StatsD, container-exporter, Spark metrics :4041) | `docker/compose.yaml:664`, `:686`, `:710`, `:730`, `docker/connect/Dockerfile:3` | `kafka-exporter:`, `postgres-exporter:`, `statsd-exporter:`, `container-exporter:`, "-javaagent:<jar>=9404", `targets: ["spark-bronze:4041"]` (`observability/prometheus/prometheus.yml:13-18`) |
 | "scraped from every zone" | `ARCHITECTURE.md:111` | "Prometheus scrapes Kafka, Connect, PostgreSQL ..., the Spark driver ..., Airflow (StatsD) and a small `container-exporter`" |
 | prometheus (16 alert rules) | `docker/compose.yaml:610`, `ARCHITECTURE.md:54` | `prometheus:`, "Prometheus<br/>16 alert rules" (16 `- alert:` keys counted in `observability/prometheus/alerts.yml`) |
@@ -57,7 +57,7 @@ file in this repository. Paths are relative to the repository root. `ARCH` means
 | grafana to trino: Trino SQL (lake_ro) | `observability/grafana/provisioning/datasources/trino.yml:5-11`, `dbt/models/marts/_exposures.yml:39-50` | `url: http://trino:8080`; "panel queries name lake_ro.gold.<table>"; "read through the lake_ro catalog" |
 | grafana queries prometheus: queries | `observability/grafana/provisioning/datasources/prometheus.yml:8` | `url: http://prometheus:9090` |
 | exporters to prometheus: scrape /metrics | `observability/prometheus/prometheus.yml:2`, `:21-33` | `scrape_interval: 15s`, `targets: ["kafka-connect:9404"]` and the other jobs |
-| superset to superset-mcp (plain link) | `docker/compose.yaml:824` | "MCP endpoint of Superset for agents" |
+| superset to superset-mcp (plain link) | `docker/compose.yaml:824` | "MCP endpoint of Superset" |
 | analyst views dashboards | `ARCHITECTURE.md:116`, `dbt/models/marts/_exposures.yml:4` | "a dashboard `Marketplace` of 13 charts"; exposure `marketplace_superset` |
 | engineer operates airflow, watches grafana | `docker/compose.yaml:541`, `:648` | `"${BIND_IP...}:8090:8080"` (Airflow), `"${BIND_IP...}:3000:3000"` (Grafana); role link, no protocol label |
 

@@ -4,7 +4,7 @@
 
 - [ERD](erd.md): таблицы silver и gold, ключи и технические колонки; семь таблиц silver повторяют семь таблиц источника плюс технические колонки (см. `contracts/` и `oltp/migrations/001_schema.sql`)
 - [Column dictionary](../reference/columns.md): генерируется из контрактов и файлов dbt
-- [Gold catalog](../reference/gold-catalog.md): по разделу на каждую модель gold: описание, колонки и тесты, исходные модели, обновление, свежесть и объявленные потребители; генерируется при сборке
+- [Gold catalog](../reference/gold-catalog.md): по разделу на каждую витрину gold (`fct_*`, `dim_*`, `mart_*`): описание, колонки и тесты, исходные модели, обновление, свежесть и объявленные потребители; генерируется при сборке
 - [Business metrics](metrics.md): GMV, AOV и другие определения
 - [Data contracts](../reference/contracts.md): генерируется из `contracts/*.json`
 - [Lineage](lineage.md): поток таблиц, пример колонки для GMV

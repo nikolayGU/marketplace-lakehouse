@@ -1,11 +1,11 @@
 # Marketplace Lakehouse: Handbook { #marketplace-lakehouse-справочник }
 
-A local handbook for the marketplace-lakehouse project: a learning data platform that replays two years of real Olist marketplace orders through PostgreSQL, Debezium, Kafka and Spark into an Iceberg data lake, then builds verified dbt marts on Trino from it. The handbook explains how it works, shows diagrams and points to the repository documents, which remain the source of truth. The site is built locally, is not published and does not touch the running stack.
+A local handbook for the marketplace-lakehouse project: a learning data platform that replays two years (2016-2018, about 100 thousand) of real Olist marketplace orders ([ADR-001](../../DECISIONS.md#adr-001-real-data-via-olist-replay)) through PostgreSQL, Debezium, Kafka and Spark into an Iceberg data lake, then builds verified dbt marts on Trino from it. The handbook explains how it works, shows diagrams and points to the repository documents, which remain the source of truth. The site is built locally, is not published and does not touch the running stack.
 
 ## How to read { #как-читать }
 
 - The handbook's own pages (lessons, glossary, architecture chapters, diagrams) explain and connect. They do not restate facts, they link to a repository document: [README](../../README.md), [ARCHITECTURE](../../ARCHITECTURE.md), [OPERATIONS](../../OPERATIONS.md), [DECISIONS](../../DECISIONS.md), [evidence](../../docs/evidence.md).
-- Every statement about the state of the project has a status and a source in [evidence](../../docs/evidence.md#status): what is done, what is measured with a date, what is not proven yet ([Not proven yet](../../docs/evidence.md#not-proven-yet)).
+- On the architecture pages, statements about reliability and speed have a status label and a source: an entry in [evidence](../../docs/evidence.md#status) (what is done, what is measured with a date, what is not proven yet: [Not proven yet](../../docs/evidence.md#not-proven-yet)), code or a test in the repository.
 - Language: the site is in two languages, with a "Русский / English" switch in the header. Own pages have a translation; the exception is lessons 1-10, which are in Russian only. Repository documents (README, ARCHITECTURE, OPERATIONS, DECISIONS, evidence, runbooks) and generated reference pages (alerts, columns, contracts, gold catalog, DAGs, make commands, ports) are in English only. The glossary gives the English term and the explanation in the language of the page.
 
 ## Routes by role { #маршруты-по-ролям }

@@ -1,6 +1,6 @@
 # Order process (BPMN): facts, evidence, render
 
-Title: Marketplace order lifecycle. Purpose: show for business and system analysts how one order moves between customer, marketplace, seller and carrier, and which column records each step. Only steps present in the project data and replayer are drawn. The technical message sequence (CDC, Kafka) is out of scope and belongs to a separate sequence diagram.
+Title: Marketplace order lifecycle. Level: business process, one order across four participants. Purpose: show for business and system analysts how one order moves between customer, marketplace, seller and carrier, and which column records each step. Only steps present in the project data and replayer are drawn. The technical message sequence (CDC, Kafka) is out of scope and belongs to a separate sequence diagram.
 
 Files: `order-process.bpmn` (source, BPMN 2.0 XML with BPMNDI), `order-process.svg` (render; the PNG is made by the same script into a temporary folder and is not kept), `build_bpmn.py` (generates the .bpmn from an element table), `render_bpmn.py` (bpmn-js in headless Chromium).
 

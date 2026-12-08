@@ -8,7 +8,7 @@ For someone who studies the platform in order to explain it and defend its decis
 4. [DECISIONS](../../../DECISIONS.md): every decision with its reason and alternatives, the answer to "why this way".
 5. [Evidence](../../../docs/evidence.md): what is proven and what is not, with dates and numbers.
 6. [Interview notes](../../../docs/interview-notes.md): questions and answers for reinforcement.
-7. [Failure scenarios](../../../docs/failure-scenarios.md): ten failures and what happens to the system in each.
+7. [Failure scenarios](../../../docs/failure-scenarios.md): eleven described failures, ten chaos scripts and what happens to the system in each.
 8. [Glossary](../start/glossary.md): the words without which the rest is unreadable.
 
 What this role changes by the [guides](../guides/index.md): nothing on the stack; the guides are read to see how the platform is changed. Every role reads the [change process](../guides/change-process.md) and changes the handbook by the guide [a handbook page or diagram](../guides/change-handbook.md).

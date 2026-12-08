@@ -9,7 +9,7 @@
 5. [Data contracts](../reference/contracts.md): схемы silver, на которые опирается MERGE.
 6. [ERD](../data/erd.md): структура silver и служебные колонки.
 7. [Tests and checks](../engineering/tests.md): чем проверяется равенство silver и источника.
-8. [DAGs and jobs](../engineering/dags.md): расписания, Assets и задачи.
+8. [DAGs and jobs](../engineering/dags.md): расписания, Assets и назначение каждого DAG.
 9. [Failure scenarios](../../../docs/failure-scenarios.md): как система ведёт себя при отказах.
 10. [Interview notes](../../../docs/interview-notes.md): вопросы по Kafka, Spark, Iceberg и идемпотентности.
 11. Глубокие уроки [учебного маршрута](../learn/index.md): механизм технологии по документации закреплённой версии и как он настроен у нас: [CDC](../learn/03-cdc.md), [Kafka](../learn/04-kafka.md), [Spark и bronze](../learn/05-spark-bronze.md), [Iceberg](../learn/06-iceberg.md), [silver](../learn/07-silver.md), [отказ и восстановление](../learn/10-failure.md).

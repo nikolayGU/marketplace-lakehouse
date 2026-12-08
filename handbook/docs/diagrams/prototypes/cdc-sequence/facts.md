@@ -39,7 +39,7 @@ Purpose: one change of one `shop.orders` row, from the replayer's UPDATE to silv
 | Note: op=d updates only _is_deleted, _last_lsn, _updated_at | `streaming/spark_jobs/silver_upsert.py:163-164`; `DECISIONS.md:310-311` "A delete updates only `_is_deleted`, `_last_lsn`, `_updated_at`" |
 | reconcile: fingerprint of the source | `scripts/reconcile_sql.py:73-75` Postgres query (`count(*)`, md5 of sorted keys, decimal sums); `:46` `fingerprint_sql_postgres` (row hash); `scripts/chaos/lib.sh:270` `pg=$(psql_value "$pg_sql")` |
 | reconcile: same on rows with NOT _is_deleted | `scripts/reconcile_sql.py:86-87` `from silver.{table} where not _is_deleted`; `scripts/chaos/lib.sh:271` `lake=$(trino_value "$lake_sql")` |
-| Note (green): equal for 7 tables, verify ok | `scripts/verify.sh:69` `reconcile || fail "silver differs from Postgres..."`; `:84` `echo "verify ok"`; `scripts/reconcile_sql.py:103-114` exactly one contract per table or error; `AGENTS.md` "Сверка источника и silver по 7 таблицам" |
+| Note (green): equal for 7 tables, verify ok | `scripts/verify.sh:69` `reconcile || fail "silver differs from Postgres..."`; `:84` `echo "verify ok"`; `scripts/reconcile_sql.py:103-114` exactly one contract per table or error; `OPERATIONS.md:107` "all seven tables" |
 
 ## Subtitle: conditions of effectively-once
 

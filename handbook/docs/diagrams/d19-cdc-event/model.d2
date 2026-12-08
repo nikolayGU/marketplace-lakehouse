@@ -43,3 +43,43 @@ pg.pub -> dbz: "stream" {class: flow}
 dbz -> sig: "heartbeat record to Kafka,\nconfirmed LSN to the database" {class: control}
 dbz -> rec.key: "key" {class: flow}
 dbz -> rec.val: "value" {class: flow}
+
+legend: Legend {
+  near: bottom-center
+  class: legendbox
+  grid-columns: 1
+  vertical-gap: 10
+  boxes: "" {
+    class: wrap
+    grid-columns: 5
+    horizontal-gap: 20
+    k0: "Group" {class: zone; width: 150; height: 50}
+    k1: "PostgreSQL side" {class: source; width: 190; height: 50}
+    k2: "Debezium, record key" {class: transport; width: 240; height: 50}
+    k3: "Record value (example)" {class: code; width: 260; height: 50}
+    k4: "Note" {class: note; width: 130; height: 50}
+  }
+  lines: "" {
+    class: wrap
+    grid-columns: 2
+    horizontal-gap: 20
+    r1: "" {
+      class: legrow
+      width: 250
+      height: 44
+      direction: right
+      s: "" {class: dot}
+      e: "" {class: dot}
+      s -> e: "Data flow" {class: flow}
+    }
+    r2: "" {
+      class: legrow
+      width: 250
+      height: 44
+      direction: right
+      s: "" {class: dot}
+      e: "" {class: dot}
+      s -> e: "Control, heartbeat" {class: control}
+    }
+  }
+}

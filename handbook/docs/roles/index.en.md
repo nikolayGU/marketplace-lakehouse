@@ -8,5 +8,3 @@ One page per role: a short list of links and one phrase on why each is needed. T
 - [Platform and DevOps](platform.md): startup, profiles, alerts, recovery
 - [Business and systems analyst](business-analyst.md): system boundaries, the order process, metric rules
 - [Newcomer](newcomer.md): from the first run to the full cycle
-
-A reader of the Telegram channel does not read the site: for them the handbook supplies diagrams and lesson theses, which is a separate job.
