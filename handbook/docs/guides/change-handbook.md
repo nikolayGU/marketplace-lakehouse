@@ -26,10 +26,10 @@ Read first:
 
 ### A generated reference page
 
-1. `handbook/tools/gen_reference.py:293` (`gen_alerts`): a function that reads repository files and returns the Markdown of the page. Use it as the model; the title, the line "Generated at build time from ..." and the table helpers are in the same module. Open [the file](../../tools/gen_reference.py).
-2. `handbook/tools/gen_reference.py:644` (`gen_alerts`): the call in `generate` that writes the page to its path in the stage folder.
+1. `handbook/tools/gen_reference.py:335` (`gen_alerts`): a function that reads repository files and returns the Markdown of the page. Use it as the model; the title, the line "Generated at build time from ..." and the table helpers are in the same module. Open [the file](../../tools/gen_reference.py).
+2. `handbook/tools/gen_reference.py:686` (`gen_alerts`): the call in `generate` that writes the page to its path in the stage folder.
 3. `handbook/docs/reference/alerts.md:3` (`generated`): a stub page with the same path. The build puts the generated page over the stub. Open [the stub](../reference/alerts.md).
-4. `handbook/tests/test_gen_reference.py:17` (`PAGES`): add the path; `handbook/tests/test_gen_reference.py:87` (`test_alerts`) shows a test of one page on the fixture repository `handbook/tests/fixtures/gen_reference/`. Open [the test](../../tests/test_gen_reference.py).
+4. `handbook/tests/test_gen_reference.py:18` (`PAGES`): add the path; `handbook/tests/test_gen_reference.py:210` (`test_alerts`) shows a test of one page on the fixture repository `handbook/tests/fixtures/gen_reference/`. Open [the test](../../tests/test_gen_reference.py).
 5. The nav entries of both configs, as in the previous list.
 
 ### A diagram
@@ -56,7 +56,7 @@ The label of each step is in [Status](change-handbook.md#status) and in the [wor
 
 ### A generated reference page { #a-generated-reference-page-1 }
 
-1. Write the generator function and the call in `generate` (`handbook/tools/gen_reference.py:636` (`generate`)). Read only tracked files, as the other generators do. Check: the function returns a page whose first line is `# <Title>`.
+1. Write the generator function and the call in `generate` (`handbook/tools/gen_reference.py:678` (`generate`)). Read only tracked files, as the other generators do. Check: the function returns a page whose first line is `# <Title>`.
 2. Add the stub page, the test and the fixture lines. Check: `python -m pytest handbook/tests/test_gen_reference.py -q` with the command of step 4 above prints `<n> passed`.
 3. Add the nav entries. Check: the nav tests as above.
 4. Build. Check: `./build.sh --check`; the generated page appears in `site/ru` and `site/en`. The sample `0afa3b3` added one generator (`gen_dbt_docs`) with its stub, tests and nav entry, but to one config only; the pair of configs is Not proven. Check it on a copy by adding a function that lists the files of one folder.

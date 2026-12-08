@@ -69,6 +69,8 @@ nav = [
     "data/index.md",
     "data/erd.md",
     "data/metrics.md",
+    "data/dashboard.md",
+    "data/caveats.md",
     "data/lineage.md",
     { "Column dictionary" = "reference/columns.md" },
     { "Gold catalog" = "reference/gold-catalog.md" },

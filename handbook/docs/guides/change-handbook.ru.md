@@ -26,10 +26,10 @@
 
 ### Генерируемая справочная страница { #a-generated-reference-page }
 
-1. `handbook/tools/gen_reference.py:293` (`gen_alerts`): функция, которая читает файлы репозитория и возвращает Markdown страницы. Берите её за образец; заголовок, строка «Generated at build time from ...» и помощники для таблиц лежат в том же модуле. Откройте [файл](../../tools/gen_reference.py).
-2. `handbook/tools/gen_reference.py:644` (`gen_alerts`): вызов в `generate`, который пишет страницу по её пути в промежуточную папку.
+1. `handbook/tools/gen_reference.py:335` (`gen_alerts`): функция, которая читает файлы репозитория и возвращает Markdown страницы. Берите её за образец; заголовок, строка «Generated at build time from ...» и помощники для таблиц лежат в том же модуле. Откройте [файл](../../tools/gen_reference.py).
+2. `handbook/tools/gen_reference.py:686` (`gen_alerts`): вызов в `generate`, который пишет страницу по её пути в промежуточную папку.
 3. `handbook/docs/reference/alerts.md:3` (`generated`): страница-заглушка с тем же путём. Сборка кладёт сгенерированную страницу поверх заглушки. Откройте [заглушку](../reference/alerts.md).
-4. `handbook/tests/test_gen_reference.py:17` (`PAGES`): добавьте путь; `handbook/tests/test_gen_reference.py:87` (`test_alerts`) показывает тест одной страницы на тестовом репозитории `handbook/tests/fixtures/gen_reference/`. Откройте [тест](../../tests/test_gen_reference.py).
+4. `handbook/tests/test_gen_reference.py:18` (`PAGES`): добавьте путь; `handbook/tests/test_gen_reference.py:210` (`test_alerts`) показывает тест одной страницы на тестовом репозитории `handbook/tests/fixtures/gen_reference/`. Откройте [тест](../../tests/test_gen_reference.py).
 5. Записи nav в обоих конфигах, как в предыдущем списке.
 
 ### Схема { #a-diagram }
@@ -56,7 +56,7 @@
 
 ### Генерируемая справочная страница { #a-generated-reference-page-1 }
 
-1. Напишите функцию-генератор и вызов в `generate` (`handbook/tools/gen_reference.py:636` (`generate`)). Читайте только отслеживаемые файлы, как другие генераторы. Проверка: функция возвращает страницу, первая строка которой `# <Title>`.
+1. Напишите функцию-генератор и вызов в `generate` (`handbook/tools/gen_reference.py:678` (`generate`)). Читайте только отслеживаемые файлы, как другие генераторы. Проверка: функция возвращает страницу, первая строка которой `# <Title>`.
 2. Добавьте страницу-заглушку, тест и строки тестового репозитория. Проверка: `python -m pytest handbook/tests/test_gen_reference.py -q` с командой из шага 4 выше печатает `<n> passed`.
 3. Добавьте записи nav. Проверка: тесты nav, как выше.
 4. Соберите сайт. Проверка: `./build.sh --check`; сгенерированная страница появляется в `site/ru` и `site/en`. Образец `0afa3b3` добавил один генератор (`gen_dbt_docs`) с заглушкой, тестами и записью nav, но только в один конфиг; пара конфигов Not proven. Проверьте на копии: добавьте функцию, которая перечисляет файлы одной папки.

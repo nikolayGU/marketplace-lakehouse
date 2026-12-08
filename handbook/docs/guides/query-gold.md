@@ -84,6 +84,88 @@ The same read is possible in the browser, in Superset SQL Lab, without a termina
 - Allowed: `select` on `fct_*`, `dim_*` and `mart_*` of `lake_ro.gold` (`OPERATIONS.md:499` (`select`)). SQL Lab is exposed on this database (`docker/superset/dashboards/databases/Lakehouse_Trino_lake_ro.yaml:4` (`expose_in_sqllab`)).
 - Forbidden: DML (`docker/superset/dashboards/databases/Lakehouse_Trino_lake_ro.yaml:8` (`allow_dml`)) and CTAS (`docker/superset/dashboards/databases/Lakehouse_Trino_lake_ro.yaml:6` (`allow_ctas`)). Trino refuses the staging views `stg_*` and `int_*` and the seed `category_translation` too (`OPERATIONS.md:318` (`stg_`)).
 - Limits: 10000 rows per result (`docker/superset/superset_config.py:24` (`SQL_MAX_ROW`)); chart data is cached for 300 s, so a chart can lag by that much (`OPERATIONS.md:495` (`300`)).
+- Periods: relative periods such as "Last quarter" count from the data anchor `SUPERSET_DATA_ANCHOR`, not from today (`docker/superset/superset_config.py:100` (`DEFAULT_RELATIVE_START_TIME`), default `2026-07-01` in `docker/compose.yaml:775` (`SUPERSET_DATA_ANCHOR`)). A query you write for "last quarter" must use the same dates, see [Dashboard](../data/dashboard.md).
+
+### From your own SQL client
+
+Trino is published on the host, so a client outside Docker can read gold without `docker compose exec`. The stand must be up (profile `query`). The settings:
+
+| Setting | Value | Where it is written |
+|---|---|---|
+| Host | `127.0.0.1` | `.env.example:6` (`BIND_IP`); the dbt profile default is the same, `dbt/profiles.yml:9` (`127.0.0.1`). Your `.env` can differ: this guide did not read it |
+| Port | `8080` | `docker/compose.yaml:485` (`8080`), `dbt/profiles.yml:10` (`8080`) |
+| User | `superset` | a label, there is no password (`OPERATIONS.md:72` (`label`)) |
+| Catalog and schema | `lake_ro`, `gold` | the same as in the CLI of step 1 |
+
+A JDBC URL in the format of the Trino driver is `jdbc:trino://127.0.0.1:8080/lake_ro/gold?user=superset`. This URL was not run: no JDBC client was tried, `Not proven`. What was run, on 2026-12-08 at 11:05 UTC from the host, is plain HTTP, with no password: `curl -s 127.0.0.1:8080/v1/info` answered with `"starting":false`, and this Python script (standard library only) ran a `select` as the user `superset` in `lake_ro.gold`. On a failed query the script prints the error text and exits with code 1; with a typo in the table name (`fct_order`) it printed `line 1:22: Table 'lake_ro.gold.fct_order' does not exist` (2026-12-08 UTC):
+
+```
+import json, sys, urllib.request
+def run(sql):
+    req = urllib.request.Request("http://127.0.0.1:8080/v1/statement", data=sql.encode(), method="POST",
+        headers={"X-Trino-User": "superset", "X-Trino-Catalog": "lake_ro", "X-Trino-Schema": "gold"})
+    page, rows = json.load(urllib.request.urlopen(req)), []
+    while True:
+        if "error" in page:
+            sys.exit(page["error"]["message"])
+        rows += page.get("data", [])
+        if "nextUri" not in page:
+            return rows
+        page = json.load(urllib.request.urlopen(page["nextUri"]))
+print(run("select count(*) from fct_orders"))
+```
+
+Example output, 2026-12-08 UTC:
+
+```
+[[96358]]
+```
+
+The count is the row count of `fct_orders` on that day. Other clients (DBeaver, the Python package `trino`) were not tried here, `Not proven`; they need the same five settings. Anyone who can reach port 8080 can set any user name, see [What writes data and who approves](query-gold.md#what-writes-data-and-who-approves).
+
+### How fresh is the data
+
+Three read-only queries answer "how old is this number". Run on 2026-12-08 at 11:04 UTC as the user `superset`; example output, 2026-12-08 UTC.
+
+1. When dbt last wrote the table, from the Iceberg metadata table of `fct_orders`. The rules let `superset` read it, because its name matches `fct_.*` (`docker/trino/etc/rules.json:12` (`fct`)).
+
+   ```
+   select max(committed_at) from "fct_orders$snapshots"
+   ```
+
+   ```
+   "2026-11-20 20:28:20.248 UTC"
+   ```
+
+   It is the commit time of the newest snapshot: the last gold build that wrote `fct_orders`.
+2. How new the rows are.
+
+   ```
+   select max(updated_at) from fct_orders
+   ```
+
+   ```
+   "2026-11-06 16:20:25.939239 UTC"
+   ```
+
+   `updated_at` is the newest change time of an order, its items or its payments (`dbt/models/marts/fct_orders.sql:36` (`greatest`)). It is processing time, not business time (`dbt/models/marts/fct_orders.sql:2` (`processing`)).
+3. Where the data ends in business time.
+
+   ```
+   select max(purchase_date) from fct_orders
+   ```
+
+   ```
+   "2026-07-18"
+   ```
+
+   The newest purchase date, the replay date, not today.
+
+The three differ and that is normal: here gold was built on 2026-11-20, the newest row change is from 2026-11-06 and the newest purchase is from 2026-07-18. The first answers "when was gold last written", the second "when did the data last change", the third "what period do the numbers cover".
+
+### Accounts and edits in Superset
+
+Superset has one login, `admin`, with the password from `.env` (`README.md:92` (`admin`)). On a stand you did not start yourself, ask the owner of the data platform for the password. The decision record states the model: one user on one laptop (`DECISIONS.md:520` (`laptop`)). Everyone who logs in is the same user, so there are no personal accounts. The bundle is imported with `overwrite=True` (`docker/superset/import_bundle.py:56` (`overwrite`)): a UI edit of a bundled chart or dataset is replaced by the next import (`OPERATIONS.md:463` (`overwrite`)). Do your own work in a copy of the chart under another name; a copy is not tried here, `Not proven`.
 
 ## Checks
 
@@ -191,5 +273,6 @@ Not covered by the example:
 | Step 1, the interactive session | Not proven: it was not run; its output is a table, not CSV. Check it by opening the session and running step 2 |
 | Superset SQL Lab session | Not proven: no run in the browser; the check is given above |
 | What a write on `lake` would do | Not proven here by design: the guide never runs it |
+| Connect from the host, three freshness queries | Measured: the HTTP check and the three `select` ran on 2026-12-08 (11:04 and 11:05 UTC); JDBC and other clients are Not proven |
 
 Labels are defined in [Architecture, Status labels](../architecture/index.md#status-labels).

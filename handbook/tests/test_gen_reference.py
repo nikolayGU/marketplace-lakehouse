@@ -1,5 +1,6 @@
 """Tests of the reference page generators, on small fixtures and on the real repo."""
 
+import re
 import shutil
 import sys
 from collections.abc import Callable
@@ -70,6 +71,128 @@ def test_columns_gold_tests(out: Path) -> None:
     text = read(out, "reference/columns.md")
     assert "| fct_x | x_id | Key of x. | unique, not_null |" in text
     assert "accepted_values, relationships" in text
+
+
+def gold_part(text: str) -> str:
+    return text.split("\n## Gold\n")[1]
+
+
+def internal_repo(tmp_path: Path) -> Path:
+    repo = tmp_path / "repo"
+    shutil.copytree(FIX, repo)
+    for folder, model in (("staging", "stg_x"), ("intermediate", "int_x")):
+        (repo / f"dbt/models/{folder}/_{folder}.yml").parent.mkdir(parents=True, exist_ok=True)
+        (repo / f"dbt/models/{folder}/_{folder}.yml").write_text(
+            f"models:\n  - name: {model}\n    columns:\n      - name: raw_id\n"
+            "        description: Raw key.\n",
+            encoding="utf-8",
+        )
+    return repo
+
+
+def test_columns_gold_splits_consumer_and_internal_models(tmp_path: Path) -> None:
+    gold = gold_part(g.gen_columns(internal_repo(tmp_path), []))
+    consumer, internal = gold.split("### Internal models")
+    assert "### Consumer models" in consumer
+    assert "| fct_x | x_id |" in consumer and "| dim_y | y_id |" in consumer
+    assert "stg_x" not in consumer and "int_x" not in consumer
+    assert "| stg_x | raw_id |" in internal and "| int_x | raw_id |" in internal
+    assert "fct_x" not in internal
+    assert "internal build steps" in internal.split("| model |")[0]
+    assert "not readable" in internal.split("| model |")[0]
+
+
+def test_columns_gold_empty_description_is_not_declared(out: Path) -> None:
+    gold = gold_part(read(out, "reference/columns.md"))
+    assert "| fct_x | status | not declared | accepted_values, relationships |" in gold
+    assert "| dim_y | y_id | not declared | not_null |" in gold
+    assert "| fct_x | x_id | Key of x. |" in gold
+
+
+def yml_model(name: str, description: str = "Described.") -> str:
+    return (
+        f"models:\n  - name: {name}\n    columns:\n      - name: c1\n"
+        f"        description: '{description}'\n"
+    )
+
+
+def place_yml(
+    tmp_path: Path, rel: str, name: str, description: str = "Described."
+) -> tuple[list[str], str]:
+    repo = tmp_path / "repo"
+    shutil.copytree(FIX, repo)
+    path = repo / "dbt/models" / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(yml_model(name, description), encoding="utf-8")
+    problems: list[str] = []
+    return problems, g.gen_columns(repo, problems)
+
+
+def split_gold(text: str) -> tuple[str, str]:
+    consumer, internal = gold_part(text).split("### Internal models")
+    return consumer, internal
+
+
+def test_gold_split_follows_the_name_prefix_in_a_marts_subfolder(tmp_path: Path) -> None:
+    problems, text = place_yml(tmp_path, "marts/finance/_s.yml", "fct_sub")
+    consumer, internal = split_gold(text)
+    assert "| fct_sub | c1 |" in consumer and "fct_sub" not in internal
+    assert problems == []
+
+
+def test_gold_consumer_prefix_outside_marts_is_a_problem(tmp_path: Path) -> None:
+    problems, text = place_yml(tmp_path, "schema.yml", "fct_root")
+    consumer, _ = split_gold(text)
+    assert "| fct_root | c1 |" in consumer
+    assert any("fct_root" in p and "marts" in p for p in problems)
+
+
+def test_gold_internal_model_in_marts_is_a_problem(tmp_path: Path) -> None:
+    problems, text = place_yml(tmp_path, "marts/_s.yml", "stg_hidden")
+    consumer, internal = split_gold(text)
+    assert "stg_hidden" in internal and "stg_hidden" not in consumer
+    assert any("stg_hidden" in p for p in problems)
+
+
+def test_gold_internal_prefix_in_staging_marts_subfolder_stays_internal(tmp_path: Path) -> None:
+    problems, text = place_yml(tmp_path, "staging/marts/_s.yml", "stg_hidden")
+    consumer, internal = split_gold(text)
+    assert "stg_hidden" in internal and "stg_hidden" not in consumer
+    assert problems == []
+
+
+def test_gold_blank_description_is_not_declared(tmp_path: Path) -> None:
+    _, text = place_yml(tmp_path, "marts/_b.yml", "fct_blank", "   ")
+    assert "| fct_blank | c1 | not declared |" in text
+
+
+def test_real_repo_consumer_models_match_the_trino_rule(tmp_path: Path) -> None:
+    g.generate(REAL, tmp_path)
+    consumer, internal = split_gold(read(tmp_path, "reference/columns.md"))
+
+    def names(part: str) -> set[str]:
+        rows = [line.split("|")[1].strip() for line in part.splitlines() if line.startswith("| ")]
+        return {n for n in rows if n not in ("model", "")}
+
+    assert names(consumer) and names(internal)
+    assert all(re.match(r"(fct|dim|mart)_", n) for n in names(consumer))
+    assert not any(re.match(r"(fct|dim|mart)_", n) for n in names(internal))
+
+
+def test_gold_headings_name_the_consumer_users(out: Path) -> None:
+    gold = gold_part(read(out, "reference/columns.md"))
+    assert gold.count("`grafana` and `superset`") == 2
+    assert gold.count("docker/trino/etc/rules.json") == 2
+
+
+def test_gold_catalog_freshness_links_to_the_guide(out: Path) -> None:
+    text = read(out, "reference/gold-catalog.md")
+    assert "../guides/query-gold.md#how-fresh-is-the-data" in text
+
+
+def test_columns_gold_header_says_list_may_be_incomplete(out: Path) -> None:
+    head = gold_part(read(out, "reference/columns.md")).split("### ")[0]
+    assert "may be incomplete" in head and "describe" in head
 
 
 def test_contracts_envelope_first_with_links_and_copy(out: Path) -> None:

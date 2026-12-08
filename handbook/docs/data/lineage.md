@@ -44,7 +44,7 @@ D07 follows `order_purchase_timestamp` from the shifted source column to `purcha
 
 ## Full graph
 
-The complete dbt graph and the full column lineage are built by the manual `./build.sh dbt` against Trino; the regular build only copies the ready files: [dbt docs and column lineage](../reference/dbt-docs.md). Column names and types per table: [column dictionary](../reference/columns.md).
+The complete dbt graph and the full column lineage are built by the manual `./build.sh dbt` against Trino; the regular build only copies the ready files: [dbt docs and column lineage](../reference/dbt-docs.md). Column names and descriptions per table: [column dictionary](../reference/columns.md); it has no gold types. Read them in Trino: connect as in [Connect and query gold](../guides/query-gold.md), then run `describe fct_orders`; it lists each column with its type (read on 2026-12-08, the first row is `"order_id","varchar"`).
 
 ## Status
 

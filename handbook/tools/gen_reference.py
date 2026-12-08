@@ -35,6 +35,9 @@ TECHNICAL_MEANING = {
     "_is_deleted": "True after a delete event: deletes are soft, the consumer filters (ADR-009).",
     "_updated_at": "Processing time of the merge that wrote the row, not business time.",
 }
+NOT_DECLARED = "not declared"
+CONSUMER_FOLDER = "marts"
+CONSUMER_NAME = re.compile(r"(fct|dim|mart)_.*")  # table rule of docker/trino/etc/rules.json
 SILVER_SOURCES = (
     "contracts/silver/*.json",
     "contracts/README.md",
@@ -198,17 +201,56 @@ def gen_columns(repo: Path, problems: Problems) -> str:
     ]
     tech = [[f"`{n}`", t, TECHNICAL_MEANING.get(n, "")] for n, t in technical_columns(repo)]
     body += table(["column", "type", "meaning"], tech)
-    gold: list[list[object]] = []
+    consumer: list[list[object]] = []
+    internal: list[list[object]] = []
     blocks = doc_blocks(repo)
-    for path in sorted((repo / "dbt/models").glob("**/*.yml")):
+    models_dir = repo / "dbt/models"
+    for path in sorted(models_dir.glob("**/*.yml")):
         data = load_yaml(repo, path, problems)
+        in_marts = path.relative_to(models_dir).parts[0] == CONSUMER_FOLDER
         for model in (data or {}).get("models") or []:
+            name = str(model["name"])
+            readable = bool(CONSUMER_NAME.match(name))
+            if readable != in_marts:
+                problems.append(
+                    f"{rel_of(repo, path)} {name}: "
+                    + (
+                        "name matches the lake_ro rule but the yml is outside dbt/models/marts"
+                        if readable
+                        else "name does not match the lake_ro rule but the yml is in marts"
+                    )
+                )
+            target = consumer if readable else internal
             for col in model.get("columns") or []:
-                where = f"{rel_of(repo, path)} {model['name']}.{col['name']}"
+                where = f"{rel_of(repo, path)} {name}.{col['name']}"
                 description = resolve_docs(str(col.get("description", "")), blocks, where, problems)
-                gold.append([model["name"], col["name"], description, column_tests(col)])
-    body += ["", "## Gold", ""]
-    body += table(["model", "column", "description", "tests"], gold)
+                target.append(
+                    [name, col["name"], description.strip() or NOT_DECLARED, column_tests(col)]
+                )
+    gold_header = ["model", "column", "description", "tests"]
+    body += [
+        "",
+        "## Gold",
+        "",
+        "Columns are taken from the dbt descriptions (the yml of the models), so the list may be "
+        "incomplete: a column that dbt does not list is missing here. A column listed without a "
+        f"description shows `{NOT_DECLARED}`, which is not the same as a missing column. "
+        "`describe` of the table in Trino gives the full column list.",
+        "",
+        "### Consumer models",
+        "",
+        "Models of `dbt/models/marts` (`fct_*`, `dim_*`, `mart_*`), readable through `lake_ro` "
+        "for the consumer users `grafana` and `superset` (`docker/trino/etc/rules.json`).",
+        "",
+        *table(gold_header, consumer),
+        "",
+        "### Internal models",
+        "",
+        "Staging and intermediate models are internal build steps, not readable through `lake_ro` "
+        "for the consumer users `grafana` and `superset` (`docker/trino/etc/rules.json`).",
+        "",
+        *table(gold_header, internal),
+    ]
     return page(
         "Column dictionary", [*SILVER_SOURCES, "dbt/models/**/*.yml", "dbt/models/**/*.md"], body
     )
@@ -884,7 +926,9 @@ def gen_marts(repo: Path, out: Path, problems: Problems, tracked: set[str]) -> s
             f"**Refresh**: {refresh}.",
             "",
             f"**Freshness**: see [OPERATIONS.md, SLIs and thresholds]({FRESHNESS_LINK}). "
-            f"There is no gauge for the age of gold. {freshness}".rstrip(),
+            "There is no gauge for the age of gold "
+            "([how fresh is the data](../guides/query-gold.md#how-fresh-is-the-data)). "
+            f"{freshness}".rstrip(),
             "",
             "**Consumers**",
             "",

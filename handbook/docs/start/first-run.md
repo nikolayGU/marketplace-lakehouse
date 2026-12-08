@@ -66,8 +66,8 @@
 1. Прочитать [что это за платформа](what-is-this.md) и [архитектуру за 5 минут](architecture-in-5-minutes.md).
 2. Убедиться, что стенд поднят: `make status`.
 3. `make verify-fast`: должен закончиться `verify ok` ([evidence, Reconciliation](../../../docs/evidence.md#reconciliation-source-against-silver)).
-4. `make trino` и несколько `select` по `silver.orders` и по витринам gold.
-5. Открыть Grafana и Superset, если их профили подняты.
+4. Прочитать данные через каталог `lake_ro`, как в [Запрос к gold](../guides/query-gold.md#query-steps): несколько `select` по витринам gold. `make trino` для анализа не открывайте: он подключает каталог `lake` с правом записи.
+5. Открыть Superset (витрины и бизнес-цифры, [дашборд Marketplace](../data/dashboard.md)) и Grafana (здоровье конвейера и тот же GMV из `mart_daily_sales`), если их профили подняты.
 6. Только потом решать, нужна ли запись, и идти по уровню 2 по одной команде.
 
 Незнакомый термин ищите в [Glossary](glossary.md).

@@ -66,8 +66,8 @@ About recovery, honestly: there is no regular backup, RPO and RTO are not define
 1. Read [what this platform is](what-is-this.md) and [architecture in 5 minutes](architecture-in-5-minutes.md).
 2. Make sure the stack is up: `make status`.
 3. `make verify-fast`: it must end with `verify ok` ([evidence, Reconciliation](../../../docs/evidence.md#reconciliation-source-against-silver)).
-4. `make trino` and a few `select` queries on `silver.orders` and on the gold marts.
-5. Open Grafana and Superset if their profiles are up.
+4. Read the data through the catalog `lake_ro`, as in [Query gold](../guides/query-gold.md#query-steps): a few `select` queries on the gold marts. Do not open `make trino` for analysis: it connects the catalog `lake`, which can write.
+5. Open Superset (the marts and the business numbers, the [Marketplace dashboard](../data/dashboard.md)) and Grafana (the pipeline health and the same GMV from `mart_daily_sales`) if their profiles are up.
 6. Only then decide whether a write is needed, and go through level 2 one command at a time.
 
 Look up an unfamiliar term in the [Glossary](glossary.md).

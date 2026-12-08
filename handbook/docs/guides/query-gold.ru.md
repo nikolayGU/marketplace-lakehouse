@@ -84,6 +84,88 @@
 - Разрешено: `select` на `fct_*`, `dim_*` и `mart_*` в `lake_ro.gold` (`OPERATIONS.md:499` (`select`)). SQL Lab открыт для этой базы (`docker/superset/dashboards/databases/Lakehouse_Trino_lake_ro.yaml:4` (`expose_in_sqllab`)).
 - Запрещено: DML (`docker/superset/dashboards/databases/Lakehouse_Trino_lake_ro.yaml:8` (`allow_dml`)) и CTAS (`docker/superset/dashboards/databases/Lakehouse_Trino_lake_ro.yaml:6` (`allow_ctas`)). Trino отклоняет и промежуточные представления `stg_*` и `int_*`, и seed `category_translation` (`OPERATIONS.md:318` (`stg_`)).
 - Лимиты: 10000 строк на результат (`docker/superset/superset_config.py:24` (`SQL_MAX_ROW`)); данные графиков кэшируются на 300 с, поэтому график может отставать на это время (`OPERATIONS.md:495` (`300`)).
+- Периоды: относительные периоды вроде «Last quarter» считаются от якоря данных `SUPERSET_DATA_ANCHOR`, а не от сегодняшнего дня (`docker/superset/superset_config.py:100` (`DEFAULT_RELATIVE_START_TIME`), умолчание `2026-07-01` в `docker/compose.yaml:775` (`SUPERSET_DATA_ANCHOR`)). Ваш запрос «за прошлый квартал» должен брать те же даты, см. [Дашборд](../data/dashboard.md).
+
+### Из своего SQL-клиента { #from-your-own-sql-client }
+
+Trino опубликован на хосте, поэтому клиент вне Docker читает gold без `docker compose exec`. Стенд должен работать (профиль `query`). Настройки:
+
+| Настройка | Значение | Где записано |
+|---|---|---|
+| Хост | `127.0.0.1` | `.env.example:6` (`BIND_IP`); умолчание профиля dbt то же, `dbt/profiles.yml:9` (`127.0.0.1`). Ваш `.env` может отличаться: руководство его не читало |
+| Порт | `8080` | `docker/compose.yaml:485` (`8080`), `dbt/profiles.yml:10` (`8080`) |
+| Пользователь | `superset` | метка, пароля нет (`OPERATIONS.md:72` (`label`)) |
+| Каталог и схема | `lake_ro`, `gold` | как в CLI шага 1 |
+
+Строка JDBC в формате драйвера Trino: `jdbc:trino://127.0.0.1:8080/lake_ro/gold?user=superset`. Эту строку не запускали: JDBC-клиент не пробовали, `Not proven`. Запускали 2026-12-08 в 11:05 UTC с хоста обычный HTTP без пароля: `curl -s 127.0.0.1:8080/v1/info` ответил `"starting":false`, а этот скрипт на Python (только стандартная библиотека) выполнил `select` от пользователя `superset` в `lake_ro.gold`. Если запрос упал, скрипт печатает текст ошибки и выходит с кодом 1; с опечаткой в имени таблицы (`fct_order`) он напечатал `line 1:22: Table 'lake_ro.gold.fct_order' does not exist` (2026-12-08 UTC):
+
+```
+import json, sys, urllib.request
+def run(sql):
+    req = urllib.request.Request("http://127.0.0.1:8080/v1/statement", data=sql.encode(), method="POST",
+        headers={"X-Trino-User": "superset", "X-Trino-Catalog": "lake_ro", "X-Trino-Schema": "gold"})
+    page, rows = json.load(urllib.request.urlopen(req)), []
+    while True:
+        if "error" in page:
+            sys.exit(page["error"]["message"])
+        rows += page.get("data", [])
+        if "nextUri" not in page:
+            return rows
+        page = json.load(urllib.request.urlopen(page["nextUri"]))
+print(run("select count(*) from fct_orders"))
+```
+
+Пример вывода, 2026-12-08 UTC:
+
+```
+[[96358]]
+```
+
+Число это количество строк `fct_orders` в тот день. Другие клиенты (DBeaver, пакет Python `trino`) здесь не пробовали, `Not proven`; им нужны те же пять настроек. Любой, кто достучится до порта 8080, может указать любое имя пользователя, см. [Что пишет данные и кто согласует](query-gold.md#what-writes-data-and-who-approves).
+
+### Насколько свежие данные { #how-fresh-is-the-data }
+
+Три запроса только на чтение отвечают на вопрос «насколько стара эта цифра». Запущены 2026-12-08 в 11:04 UTC от пользователя `superset`; пример вывода, 2026-12-08 UTC.
+
+1. Когда dbt последний раз писал таблицу, из метатаблицы Iceberg у `fct_orders`. Правила разрешают `superset` её читать, потому что имя подходит под `fct_.*` (`docker/trino/etc/rules.json:12` (`fct`)).
+
+   ```
+   select max(committed_at) from "fct_orders$snapshots"
+   ```
+
+   ```
+   "2026-11-20 20:28:20.248 UTC"
+   ```
+
+   Это время коммита самого нового снимка: последняя сборка gold, записавшая `fct_orders`.
+2. Насколько новые строки.
+
+   ```
+   select max(updated_at) from fct_orders
+   ```
+
+   ```
+   "2026-11-06 16:20:25.939239 UTC"
+   ```
+
+   `updated_at` это самое позднее время изменения заказа, его позиций или платежей (`dbt/models/marts/fct_orders.sql:36` (`greatest`)). Это время обработки, не бизнес-время (`dbt/models/marts/fct_orders.sql:2` (`processing`)).
+3. Где данные кончаются по бизнес-времени.
+
+   ```
+   select max(purchase_date) from fct_orders
+   ```
+
+   ```
+   "2026-07-18"
+   ```
+
+   Самая новая дата покупки, дата реплея, не сегодняшний день.
+
+Три значения различаются, и это нормально: здесь gold собран 2026-11-20, последнее изменение строки от 2026-11-06, а последняя покупка от 2026-07-18. Первое отвечает «когда gold писали в последний раз», второе «когда данные менялись в последний раз», третье «какой период покрывают цифры».
+
+### Учётные записи и правки в Superset { #accounts-and-edits-in-superset }
+
+В Superset один вход, `admin`, с паролем из `.env` (`README.md:92` (`admin`)). На стенде, который поднимали не вы, спросите пароль у владельца платформы данных. Модель записана в решении: один пользователь на одном ноутбуке (`DECISIONS.md:520` (`laptop`)). Все, кто входит, работают под одним пользователем: личных учётных записей нет. Бандл импортируется с `overwrite=True` (`docker/superset/import_bundle.py:56` (`overwrite`)): правка графика или датасета бандла в интерфейсе заменяется следующим импортом (`OPERATIONS.md:463` (`overwrite`)). Свою работу делайте в копии графика под другим именем; копию здесь не пробовали, `Not proven`.
 
 ## Проверки { #checks }
 
@@ -191,5 +273,6 @@
 | Шаг 1, интерактивная сессия | Not proven: её не запускали; вывод это таблица, а не CSV. Проверьте, открыв сессию и выполнив шаг 2 |
 | Сессия Superset SQL Lab | Not proven: запуска в браузере не было; проверка описана выше |
 | Что сделает запись в `lake` | Not proven здесь намеренно: руководство её никогда не запускает |
+| Подключение с хоста, три запроса свежести | Measured: проверка по HTTP и три `select` выполнены 2026-12-08 (11:04 и 11:05 UTC); JDBC и другие клиенты Not proven |
 
 Метки определены в [Архитектура, Метки статуса](../architecture/index.md#status-labels).
