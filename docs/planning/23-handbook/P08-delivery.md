@@ -353,3 +353,31 @@ merge-коммитом, после зелёных проверок тег `v1.1.
 Осталось: GitHub Pages (решение владельца 11.12: «да, после выпуска»): job публикации, W-03 и
 W-04, «ок» на включение Pages; затем homepage репозитория, ссылка в README и фразы «не
 публикуется» на страницах.
+
+## Задел под GitHub Pages, 11.12.2026 (не закончен, перенесён владельцем)
+
+Владелец 11.12 ~20:25 UTC: «давай на потом оставим на следующую сессию». `implementer` остановлен
+на отчёте по сделанному; его правки не проверены ревью, не закоммичены и лежат в
+`git stash` (`git stash list`: «pages-wip 2026-12-11», 4 файла, 160+, 10-). Pages не включены,
+на GitHub ничего не менялось.
+
+- Готово с тестами, по отчёту исполнителя (не принято оркестратором): в `handbook.yml` шаг
+  `actions/upload-pages-artifact` `v5.0.0` (`fc324d3547104276b827a68afc52ff2a11cc49c9`) и job
+  `deploy` только при push в `main` с `actions/deploy-pages` `v5.0.1`
+  (`368f82528645a54fb793d4d04e342629a3f51346`), права `pages: write` и `id-token: write` только
+  у него; `uv run pytest tests/unit/test_workflows.py tests/unit/test_pinning.py -q` -> `33
+  passed`. В `handbook/build.sh` функция `write_site_404`: корневой `site/404.html` на двух
+  языках, скрипт берёт базовый путь из первого сегмента адреса; `test_build_scripts.py` -> `13
+  passed`.
+- Ревьюеру смотреть первым: исполнитель добавил исключение для job `deploy` в существующий тест
+  `test_no_job_widens_the_read_only_permissions` (точный словарь прав).
+- Опыт с `site_url` (W-03) отрицательный: с `site_url =
+  "https://nikolaygu.github.io/marketplace-lakehouse/ru/"` canonical становится верным, но
+  переключатель языков строится от пути из `site_url`, и lychee даёт 85 ошибок
+  (`site/ru/marketplace-lakehouse/ru/roles/index.html: File not found`); сайт перестаёт быть
+  переносимым и открываться с диска. Конфиги возвращены к `site_url = ""`. Вариант на пробу:
+  правка canonical после сборки в `build.sh` или отказ от правки (W-03 низкая).
+- Не проверено: `make check` и полный `./build.sh --check` с правками из stash; страница
+  `404.html` в браузере; сама публикация.
+- Вопрос владельцу до включения Pages: адрес сайта `https://nikolaygu.github.io/marketplace-
+  lakehouse/` содержит логин GitHub и попадёт в README и на страницы.

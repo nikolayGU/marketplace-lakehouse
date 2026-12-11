@@ -1,41 +1,41 @@
 # Следующая сессия: GitHub Pages для справочника (остаток P08)
 
 11.12 справочник слит в `main` (PR #2, merge `f0883da`), выпуск `v1.1.0` опубликован, `ci` и
-`handbook` на `main` зелёные («Итоги» в `docs/planning/23-handbook/P08-delivery.md`). Остаётся
-публикация сайта на GitHub Pages: владелец 11.12 решил «да, после выпуска». Если Pages уже
-включены, это видно в верхнем разделе `docs/HANDOFF.md`: тогда задач нет, проект снова закрыт.
+`handbook` на `main` зелёные. Остаётся публикация сайта на GitHub Pages: владелец 11.12 решил «да,
+после выпуска», шаг начат и перенесён им же. Задел лежит в `git stash` («pages-wip 2026-12-11»:
+job `deploy`, корневой `404.html`, тесты; ревью не было), опыт с `site_url` отрицательный. Всё
+это в `docs/planning/23-handbook/P08-delivery.md`, «Задел под GitHub Pages».
 
-Первый вопрос владельцу (одним вопросом): рутина сессии; «ок» на план шага Pages; точный текст
-команды включения Pages принести после ревью diff.
+Первый вопрос владельцу (одним вопросом): рутина сессии; согласен ли он, что адрес сайта
+содержит его логин GitHub; точный текст команды включения Pages принести после ревью diff.
 
 Запуск из корня репо в WSL: `claude --model opus --permission-mode acceptEdits` (не `--bare`, не
 `bypassPermissions`). Текст ниже копируется в сессию.
 
 ```text
 Ты оркестратор marketplace-lakehouse. Правила: AGENTS.md, docs/planning/13-harness.md. Задача:
-публикация справочника на GitHub Pages (остаток пакета docs/planning/23-handbook/P08-delivery.md,
-вариант В первой редакции). Работа от main, ветка study/handbook слита и больше не нужна.
+публикация справочника на GitHub Pages (остаток docs/planning/23-handbook/P08-delivery.md). Работа
+от main, ветка study/handbook слита.
 
-План показать владельцу до правок:
-1. Job публикации в .github/workflows/handbook.yml: только push в main, из собранного сайта
-   (actions/upload-pages-artifact и actions/deploy-pages, закрепить по SHA, входы сверить по
-   context7), права pages: write и id-token: write только у этого job, environment github-pages;
-   тесты в tests/unit/test_workflows.py первыми. Пока Pages не включены, job публикации падает:
-   включение (шаг 3) идёт до push этого job в main.
-2. Сайт из подпапки: W-03 и W-04 из docs/planning/23-handbook/audit-2026-12-11/W-site.md
-   (canonical при пустом site_url, английская ru/404.html, корневой 404.html); проверка сайта под
-   префиксом /marketplace-lakehouse/ локально.
-3. «ок» владельца на точную команду включения Pages (gh api, build_type workflow) и на push.
-4. После публикации: curl -sI <адрес>/ru/index.html -> 200, переключатель языков, поиск;
-   homepage репозитория (gh repo edit --homepage, по «ок»), ссылка в README, фразы «не
-   публикуется» на handbook/docs/index.md:3, index.en.md:3 и в architecture/docs-as-code*.
+1. Задел: git stash list; git stash show -p stash@{0}; git stash apply (git stash drop после
+   коммита, по «ок»). Правки не приняты: тесты, make check, ./build.sh --check, browser_check.py,
+   страница site/404.html глазами, затем reviewer (первым смотреть исключение для job deploy в
+   test_no_job_widens_the_read_only_permissions).
+2. W-03 (canonical при пустом site_url): site_url ломает переключатель языков, не ставить;
+   попробовать правку canonical после сборки или оставить (находка низкая).
+3. Тексты после публикации тем же коммитом: ссылка на сайт в README, фразы «не публикуется» на
+   handbook/docs/index.md:3, index.en.md:3 и в architecture/docs-as-code*, handbook/README.md.
+4. «ок» владельца на точные тексты: gh api -X POST repos/<owner>/<repo>/pages -f
+   build_type=workflow (включение идёт до push job deploy в main), git push origin main,
+   gh repo edit --homepage <адрес>.
+5. После публикации: curl -sI <адрес>/ru/index.html -> 200, переключатель языков и поиск на
+   опубликованном сайте, неизвестный адрес отдаёт 404.html. «Итог» P08, HANDOFF, журнал «ок».
 
 Холодный старт, только чтение: git status --short; git branch --show-current (ждём main); git log
 --oneline -5; gh run list --branch main --limit 4; docker ps -a --format '{{.Names}} {{.Status}}'
-| sort; df -h /tmp (tmpfs: меньше 1 GiB свободно значит сначала вопрос владельцу о чистке);
-make verify-fast; cd handbook && ./build.sh --check (ждём build ok, 1351 passed).
+| sort; df -h /tmp (tmpfs: меньше 1 GiB свободно значит вопрос владельцу о чистке); make
+verify-fast; cd handbook && ./build.sh --check (ждём build ok, 1351 passed).
 
-Брифы аудиторам узкие (до трёх пунктов), сканеры секретов только по диапазону коммитов, не по
-рабочей папке. В коммитах, PR и текстах выпуска нет подписей ИИ. Бэклог справочника: «Итоги» P08
-и P10. Отчёт ревьюера для отметки: строки «Вердикт:», «Предмет: код», «Дерево:».
+Брифы аудиторам узкие (до трёх пунктов), сканеры секретов только по диапазону коммитов. В
+коммитах, PR и текстах выпуска нет подписей ИИ. Бэклог справочника: «Итоги» P08 и P10.
 ```
