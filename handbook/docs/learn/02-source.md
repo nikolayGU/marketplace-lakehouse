@@ -89,7 +89,7 @@ select table_name from information_schema.tables where table_schema = 'replay' o
 
 ## Ссылки
 
-- [Урок 1](01-platform.md), [Glossary](../start/glossary.md)
+- [Урок 1](01-platform.md), [Глоссарий](../start/glossary.md)
 - [Context and scope](../architecture/context.md), [Business metrics](../data/metrics.md)
 - [ARCHITECTURE, Data flow](../../../ARCHITECTURE.md#data-flow)
 - [ADR-001](../../../DECISIONS.md#adr-001-real-data-via-olist-replay), [ADR-016](../../../DECISIONS.md#adr-016-compose-profiles-the-replayer-container-only-on-request)

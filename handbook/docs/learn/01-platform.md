@@ -4,7 +4,7 @@
 
 Вид: короткий
 
-Нужно знать: только [Start Here](../start/index.md)
+Нужно знать: только раздел [«С чего начать»](../start/index.md)
 
 Цель: объяснить, что делает платформа, какие команды на стенде безопасны, и прочитать GMV по дням из витрины `mart_daily_sales`.
 
@@ -73,7 +73,7 @@ $ docker compose --env-file .env -f docker/compose.yaml exec -T trino trino --us
 
 ## Ссылки
 
-- [Start Here](../start/index.md), [Безопасный первый запуск](../start/first-run.md), [Glossary](../start/glossary.md)
+- [С чего начать](../start/index.md), [Безопасный первый запуск](../start/first-run.md), [Глоссарий](../start/glossary.md)
 - [Connect and query gold](../guides/query-gold.md)
 - [Business metrics](../data/metrics.md)
 - [README](../../../README.md), [OPERATIONS](../../../OPERATIONS.md), [ADR-030](../../../DECISIONS.md#adr-030-gold-dbt-on-trino-tables-per-run-one-incremental-mart)

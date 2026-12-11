@@ -1,4 +1,4 @@
-# Маршрут: platform и DevOps
+# Маршрут: платформа и DevOps { #маршрут-platform-и-devops }
 
 Для того, кто поднимает стенд, следит за ним и чинит. Почти всё уже описано в эксплуатационных документах; справочник даёт навигацию.
 
@@ -14,7 +14,7 @@
 10. [OPERATIONS, Backup](../../../OPERATIONS.md#backup): регулярной копии нет, что теряет пересборка, почему копию `.env` хранят вне репозитория.
 11. [Failure scenarios](../../../docs/failure-scenarios.md): проверенные отказы.
 12. [Урок 10, отказ и восстановление](../learn/10-failure.md): что происходит при отказах и как стенд возвращается.
-13. [Glossary](../start/glossary.md): WAL, слот репликации, checkpoint, retention.
+13. [Глоссарий](../start/glossary.md): WAL, слот репликации, checkpoint, retention.
 14. [On-call](../operations/on-call.md): страница дежурного.
 
 Что роль меняет по [руководствам](../guides/index.md): [DAG или задача](../guides/add-dag.md), [алерт с runbook](../guides/add-alert.md), [обновление версии компонента](../guides/upgrade-component.md), [смена секрета](../guides/rotate-secret.md). Любая роль читает [порядок изменений](../guides/change-process.md) и меняет справочник по руководству [страница или схема справочника](../guides/change-handbook.md).

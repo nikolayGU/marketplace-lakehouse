@@ -9,12 +9,12 @@ use_directory_urls = false
 
 nav = [
   { "Главная" = "index.md" },
-  { "Start Here" = [
+  { "С чего начать" = [
     "start/index.md",
     { "Что это за платформа" = "start/what-is-this.md" },
     { "Архитектура за 5 минут" = "start/architecture-in-5-minutes.md" },
     { "Первый запуск" = "start/first-run.md" },
-    { "Glossary" = "start/glossary.md" },
+    { "Глоссарий" = "start/glossary.md" },
   ] },
   { "Учебный маршрут" = [
     "learn/index.md",
@@ -34,7 +34,7 @@ nav = [
     { "Ученик" = "roles/student.md" },
     { "Аналитик" = "roles/analyst.md" },
     { "Инженер данных" = "roles/data-engineer.md" },
-    { "Platform и DevOps" = "roles/platform.md" },
+    { "Платформа и DevOps" = "roles/platform.md" },
     { "Бизнес-аналитик" = "roles/business-analyst.md" },
     { "Новичок" = "roles/newcomer.md" },
   ] },
@@ -52,7 +52,7 @@ nav = [
     "guides/upgrade-component.md",
     "guides/rotate-secret.md",
   ] },
-  { "Architecture" = [
+  { "Архитектура" = [
     "architecture/index.md",
     "architecture/goals-constraints.md",
     "architecture/context.md",
@@ -67,26 +67,26 @@ nav = [
     { "ARCHITECTURE.md" = "repo/ARCHITECTURE.md" },
     { "DECISIONS.md" = "repo/DECISIONS.md" },
   ] },
-  { "Data Reference" = [
+  { "Справочник данных" = [
     "data/index.md",
     "data/erd.md",
     "data/metrics.md",
     "data/dashboard.md",
     "data/caveats.md",
     "data/lineage.md",
-    { "Column dictionary" = "reference/columns.md" },
-    { "Gold catalog" = "reference/gold-catalog.md" },
-    { "Data contracts" = "reference/contracts.md" },
-    { "dbt docs and column lineage" = "reference/dbt-docs.md" },
+    { "Словарь колонок" = "reference/columns.md" },
+    { "Каталог gold" = "reference/gold-catalog.md" },
+    { "Контракты данных" = "reference/contracts.md" },
+    { "Документация dbt и lineage колонок" = "reference/dbt-docs.md" },
   ] },
-  { "Operations" = [
+  { "Эксплуатация" = [
     "operations/index.md",
     "operations/on-call.md",
     { "OPERATIONS.md" = "repo/OPERATIONS.md" },
-    { "Alerts" = "reference/alerts.md" },
-    { "Failure scenarios" = "repo/docs/failure-scenarios.md" },
+    { "Алерты" = "reference/alerts.md" },
+    { "Сценарии отказов" = "repo/docs/failure-scenarios.md" },
   ] },
-  { "Engineering Reference" = [
+  { "Справочник по инженерии" = [
     "engineering/index.md",
     "engineering/repo-map.md",
     "engineering/dags.md",
@@ -95,9 +95,9 @@ nav = [
     "engineering/tests.md",
     "engineering/conventions.md",
   ] },
-  { "Evidence" = [
-    { "Evidence" = "repo/docs/evidence.md" },
-    { "Interview notes" = "repo/docs/interview-notes.md" },
+  { "Доказательства" = [
+    { "Доказательства и замеры" = "repo/docs/evidence.md" },
+    { "Заметки к собеседованию" = "repo/docs/interview-notes.md" },
   ] },
   { "Схемы" = [
     "diagrams/index.md",
