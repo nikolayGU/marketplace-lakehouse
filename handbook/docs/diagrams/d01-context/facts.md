@@ -15,7 +15,7 @@ Paths are relative to the repository root.
 | Olist Brazilian E-Commerce dataset, "External data, public" | `data/README.md:12-13`, `scripts/fetch_data.py:13` | "Brazilian E-Commerce Public Dataset by Olist, published on Kaggle as `olistbr/brazilian-ecommerce`"; `SLUG = "olistbr/brazilian-ecommerce"` |
 | license CC BY-NC-SA 4.0 | `data/README.md:13` | "licensed CC BY-NC-SA 4.0" |
 | 9 CSV files | `data/README.md:3`, `scripts/fetch_data.py:14-24` | "full Olist dataset, fetched by `make data`. 9 CSV files"; `FILES = (` with 9 names |
-| about 100k orders | `DECISIONS.md:43` | "load the public Olist dataset (~100k orders" |
+| about 100k orders | `DECISIONS.md:44` | "load the public Olist dataset (~100k orders" |
 | Data analyst, "Gets: the Marketplace dashboard of 13 charts on tested gold marts" | `ARCHITECTURE.md:117-120`, `README.md:9-10` | "a dashboard `Marketplace` of 13 charts ... It reads `lake_ro.gold`"; "Trino and dbt build tested marts for Superset and Grafana" |
 | Data / platform engineer, "Gets: Airflow DAGs to operate, Grafana health dashboards" | `docker/compose.yaml:541`, `:648`, `ARCHITECTURE.md:114` | Airflow UI on `:8090`, Grafana on `:3000`; "Grafana shows "Pipeline health" and "Infra"" |
 | "16 alert rules to read in the UI" | `ARCHITECTURE.md:115-116`, `ARCHITECTURE.md:116` | "16 alert rules in `observability/prometheus/alerts.yml`"; "no Alertmanager, alerts are read in Prometheus and Grafana" |
@@ -24,7 +24,7 @@ Paths are relative to the repository root.
 
 | Edge label | Source (file:line) | Quote |
 |---|---|---|
-| Olist to platform: "CSV files (make data) or the committed 2 000-order sample, replayed as real SQL DML" | `Makefile:19-20`, `README.md:76-77`, `DECISIONS.md:40-51`, `oltp/replayer/replay.py:1` | `data: ## download Olist dataset into data/raw`; "on the committed 2 000-order sample (no Kaggle account)"; `REPLAY_DATA` `raw` or `sample`; "bulk-load 80%, replay 20% on a virtual clock as real transactions"; "writing real INSERT, UPDATE and DELETE into `shop`" |
+| Olist to platform: "CSV files (make data) or the committed 2 000-order sample, replayed as real SQL DML" | `Makefile:19-20`, `README.md:76-77`, `DECISIONS.md:41-52`, `oltp/replayer/replay.py:1` | `data: ## download Olist dataset into data/raw`; "on the committed 2 000-order sample (no Kaggle account)"; `REPLAY_DATA` `raw` or `sample`; "bulk-load 80%, replay 20% on a virtual clock as real transactions"; "writing real INSERT, UPDATE and DELETE into `shop`" |
 | analyst to platform: "views dashboards (Superset)" (same direction as d02) | `ARCHITECTURE.md:117`, `dbt/models/marts/_exposures.yml:4` | "Superset is the main BI layer"; exposure `marketplace_superset` |
 | engineer to platform: "operates Airflow, watches Grafana" | `docker/compose.yaml:541`, `:648` | published UI ports of both (role link, as on d02) |
 

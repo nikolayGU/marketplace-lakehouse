@@ -574,7 +574,7 @@ def test_consumer_name_pattern_equals_the_trino_table_rule() -> None:
         and rule.get("schema") == "gold"
         and "table" in rule
     ]
-    assert patterns == [g.CONSUMER_NAME.pattern]
+    assert patterns == [g.CONSUMER_NAME.pattern], "trino rule table pattern != g.CONSUMER_NAME"
 
 
 def test_gold_internal_name_containing_a_consumer_prefix_stays_internal(tmp_path: Path) -> None:

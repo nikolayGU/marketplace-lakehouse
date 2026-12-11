@@ -21,7 +21,7 @@ Run commands from the repository root. Paths in the tables are relative to it.
 | `scripts` | bootstrap, verify, reconcile, chaos scenarios, demos and helper scripts | [scripts/README.md](../../../scripts/README.md) |
 | `streaming` | the Spark image and the Spark jobs (bronze, silver, `orders_per_minute`, maintenance) | [streaming/README.md](../../../streaming/README.md) |
 | `tests` | unit tests and fixtures | [tests/README.md](../../../tests/README.md) |
-| `.github` | the CI workflows `ci.yml` and `smoke.yml` | [OPERATIONS, CI](../../../OPERATIONS.md#ci) |
+| `.github` | the CI workflows `ci.yml`, `smoke.yml` and `handbook.yml` | [OPERATIONS, CI](../../../OPERATIONS.md#ci) |
 | `README.md`, `ARCHITECTURE.md`, `OPERATIONS.md`, `DECISIONS.md` | overview, design, runbook of commands and the decision records | [README](../../../README.md) |
 | `Makefile` | every command you run by name | [Make commands](make-commands.md) |
 | `pyproject.toml`, `uv.lock`, `.python-version` | Python version, dev dependencies, settings of ruff, mypy and pytest | [Conventions](conventions.md) |

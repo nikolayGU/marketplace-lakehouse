@@ -24,7 +24,7 @@ What each layer catches and why there are several is in [Quality](../architectur
 | Reconcile | Measured, 2026-10-29 for rows, keys and sums, 2026-10-30 for column values ([evidence](../../../docs/evidence.md#reconciliation-source-against-silver)) | `make reconcile` | Postgres against live silver, 7 tables, by count, keys, decimal sums and a row fingerprint ([`scripts/chaos/lib.sh`](../../../scripts/chaos/lib.sh), [`scripts/reconcile_sql.py`](../../../scripts/reconcile_sql.py)) | local, needs the stack; inside `verify` and some chaos scripts | no |
 | dbt tests | Measured, 2026-11-20 ([evidence, Status](../../../docs/evidence.md#status)) | `make dbt-build` | generic and singular tests of gold ([dbt/README.md](../../../dbt/README.md)); outcomes in the next section | local, needs Trino; Airflow DAG `dbt_build` | yes: builds `lake.gold` |
 | `dq_checks` | Measured, 2026-10-29 ([evidence, First live run](../../../docs/evidence.md#first-live-run-2026-10-29)) | DAG `dq_checks` | periodic source, silver and gold comparison ([`airflow/dags/dq_checks.py`](../../../airflow/dags/dq_checks.py), [runbook](../../../docs/runbooks/dq-checks.md)) | Airflow, every 15 minutes | reads the lake and Postgres, sends metrics, writes no table; stores run counters and the CDC position as Airflow Variables in `postgres-meta` |
-| Clean-clone smoke | Measured, green on 2026-10-29, latest run 2026-11-17 ([evidence, CI and smoke](../../../docs/evidence.md#ci-and-smoke)) | workflow `smoke.yml` | `make bootstrap`, a minute of replay, `make verify`, `make bootstrap` again on the committed sample ([`smoke.yml`](../../../.github/workflows/smoke.yml)) | CI, manual and weekly | yes, on a throwaway runner |
+| Clean-clone smoke | Measured, green on 2026-10-29, latest run 2026-12-07 ([evidence, CI and smoke](../../../docs/evidence.md#ci-and-smoke)) | workflow `smoke.yml` | `make bootstrap`, a minute of replay, `make verify`, `make bootstrap` again on the committed sample ([`smoke.yml`](../../../.github/workflows/smoke.yml)) | CI, manual and weekly | yes, on a throwaway runner |
 
 Full wording of the longest cells in the column Scope:
 
@@ -45,9 +45,9 @@ The dated run of 2026-11-20 had 0 errors and 4 warnings ([evidence, Status](../.
 
 CI has six jobs: `lint-and-test`, `hadolint`, `alerts-test`, `spark-tests`, `airflow-image` and `minio-images` ([OPERATIONS, CI](../../../OPERATIONS.md#ci)). The smoke workflow stops at silver, so gold, the Asset chain, `dq_checks` and the dashboards rest on the dated manual runs in [evidence, CI and smoke](../../../docs/evidence.md#ci-and-smoke), not on CI.
 
-## Not part of make check or CI
+## Not part of make check, run by its own CI workflow
 
-The handbook has its own unit tests in `handbook/tests` and a `./build.sh --check` step (diagram drift, offline links, typos, unit tests). Neither is part of `make check` or of any CI job ([`handbook/build.sh`](../../../handbook/build.sh)).
+The handbook has its own unit tests in `handbook/tests` and a `./build.sh --check` step (diagram drift, offline links, typos, unit tests). Neither is part of `make check`. In CI the separate workflow `handbook` runs `./build.sh --check` on every pull request and push to `main` ([`handbook.yml`](../../../.github/workflows/handbook.yml), [`handbook/build.sh`](../../../handbook/build.sh)).
 
 ## Reading a result
 

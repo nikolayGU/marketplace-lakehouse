@@ -68,7 +68,7 @@ by key and the highest LSN. Gold is rebuilt by dbt. The diagram, data flow and d
 | Prometheus, Grafana | 3.14.0, 13.2.2 | lag, freshness, failures | logs cannot answer "how far behind" |
 | Superset | 6.1.0 | BI over gold (ADR-027) | Grafana only: no metric layer, no cross-filters |
 
-All ADRs: [DECISIONS.md](DECISIONS.md) (ADR-001 to ADR-030).
+All ADRs: [DECISIONS.md](DECISIONS.md) (ADR-001 to ADR-031).
 
 ## Quick start
 
@@ -125,10 +125,10 @@ primary keys, decimal sums and a fingerprint of every column. Invalid events lan
 and says `in flight` instead of a false failure while CDC stands.
 
 CI has 6 jobs: `lint-and-test`, `hadolint`, `alerts-test`, `spark-tests`, `airflow-image` and
-`minio-images`; what each runs: [OPERATIONS, CI](OPERATIONS.md#ci); runs: [ci
-workflow](../../actions/workflows/ci.yml). `smoke.yml` walks the clean-clone path on the sample but
-stops at silver: gold, the Asset chain, `dq_checks` and the dashboards are proven by the dated
-manual runs in [evidence](docs/evidence.md#ci-and-smoke), not by CI.
+`minio-images` ([OPERATIONS, CI](OPERATIONS.md#ci), [runs](../../actions/workflows/ci.yml));
+`handbook.yml` builds and checks the documentation site. `smoke.yml` walks the clean-clone path on
+the sample but stops at silver: gold, the Asset chain, `dq_checks` and the dashboards are proven by
+the dated manual runs in [evidence](docs/evidence.md#ci-and-smoke), not by CI.
 
 ## Limits and security
 
@@ -169,6 +169,7 @@ A local lab, not a hardened system (ADR-029).
 | Analyst, 10 min | Business layer, [dbt/README.md](dbt/README.md), [metric definitions](dbt/models/docs.md) |
 | New engineer, 1 h | Quick start, [OPERATIONS](OPERATIONS.md), the README in each component directory |
 | On call, 5 min | [OPERATIONS, Alerts](OPERATIONS.md#alerts), [runbooks](docs/runbooks) |
+| The whole platform, by role | The [handbook](handbook/README.md): a Russian and an English site with diagrams, data pages, guides and lessons; `cd handbook && ./build.sh serve` builds it without the stack |
 
 Also: [failure scenarios](docs/failure-scenarios.md), [supply chain](docs/supply-chain.md).
 
@@ -178,6 +179,7 @@ Repository:
 oltp/ connect/ streaming/ contracts/    source, CDC, Spark jobs, JSON Schema
 dbt/ airflow/ observability/ docker/    gold models, DAGs, alerts and dashboards, compose
 scripts/ tests/ docs/                   chaos and helpers, unit tests, evidence and runbooks
+handbook/                               the documentation site, built from this repository
 ```
 
 ## Data

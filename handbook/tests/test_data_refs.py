@@ -9,10 +9,10 @@ the Russian "строка 470", "строкой 5", "строками 5", "ст�
 "строки 3 и 5" go stale with the first edit of the source, and nothing checks them. Write
 `` `path:N` (`word`) `` instead. The message carries the page path and the line of the page. The
 limit: only these phrasings are found. A number written another way ("on the 26th line", "на
-26-й строке", `#L26`) passes. A word that ends in `line` or `строк` without a boundary ("pipeline
-3", "подстрока 5") is not a hit. "длина строки 100" is a hit, the rule cannot tell it from a line
-number; write "100 знаков" instead. The anchor proves the word is on the lines, not that the line
-still says what the page claims. The prose rule is for `data/` only.
+26-й строке", `#L26`) passes. `line` or `строк` inside a longer word, with letters before it
+("pipeline 3", "подстрока 5"), is not a hit. "длина строки 100" is a hit, the rule cannot tell
+it from a line number; write "100 знаков" instead. The anchor proves the word is on the lines,
+not that the line still says what the page claims. The prose rule is for `data/` only.
 """
 
 import re

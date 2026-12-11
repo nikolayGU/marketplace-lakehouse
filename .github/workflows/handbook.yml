@@ -1,0 +1,36 @@
+name: handbook
+
+# The handbook site: build, link check, typos and handbook/tests. Pages cite lines of the root
+# documents, so a change outside handbook/ can break it too: no path filter.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: handbook-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          # test_guides.py checks the sample commits with git cat-file -e.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
+        with:
+          python-version: "3.12"
+          version: "0.12.17"
+      - run: cd handbook && ./build.sh --check
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: handbook-site
+          path: handbook/site
+          if-no-files-found: error

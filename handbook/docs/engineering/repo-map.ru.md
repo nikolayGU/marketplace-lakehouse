@@ -21,7 +21,7 @@
 | `scripts` | bootstrap, verify, reconcile, chaos-сценарии, демо и вспомогательные скрипты | [scripts/README.md](../../../scripts/README.md) |
 | `streaming` | образ Spark и задания Spark (bronze, silver, `orders_per_minute`, обслуживание) | [streaming/README.md](../../../streaming/README.md) |
 | `tests` | unit-тесты и фикстуры | [tests/README.md](../../../tests/README.md) |
-| `.github` | workflow CI `ci.yml` и `smoke.yml` | [OPERATIONS, CI](../../../OPERATIONS.md#ci) |
+| `.github` | workflow CI `ci.yml`, `smoke.yml` и `handbook.yml` | [OPERATIONS, CI](../../../OPERATIONS.md#ci) |
 | `README.md`, `ARCHITECTURE.md`, `OPERATIONS.md`, `DECISIONS.md` | обзор, устройство, runbook команд и записи решений | [README](../../../README.md) |
 | `Makefile` | все команды, которые вы запускаете по имени | [Команды make](make-commands.md) |
 | `pyproject.toml`, `uv.lock`, `.python-version` | версия Python, dev-зависимости, настройки ruff, mypy и pytest | [Соглашения](conventions.md) |

@@ -73,7 +73,7 @@ On 2026-12-11 `postgres-exporter`, which mounts a single file, stopped with `Exi
 stay `Up` with an empty folder. Airflow then lists 0 DAGs, so `silver_upsert` and `dq_checks` are
 not scheduled and `DqChecksStale` and `FreshnessAbove15m` follow. Seen on 11.12.2026.
 
-1. Stopped containers: `make report` (section "stopped containers", `scripts/report.sh:26-52`) or `docker ps -a`.
+1. Stopped containers: `make report` (section "stopped containers", `scripts/report.sh:26-53`) or `docker ps -a`.
 2. Folder mounts that may be empty (`docker/compose.yaml:538` (`airflow/dags`), `docker/compose.yaml:539` (`dbt`), `docker/compose.yaml:483` (`trino`), `docker/compose.yaml:618` (`prometheus`), `docker/compose.yaml:644` (`provisioning`), `docker/compose.yaml:645` (`dashboards`)): the Airflow trio `airflow-api-server`, `airflow-scheduler` and `airflow-dag-processor` (DAGs and dbt), `trino`, `prometheus`, `grafana` (provisioning and dashboards). Check, for example, `docker exec lakehouse-airflow-dag-processor-1 ls /opt/airflow/dags` (it must list `dq_checks.py`) and `docker exec lakehouse-airflow-scheduler-1 ls /opt/dbt`.
 3. `make report` does not see an empty folder: it reads only name, policy, state and exit code of stopped containers.
 4. The fix is `docker restart <names>` for an empty folder and `docker start <name>` for `Exited (127)`. Both need the approval of the owner of the data platform.

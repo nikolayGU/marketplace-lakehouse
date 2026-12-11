@@ -1,6 +1,6 @@
 # Marketplace Lakehouse: Handbook { #marketplace-lakehouse-справочник }
 
-A local handbook for the marketplace-lakehouse project: a learning data platform that replays two years (2016-2018, about 100 thousand) of real Olist marketplace orders ([ADR-001](../../DECISIONS.md#adr-001-real-data-via-olist-replay)) through PostgreSQL, Debezium, Kafka and Spark into an Iceberg data lake, then builds verified dbt marts on Trino from it. The handbook explains how it works, shows diagrams and points to the repository documents, which remain the source of truth. The site is built locally, is not published and does not touch the running stack.
+A local handbook for the marketplace-lakehouse project: a learning data platform that replays two years (2016-2018, about 100 thousand) of real Olist marketplace orders ([ADR-001](../../DECISIONS.md#adr-001-real-data-via-olist-replay)) through PostgreSQL, Debezium, Kafka and Spark into an Iceberg data lake, then builds verified dbt marts on Trino from it. The handbook explains how it works, shows diagrams and points to the repository documents, which remain the source of truth. The site is built locally and in CI (workflow `handbook`), is not published and does not touch the running stack.
 
 ## How to read { #как-читать }
 

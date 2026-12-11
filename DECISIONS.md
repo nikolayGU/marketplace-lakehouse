@@ -36,6 +36,7 @@ superseded. Measurements behind the decisions:
 | ADR-028 | Read-only BI access: catalog `lake_ro` and Trino file-based access control | accepted |
 | ADR-029 | Local security model: loopback ports, no authentication, shared keys | accepted |
 | ADR-030 | Gold: dbt on Trino, tables per run, one incremental mart | accepted |
+| ADR-031 | Handbook as docs-as-code: a static site built from the repository, not a data catalog service | accepted |
 
 ## ADR-001 Real data via Olist replay
 
@@ -573,3 +574,31 @@ Consequences: `delete+insert` is two commits, a `delete` and an `append` about 0
 reader can see a date missing between them; marts agree with each other per dbt run, not per
 query. Known limit: a soft-deleted order or a seller moved to another state leaves its old dates
 stale until `--full-refresh`. Recovery is a rebuild from silver.
+
+## ADR-031 Handbook: docs-as-code, not a data catalog service
+
+Context: the platform needed one place for architecture, data pages, guides and lessons. A data
+catalog gives that plus search over assets, metadata ingestion and lineage from runs, but it is a
+stack of its own. OpenMetadata asks for at least 6 GiB and 4 vCPUs for Docker (database, server,
+ingestion on Airflow, Elasticsearch); DataHub's tested quickstart is 2 CPUs, 8 GB RAM and 2 GB
+swap (MySQL, OpenSearch, Kafka, GMS, frontend, actions). The stack already peaked at 8.33 GiB of
+the 11.7 GiB WSL sees (OPERATIONS.md, "Profiles").
+
+Decision (2026-11-27): the handbook is a static site built from the repository by
+`handbook/build.sh`: pages in Markdown, reference pages generated from the dbt yml, the contracts,
+the alert rules and the DAGs, diagrams from D2 and BPMN sources, column lineage from dbt-colibri.
+No long-running service and no metadata store. `./build.sh --check` (CI workflow `handbook`) fails
+on a broken link, a typo, a gold column without a description or a translation whose structure
+drifted. Line references are checked in part: a word of the cited line on guide, lesson and data
+pages, only that the line exists on diagram pages, nothing on the other pages.
+
+Alternatives: OpenMetadata or DataHub (the memory above; one team and one repository do not need
+the ownership and discovery features that justify them); OpenLineage with Marquez (lineage needs
+changes in the Spark and Airflow code); Backstage TechDocs (works only inside a Backstage portal).
+
+Consequences: a page changes in the same commit as the code it describes and is reviewed with it;
+the site costs a 20 s build on a warm cache and no memory at rest. Not covered: search across
+assets by metadata, automatic ingestion, lineage from runs, profiling and test history, owners and
+a glossary edited in a UI. A platform with several teams and sources needs a catalog
+(ARCHITECTURE.md, "Production gap"). The comparison and its sources:
+`handbook/docs/architecture/docs-as-code.md`.

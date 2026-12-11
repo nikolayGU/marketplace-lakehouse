@@ -61,4 +61,5 @@ second bootstrap) and ends at silver: it does not run `dbt build`. Results and d
 [docs/evidence.md](../docs/evidence.md).
 
 `test_workflows.py` guards the workflows (every Dockerfile in the hadolint matrix, actions pinned
-by commit SHA, no secrets but `GITHUB_TOKEN`, smoke triggers).
+by commit SHA, no secrets but `GITHUB_TOKEN`, smoke triggers; the `handbook` workflow has no path
+filter, checks out the full history and keeps the built site as an artifact).

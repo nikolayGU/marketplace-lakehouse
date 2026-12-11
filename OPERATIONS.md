@@ -839,8 +839,8 @@ table directory, not a string prefix: [evidence](docs/evidence.md#first-live-run
 
 ## CI
 
-`.github/workflows/ci.yml`, on every pull request and push to main; a newer push to the same
-branch cancels the older pull request run.
+`.github/workflows/ci.yml` and `handbook.yml` (`cd handbook && ./build.sh --check`, the site as an
+artifact), on every pull request and push to main; a newer push cancels the older pull request run.
 
 | Job | What it does |
 |---|---|
@@ -855,7 +855,7 @@ Every job here and the smoke job run on `ubuntu-24.04`, so a new Ubuntu release 
 Java reach CI only with a commit, though GitHub still updates the image under the label
 (`Version:` in the job log) (on `ubuntu-26.04`, Java 25, the SparkSession tests fail with
 `getSubject is not supported`). `setup-uv` installs uv 0.12.17; nothing ties it to the uv on
-the host, so a host upgrade needs the same `version` change in both workflows.
+the host, so a host upgrade needs the same `version` change in all three workflows.
 `actions/checkout` leaves no git credentials behind (`persist-credentials: false`).
 
 `.github/workflows/smoke.yml` (on demand and weekly, Monday 03:00 UTC while the repository is active:

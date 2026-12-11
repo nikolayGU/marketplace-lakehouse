@@ -220,10 +220,11 @@ def retarget_links(
     staged copy are kept verbatim.
 
     In mirrored documents (docs is None) a link to a target outside the site by design becomes
-    plain text: process documents and folders (PROCESS_FILES, PROCESS_DIRS), `.env*` files and
-    anything outside the repo (GitHub Actions pages); a linked image to such a target (the CI
-    badge) is dropped. Links in fenced blocks and inline code are left alone; link text that
-    spans two lines is handled too. Own pages (docs given) keep every link.
+    plain text: process documents and folders (PROCESS_FILES, PROCESS_DIRS), any repo folder,
+    `.env*` files and anything outside the repo (GitHub Actions pages); a linked image to such
+    a target (the CI badge) is dropped. Links in fenced blocks and inline code are left alone;
+    link text that spans two lines is handled too. Own pages (docs given) keep every link.
+    Only Markdown links become text: an HTML `href` to a repo folder stays a link.
     """
 
     def new_target(raw: str) -> str:
@@ -253,6 +254,8 @@ def retarget_links(
             return False
         target = Path(os.path.normpath(origin / unquote(path)))
         if not target.is_relative_to(repo):
+            return True
+        if target.is_dir():  # the site has no folder pages, a static host answers 404
             return True
         rel = target.relative_to(repo)
         # `rel / "x"` makes a process folder (docs/planning) match without a trailing slash.

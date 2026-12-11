@@ -184,7 +184,7 @@ The three differ and that is normal: here gold was built on 2026-11-20, the newe
 
 ### Accounts and edits in Superset
 
-Superset has one login, `admin`, with the password from `.env` (`README.md:94` (`admin`)). On a stand you did not start yourself, ask the owner of the data platform for the password. The decision record states the model: one user on one laptop (`DECISIONS.md:529` (`laptop`)). Everyone who logs in is the same user, so there are no personal accounts. The bundle is imported with `overwrite=True` (`docker/superset/import_bundle.py:56` (`overwrite`)): a UI edit of a bundled chart or dataset is replaced by the next import (`OPERATIONS.md:467` (`overwrite`)). Do your own work in a copy of the chart under another name; a copy is not tried here, `Not proven`.
+Superset has one login, `admin`, with the password from `.env` (`README.md:94` (`admin`)). On a stand you did not start yourself, ask the owner of the data platform for the password. The decision record states the model: one user on one laptop (`DECISIONS.md:530` (`laptop`)). Everyone who logs in is the same user, so there are no personal accounts. The bundle is imported with `overwrite=True` (`docker/superset/import_bundle.py:56` (`overwrite`)): a UI edit of a bundled chart or dataset is replaced by the next import (`OPERATIONS.md:467` (`overwrite`)). Do your own work in a copy of the chart under another name; a copy is not tried here, `Not proven`.
 
 ## Checks
 

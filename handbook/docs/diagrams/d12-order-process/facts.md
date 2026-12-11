@@ -38,7 +38,7 @@ The carrier has no table of its own. Its lane is an inference from the two `orde
 
 Sources: Kaggle dataset page `https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce` (opened 2026-11-27): "Once the customer receives the product, or the estimated delivery date is due, the customer gets a satisfaction survey by email where he can give a note for the purchase experience and write down some comments." Column descriptions from `https://pavelgrigoryevds.github.io/olist-deep-dive/contents/01_data_description_and_exploration/01_data_description.html` (opened 2026-11-27): `review_creation_date` "Date the review was created", answer column "Date the review was answered" (the page misspells it `review_answer_time_daysstamp`). Neither source says who answers or what the creation date means exactly. The diagram reads it as: marketplace creates the survey record (creation date), customer answers it with a score (answer timestamp). This is an interpretation of the description, not a stored fact; the answer actor is the one that gives the score.
 
-Dates in the data are shifted by one constant, so the diagram names columns, not calendar dates (`dbt/models/docs.md:1-4`; `DECISIONS.md:40-45`, ADR-001: "shift dates to end today ... replay 20% on a virtual clock").
+Dates in the data are shifted by one constant, so the diagram names columns, not calendar dates (`dbt/models/docs.md:1-4`; `DECISIONS.md:41-46`, ADR-001: "shift dates to end today ... replay 20% on a virtual clock").
 
 Event order comes from the Olist timestamps: `load.py:45-48` "each step is pushed to at least one second after the previous one" because "1 359 orders reach the carrier before they are approved". The diagram draws the logical order, not the raw timestamps.
 

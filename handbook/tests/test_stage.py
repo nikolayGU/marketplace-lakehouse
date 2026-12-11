@@ -117,7 +117,8 @@ def test_linked_markdown_is_followed_recursively(tree: dict[str, Path]) -> None:
     assert (out / "repo/OPERATIONS.md").is_file()
     assert (out / "repo/docs/pic.svg").is_file()
     copied = (out / "repo/README.md").read_text(encoding="utf-8")
-    assert copied == (tree["repo"] / "README.md").read_text(encoding="utf-8")
+    source = (tree["repo"] / "README.md").read_text(encoding="utf-8")
+    assert copied == source.replace("[dir](docs/)", "dir")  # a folder link becomes text
 
 
 def test_secrets_directories_and_outside_links_are_not_copied(tree: dict[str, Path]) -> None:
@@ -635,3 +636,24 @@ def test_split_link_text_is_left_alone_in_fences_and_inline_code(tree: dict[str,
         "`code [c\nd](../../../actions/x)` tail\n"
         "text `x` e\nf\n"
     )
+
+
+def test_mirror_shows_repo_folders_as_text_and_own_pages_keep_them(tree: dict[str, Path]) -> None:
+    write(tree["repo"], "dbt/models/README.md", "# Models\n")
+    write(tree["repo"], "dbt/models/a.sql", "select 1\n")
+    write(tree["repo"], "scripts/chaos/run.sh", "echo\n")
+    write(tree["repo"], "docs/real.md", "# Real\n")
+    write(
+        tree["repo"],
+        "docs/page.md",
+        "[m](../dbt/models) [c](../scripts/chaos/) [r](real.md) [d](.) "
+        '<a href="../dbt/models">h</a> [f](../dbt/models/a.sql)\n',
+    )
+    write(tree["docs"], "a.md", "[p](../../docs/page.md) [m](../../dbt/models)\n")
+    out = run(tree)
+    mirrored = (out / "repo/docs/page.md").read_text(encoding="utf-8")
+    assert mirrored == (
+        'm c [r](real.md) d <a href="../dbt/models">h</a> [f](../dbt/models/a.sql)\n'
+    )
+    own = (out / "a.md").read_text(encoding="utf-8")
+    assert "[m](../../dbt/models)" in own

@@ -23,11 +23,11 @@ YMLS = ("_core.yml", "_marts.yml")
 def gold_column_problems(repo: Path) -> list[str]:
     """Problems of the yml of the gold models against their SQL; empty when all is described."""
     problems: list[str] = []
-    seen = 0
+    seen: list[str] = []
     for name in YMLS:
         data = yaml.safe_load((repo / MARTS / name).read_text(encoding="utf-8"))
         for model in data["models"]:
-            seen += 1
+            seen.append(model["name"])
             sql = (repo / MARTS / f"{model['name']}.sql").read_text(encoding="utf-8")
             actual = output_columns(sql)
             columns = model.get("columns") or []
@@ -40,9 +40,9 @@ def gold_column_problems(repo: Path) -> list[str]:
                 c["name"] for c in columns if not str(c.get("description") or "").strip()
             ):
                 problems.append(f"{model['name']}: no description: {', '.join(bare)}")
-    if seen != 8:
-        problems.append(f"expected 8 gold models in yml, found {seen}")
-    return problems
+    if len(seen) != 8:
+        problems.append(f"expected 8 gold models in yml, found {len(seen)}")
+    return problems + models_without_yml(repo, seen)
 
 
 def copy_marts(tmp_path: Path) -> Path:
@@ -117,3 +117,18 @@ def test_extra_model_fails_on_model_count(tmp_path: Path) -> None:
     data["models"].append(extra)
     yml.write_text(yaml.safe_dump(data), encoding="utf-8")
     assert "expected 8 gold models in yml, found 9" in gold_column_problems(repo)
+
+
+def models_without_yml(repo: Path, declared: list[str]) -> list[str]:
+    """Every `.sql` model of the marts folder must have an entry in the yml."""
+    return [
+        f"{path.stem}: SQL model without a yml entry"
+        for path in sorted((repo / MARTS).glob("*.sql"))
+        if path.stem not in declared
+    ]
+
+
+def test_sql_model_without_yml_entry_fails(tmp_path: Path) -> None:
+    repo = copy_marts(tmp_path)
+    (repo / MARTS / "mart_new.sql").write_text("select 1 as x\n", encoding="utf-8")
+    assert gold_column_problems(repo) == ["mart_new: SQL model without a yml entry"]

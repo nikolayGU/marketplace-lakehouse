@@ -50,7 +50,7 @@ Python-часть (`stage.py`, генераторы, тесты) и Zensical з�
 
 ## Проверки
 
-Тесты `handbook/tests` не входят в `make check`, хук коммита и CI: гейт для `handbook/` это `./build.sh --check`, его запускают руками перед коммитом (он же гоняет эти тесты через `uv run --no-project`, без записи в `.venv`). Свои исключения: `_typos.toml` (обрезанный SQL `UPDAT`, `RTO`, опечатка `lenght` из колонок Olist, `PN` из PNGs) и `lychee.toml` (исключений нет, кроме сгенерированных dbt docs и colibri). Zensical не считает отсутствующую цель ошибкой (`validation.not_found = "ignore"`), это делает lychee; якоря Zensical проверяет сам.
+Тесты `handbook/tests` не входят в `make check` и хук коммита: гейт для `handbook/` это `./build.sh --check`, его запускают руками перед коммитом (он же гоняет эти тесты через `uv run --no-project`, без записи в `.venv`). В CI ту же команду на каждый pull request и push в `main` запускает workflow `handbook` (`.github/workflows/handbook.yml`); собранный сайт лежит артефактом прогона `handbook-site`. Свои исключения: `_typos.toml` (обрезанный SQL `UPDAT`, `RTO`, опечатка `lenght` из колонок Olist, `PN` из PNGs) и `lychee.toml` (исключений нет, кроме сгенерированных dbt docs и colibri). Zensical не считает отсутствующую цель ошибкой (`validation.not_found = "ignore"`), это делает lychee; якоря Zensical проверяет сам.
 
 Папки `site/` и `.cache/` не коммитятся: строки `handbook/site/` и `handbook/.cache/` есть в `.gitignore`.
 

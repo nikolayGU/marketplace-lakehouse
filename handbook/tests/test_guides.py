@@ -263,7 +263,7 @@ def index_levels(path: Path) -> dict[str, str]:
 
 
 def nav_problems(config: Path, title: str) -> list[str]:
-    """The navigation section `title` lists the index and the nine guides, in order."""
+    """The navigation section `title` lists the index and the eleven guides, in order."""
     nav = tomllib.loads(config.read_text(encoding="utf-8"))["project"]["nav"]
     sections_ = [next(iter(entry.values())) for entry in nav if title in entry]
     expected = [f"guides/{n}.md" for n in [INDEX, *GUIDE_NAMES]]
@@ -422,7 +422,7 @@ def test_empty_folder_reports_every_file(tmp_path: Path, repo: Path) -> None:
     empty = tmp_path / "empty"
     empty.mkdir()
     problems = guide_problems(empty, repo)
-    assert len(problems) == len(EXPECTED_FILES) == 2 * (len(GUIDE_NAMES) + 1)
+    assert len(problems) == len(EXPECTED_FILES)
     assert all(str(empty) in p and "missing" in p for p in problems)
     assert len(guide_problems(tmp_path / "absent", repo)) == len(EXPECTED_FILES)
 
@@ -696,3 +696,21 @@ def test_real_navigation_lists_the_guides() -> None:
 def test_real_guides_follow_the_template() -> None:
     problems = guide_problems(GUIDES, REPO)
     assert problems == [], "\n".join(problems)
+
+
+@pytest.mark.parametrize(
+    ("text", "kept"),
+    [
+        ("a\n```\nb\n```\nc\n", ["a", "c"]),
+        ("a\n````\n```\nb\n```\n````\nc\n", ["a", "c"]),  # shorter fence inside does not close
+        ("a\n```\nb\n~~~\nc\n```\nd\n", ["a", "d"]),  # other character does not close
+        ("a\n~~~~\nb\n~~~\nc\n~~~~~\nd\n", ["a", "d"]),  # a longer closing fence closes
+        ("a\n```\nb\nc\n", ["a"]),  # unclosed fence runs to the end
+    ],
+)
+def test_plain_rows_fence_closing_rules(text: str, kept: list[str]) -> None:
+    assert [line for _, line in plain_rows(text)] == kept
+
+
+def test_plain_rows_counts_rows_from_one_across_fences() -> None:
+    assert plain_rows("a\n```\nb\n```\nc\n") == [(1, "a"), (5, "c")]

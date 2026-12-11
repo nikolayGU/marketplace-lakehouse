@@ -24,7 +24,7 @@
 | Reconcile | Measured, 2026-10-29 для строк, ключей и сумм, 2026-10-30 для значений колонок ([evidence](../../../docs/evidence.md#reconciliation-source-against-silver)) | `make reconcile` | Postgres против живого silver, 7 таблиц: по числу строк, ключам, суммам decimal и отпечатку строки ([`scripts/chaos/lib.sh`](../../../scripts/chaos/lib.sh), [`scripts/reconcile_sql.py`](../../../scripts/reconcile_sql.py)) | локально, нужен стенд; внутри `verify` и некоторых chaos-скриптов | нет |
 | Тесты dbt | Measured, 2026-11-20 ([evidence, Status](../../../docs/evidence.md#status)) | `make dbt-build` | generic и singular тесты gold ([dbt/README.md](../../../dbt/README.md)); результаты в следующем разделе | локально, нужен Trino; DAG Airflow `dbt_build` | да: строит `lake.gold` |
 | `dq_checks` | Measured, 2026-10-29 ([evidence, First live run](../../../docs/evidence.md#first-live-run-2026-10-29)) | DAG `dq_checks` | периодическое сравнение источника, silver и gold ([`airflow/dags/dq_checks.py`](../../../airflow/dags/dq_checks.py), [runbook](../../../docs/runbooks/dq-checks.md)) | Airflow, каждые 15 минут | читает озеро и Postgres, шлёт метрики, таблиц не пишет; хранит счётчики прогонов и позицию CDC как Variable Airflow в `postgres-meta` |
-| Smoke с чистого клона | Measured, зелёный 2026-10-29, последний прогон 2026-11-17 ([evidence, CI and smoke](../../../docs/evidence.md#ci-and-smoke)) | workflow `smoke.yml` | `make bootstrap`, минута реплея, `make verify`, снова `make bootstrap` на закоммиченной выборке ([`smoke.yml`](../../../.github/workflows/smoke.yml)) | CI, вручную и раз в неделю | да, на одноразовом раннере |
+| Smoke с чистого клона | Measured, зелёный 2026-10-29, последний прогон 2026-12-07 ([evidence, CI and smoke](../../../docs/evidence.md#ci-and-smoke)) | workflow `smoke.yml` | `make bootstrap`, минута реплея, `make verify`, снова `make bootstrap` на закоммиченной выборке ([`smoke.yml`](../../../.github/workflows/smoke.yml)) | CI, вручную и раз в неделю | да, на одноразовом раннере |
 
 Полные формулировки самых длинных ячеек колонки «Что проверяет»:
 
@@ -45,9 +45,9 @@
 
 В CI шесть задач: `lint-and-test`, `hadolint`, `alerts-test`, `spark-tests`, `airflow-image` и `minio-images` ([OPERATIONS, CI](../../../OPERATIONS.md#ci)). Workflow smoke останавливается на silver, поэтому gold, цепочка Asset, `dq_checks` и дашборды опираются на ручные прогоны с датой в [evidence, CI and smoke](../../../docs/evidence.md#ci-and-smoke), а не на CI.
 
-## Что не входит в make check и CI { #not-part-of-make-check-or-ci }
+## Что не входит в make check, запускается отдельным workflow CI { #not-part-of-make-check-run-by-its-own-ci-workflow }
 
-У справочника свои unit-тесты в `handbook/tests` и шаг `./build.sh --check` (расхождение схем, офлайн-ссылки, опечатки, unit-тесты). Ни то, ни другое не входит в `make check` и в задачи CI ([`handbook/build.sh`](../../../handbook/build.sh)).
+У справочника свои unit-тесты в `handbook/tests` и шаг `./build.sh --check` (расхождение схем, офлайн-ссылки, опечатки, unit-тесты). Ни то, ни другое не входит в `make check`. В CI их запускает отдельный workflow `handbook`: `./build.sh --check` на каждый pull request и push в `main` ([`handbook.yml`](../../../.github/workflows/handbook.yml), [`handbook/build.sh`](../../../handbook/build.sh)).
 
 ## Как читать результат { #reading-a-result }
 

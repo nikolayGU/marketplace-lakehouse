@@ -62,6 +62,7 @@ nav = [
     "architecture/deployment.md",
     "architecture/concepts.md",
     "architecture/decisions.md",
+    "architecture/docs-as-code.md",
     "architecture/quality.md",
     "architecture/risks.md",
     { "ARCHITECTURE.md" = "repo/ARCHITECTURE.md" },

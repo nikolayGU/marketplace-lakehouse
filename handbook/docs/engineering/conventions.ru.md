@@ -52,7 +52,7 @@ docs: package 23 documentation audit 2026-12-08, completion plan P09
 
 ## Записи решений { #decision-records }
 
-`DECISIONS.md:3` говорит: одна запись на решение, которое кто-то может оспорить. Самая новая запись, ADR-026, состоит из пяти частей: Status, Context, Decision, Alternatives, Consequences (`DECISIONS.md:456`, `DECISIONS.md:459`, `DECISIONS.md:464`, `DECISIONS.md:473`, `DECISIONS.md:477`). Старые короче: из 25 записей Context есть у 22, Alternatives у 7; статус стоит в таблице вверху. Обязательный шаблон нигде не записан: как правило Not proven. Пометка у старой строки говорит, что запись заменяет её часть. Изменение контракта требует записи всегда (`contracts/README.md:3`). Когда её писать: [Процесс изменений](../guides/change-process.md), шаг 3.
+`DECISIONS.md:3` говорит: одна запись на решение, которое кто-то может оспорить. Самая новая запись, ADR-026, состоит из пяти частей: Status, Context, Decision, Alternatives, Consequences (`DECISIONS.md:457`, `DECISIONS.md:460`, `DECISIONS.md:465`, `DECISIONS.md:474`, `DECISIONS.md:478`). Старые короче: из 25 записей Context есть у 22, Alternatives у 7; статус стоит в таблице вверху. Обязательный шаблон нигде не записан: как правило Not proven. Пометка у старой строки говорит, что запись заменяет её часть. Изменение контракта требует записи всегда (`contracts/README.md:3`). Когда её писать: [Процесс изменений](../guides/change-process.md), шаг 3.
 
 ## Закреплённые версии { #pinned-versions }
 
