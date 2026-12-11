@@ -39,5 +39,5 @@
 | [P08](P08-delivery.md) | этап 9: CI, слияние, тег и выпуск (пересмотр 11.12) | решения В-1, В-4...В-12 | не начат |
 | [P09](P09-completion.md) | завершение документации под цель 1 по [аудиту 08.12](audit-2026-12-08/) | исполнен 08.12-11.12, с третьим кругом части Д; [список вычитки](reading-list.md) | `2db0b16`, `ddcd19b`, `3116701`, `8a79094`, `996a9cf`, `ea04686`, `3ab4964`, `4fcfd63` |
 
-Прототипы: [handbook/docs/prototypes.md](../../../handbook/docs/prototypes.md), исходники в
-`handbook/docs/diagrams/prototypes/`. Как открыть сайт и схемы: [handbook/README.md](../../../handbook/README.md).
+Прототипы этапа 1 удалены 11.12.2026 по решению владельца, последняя версия в `89ec05c`
+(`handbook/docs/prototypes.md`, `handbook/docs/diagrams/prototypes/`). Как открыть сайт и схемы: [handbook/README.md](../../../handbook/README.md).
