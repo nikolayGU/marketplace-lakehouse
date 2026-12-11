@@ -151,7 +151,7 @@ readers: "Read by" {
   graf: "Grafana panel Delivery SLA by state\nfct_orders, grouped by customer_state, no date axis" {class: consumer}
 }
 
-h1 -> h2: "oltp_replayer (load, then events)" {class: [flow; hop]}
+h1 -> h2: "replayer (load, then events)" {class: [flow; hop]}
 h2 -> h3: "Debezium shop-connector (WAL, pgoutput)" {class: [flow; hop]}
 h3 -> h4: "spark-bronze stream (bronze_cdc_ingest)" {class: [flow; hop]}
 h4 -> h5: "silver_upsert (Spark MERGE)" {class: [flow; hop]}

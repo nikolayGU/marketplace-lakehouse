@@ -19,7 +19,7 @@ title: |md
 }
 
 pg: "PostgreSQL schema shop\n7 tables" {class: db}
-rp: "oltp_replayer\nINSERT, UPDATE, DELETE" {class: source}
+rp: "replayer\nINSERT, UPDATE, DELETE" {class: source}
 dbz: "Debezium shop-connector\n(Kafka Connect)" {class: transport}
 kafka: "Kafka\noltp.shop.*" {class: transport; shape: queue}
 spark: "spark-bronze\nmicro-batch" {class: bronze}

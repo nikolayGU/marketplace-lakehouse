@@ -46,12 +46,13 @@ that list. Inside the image a skipped test fails the run (`-p no:skipping`).
 ## orders_per_minute
 
 `spark_jobs/orders_per_minute.py`: distinct new orders (`op = 'c'`) per one-minute window of
-`order_purchase_timestamp`, read from Kafka `oltp.shop.orders`, watermark 5 minutes, `update`
-mode, MERGE into `lake.silver.orders_per_minute` (a count only rises). Settings `OPM_*` in
+`order_purchase_timestamp`, read from Kafka `oltp.shop.orders`, watermark 5 minutes, `update` mode,
+MERGE into `lake.silver.orders_per_minute` (a count only rises). Settings `OPM_*` in
 `spark_jobs/settings.py`: source topic, target, checkpoint, watermark, trigger (`processing` every
-`OPM_TRIGGER_SECONDS`, or `available_now`), starting offsets, shuffle partitions (2, frozen in the
-checkpoint on the first run). `make watermark-demo` runs the same code on a lab topic, one
-`available_now` run per batch, into `lake.demo.orders_per_minute`.
+`OPM_TRIGGER_SECONDS`, or `available_now`), shuffle partitions (2, frozen in the checkpoint on the
+first run). Starting offsets are not a setting: the first start reads from `earliest`, later
+starts resume from the checkpoint (`spark_jobs/orders_per_minute.py:144-145`). `make watermark-demo` runs the same code on a lab topic,
+one `available_now` run per batch, into `lake.demo.orders_per_minute`.
 
 Two facts the tests pin: Spark drops a late row against the watermark of the *previous* batch, so
 the batch that moves the watermark still accepts the late event (one batch of grace); and the batch

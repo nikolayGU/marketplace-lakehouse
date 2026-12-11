@@ -2,8 +2,10 @@
 
 [![ci](../../actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
 
+Status: a closed study project, rarely maintained; changes ship as a new release (a git tag).
+
 A small but real data platform. It replays two years of real marketplace transactions (the public
-Olist dataset, about 96 000 orders, 7 tables) through PostgreSQL, captures every change with
+Olist dataset, about 99 000 orders, 7 tables) through PostgreSQL, captures every change with
 Debezium, and streams it through Kafka and Spark into an Iceberg lakehouse. Trino and dbt build
 tested marts for Superset and Grafana. After the failure scenarios, silver still equals the source
 by rows, keys and decimal sums. It runs on a 16 GB laptop and is meant to be broken
@@ -23,8 +25,8 @@ Status of every component, with dates and sources: [docs/evidence.md](docs/evide
 - **Alerts:** 16 rules, 7 shown firing live with the time to fire, the rest by `promtool`.
 - **Maintenance:** bronze data files 595 to 30 and `silver.orders` snapshots 38 to 15, row counts
   equal, 2026-10-29.
-- **Clean clone:** `smoke.yml` finished green in 9 to 11 minutes on 2026-10-29, last green run
-  2026-11-17.
+- **Clean clone:** `smoke.yml` finished green in 9 to 11 minutes on 2026-10-29
+  ([workflow runs](../../actions/workflows/smoke.yml)).
 - **BI access:** Superset and Grafana read the gold marts only (`lake_ro`), not silver.
 - **Performance:** `silver_upsert` merge of 7 tables median 28.5 s over 23 runs, `dbt build` median
   25.0 s over 26 runs; bronze 559 742 rows in 41.7 MiB (2026-11-21):
@@ -99,12 +101,13 @@ All ports and profiles: [OPERATIONS.md](OPERATIONS.md#ports-all-on-127001). Full
 The quick start ends at silver. Gold and the dashboard are one more step: `make dbt-build` (seed,
 run and test `lake.gold` through Trino), then `make up PROFILE=bi` for Superset. Run
 `make dbt-build` by hand only with Airflow down, or with `dbt_build` paused and no
-`iceberg_maintenance` run in flight: gold takes one writer at a time. With the `orchestrate`
+`iceberg_maintenance` or `iceberg_orphans` run in flight (both take the `gold_writers` pool; `iceberg_orphans` is
+paused, ADR-025): gold takes one writer at a time. With the `orchestrate`
 profile the `dbt_build` DAG builds gold after every merge of `silver_upsert` once both DAGs are
-unpaused (DAGs start paused); on a stack at rest trigger it once:
-[OPERATIONS, Airflow](OPERATIONS.md#airflow). This step is not covered by `smoke.yml` and is not
-proven on the sample: the gold runs in [evidence](docs/evidence.md) were on the full dataset. To
-stop and start the whole stack, see [OPERATIONS, Daily commands](OPERATIONS.md#daily-commands).
+unpaused (DAGs start paused); on a stack at rest trigger it once: [OPERATIONS,
+Airflow](OPERATIONS.md#airflow). This step is not covered by `smoke.yml` and is not proven on the
+sample: the gold runs in [evidence](docs/evidence.md) were on the full dataset. To stop and start
+the whole stack, see [OPERATIONS, Daily commands](OPERATIONS.md#daily-commands).
 
 ## Business layer
 
@@ -121,12 +124,11 @@ primary keys, decimal sums and a fingerprint of every column. Invalid events lan
 `silver.quarantine`. dbt tests run with every gold build; the `dq_checks` DAG runs every 15 minutes
 and says `in flight` instead of a false failure while CDC stands.
 
-CI has 6 jobs: `lint-and-test` (`setup-java` Java 17 for the local Spark tests, `ruff`, `mypy`,
-`sqlfluff`, `yamllint`, `dbt parse`, `pytest tests/unit`, `gitleaks`), `hadolint`, `alerts-test`,
-`spark-tests`, `airflow-image` and `minio-images`; last green run
-[44899782065](../../actions/runs/44899782065). `smoke.yml` walks the clean-clone path on the
-sample but stops at silver: gold, the Asset chain, `dq_checks` and the dashboards are proven by the
-dated manual runs in [evidence](docs/evidence.md#ci-and-smoke), not by CI.
+CI has 6 jobs: `lint-and-test`, `hadolint`, `alerts-test`, `spark-tests`, `airflow-image` and
+`minio-images`; what each runs: [OPERATIONS, CI](OPERATIONS.md#ci); runs: [ci
+workflow](../../actions/workflows/ci.yml). `smoke.yml` walks the clean-clone path on the sample but
+stops at silver: gold, the Asset chain, `dq_checks` and the dashboards are proven by the dated
+manual runs in [evidence](docs/evidence.md#ci-and-smoke), not by CI.
 
 ## Limits and security
 

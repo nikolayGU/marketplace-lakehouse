@@ -30,7 +30,9 @@ In one minute:
 
 No alert watches the disk. Its runbook is [disk-full](../../../docs/runbooks/disk-full.md): the first four steps only read. Not proven live: no full disk was run on this stack.
 
-The runbooks of `FreshnessAbove15m` and `DqChecksStale` start with `docker compose ps airflow-scheduler`. From the repository root that command fails without `-f docker/compose.yaml`; `make status` runs it with the right files.
+The runbooks of `FreshnessAbove15m` and `DqChecksStale` start with `docker compose ps airflow-scheduler`. From the repository root it works, because `.env` is created from `.env.example` and that file sets `COMPOSE_PROJECT_NAME=lakehouse` (`.env.example:3`), and the project name is enough for `ps`. From another directory it fails with "no configuration file provided". `make status` shows the containers of all profiles (`Makefile:48-49`).
+
+The on-call engineer may unpause `dq_checks` without the approval of the owner of the data platform, if the pause is not needed by work in progress (a chaos scenario, a DAG edit): ask whoever paused it first. `dq_checks` writes no table: it reads bronze, silver, gold and Postgres, keeps its counters in Airflow Variables and sends metrics (`airflow/dags/dq_checks.py:16` (`statsd`), `airflow/dags/dq_checks.py:66` (`Variable.set`)). Pausing any DAG still needs the owner's approval ([change process](../guides/change-process.md#what-writes-data-and-who-approves)).
 
 ## Severity
 
@@ -43,11 +45,11 @@ Severity routes nothing, because there is no Alertmanager. Not proven: who react
 | What | How | Source |
 |---|---|---|
 | Any container | `make logs S=<service>`, that is `compose logs -f --tail=200` | `Makefile:51` (`logs`) |
-| Airflow task | The UI at `http://127.0.0.1:8090`; without `AIRFLOW_API_SECRET_KEY` the UI shows no task log | `OPERATIONS.md:73` (`8090`), `OPERATIONS.md:536` (`AIRFLOW_API_SECRET_KEY`) |
+| Airflow task | The UI at `http://127.0.0.1:8090`; without `AIRFLOW_API_SECRET_KEY` the UI shows no task log | `OPERATIONS.md:73` (`8090`), `OPERATIONS.md:537` (`AIRFLOW_API_SECRET_KEY`) |
 | Spark | UI on 4040 (bronze), 4041 (bronze metrics), 4042 (silver, only while `make silver` runs), 4043 (`orders_per_minute`, profile `stateful`) | `OPERATIONS.md:67` (`4040`), `OPERATIONS.md:71` (`4043`) |
 | Kafka Connect | `make connector-status`, then `make logs S=kafka-connect`; the API is on 8083 | `Makefile:118` (`connector-status`), `OPERATIONS.md:63` (`8083`) |
 | Rotation | `json-file`, 20 MB, 3 files (`docker/compose.yaml:12-16`), on every service: through `x-common` (`docker/compose.yaml:20`) or directly on the five one-shot jobs. No test checks it | `docker/compose.yaml:15` (`max-size`), `docker/compose.yaml:16` (`max-file`) |
-| CI smoke | On failure the artifact `smoke-logs` holds the container state and the last 200 log lines of every service | `OPERATIONS.md:839` (`smoke-logs`) |
+| CI smoke | On failure the artifact `smoke-logs` holds the container state and the last 200 log lines of every service | `OPERATIONS.md:849` (`smoke-logs`) |
 
 ## Reload data (backfill)
 
@@ -55,17 +57,17 @@ There is no backfill by date in Airflow: all five DAGs have `catchup=False` (`ai
 
 | Path | What it does and what it does not | Writes |
 |---|---|---|
-| `make cdc-snapshot`, or `make cdc-snapshot TABLES="shop.orders"` | Asks the running connector for an incremental snapshot: the source is re-read into the topics as `op=r`, the slot and offsets stay put (`connect/snapshot.sh:3`). A key that silver already holds with a streamed LSN is not changed by a snapshot: it catches up with its next streamed change (`OPERATIONS.md:245`, ADR-019) | The source database (a signal row in `cdc.debezium_signal` and watermark rows per chunk, ADR-019), then the Kafka topics, bronze and, at the next `silver_upsert` run, silver |
+| `make cdc-snapshot`, or `make cdc-snapshot TABLES="shop.orders"` | Asks the running connector for an incremental snapshot: the source is re-read into the topics as `op=r`, the slot and offsets stay put (`connect/snapshot.sh:3`). A key that silver already holds with a streamed LSN is not changed by a snapshot: it catches up with its next streamed change (`OPERATIONS.md:246`, ADR-019) | The source database (a signal row in `cdc.debezium_signal` and watermark rows per chunk, ADR-019), then the Kafka topics, bronze and, at the next `silver_upsert` run, silver |
 | `dbt build ... --select mart_daily_sales --full-refresh`, from silver | Rebuilds the whole mart; `make dbt-build` does not pass the flag. The command is in step 9 of [Add a dbt model, metric or gold column](../guides/add-dbt-model.md). Not proven: no commit adds a column to that mart | `lake.gold` |
-| Quarantine | Quarantined events are not retried. A key silver never received arrives with its next change or with a snapshot of its table. A quarantined delete needs a hand fix that the owner of the data platform approves (`OPERATIONS.md:247`) | Nothing by itself |
+| Quarantine | Quarantined events are not retried. A key silver never received arrives with its next change or with a snapshot of its table. A quarantined delete needs a hand fix that the owner of the data platform approves (`OPERATIONS.md:248`) | Nothing by itself |
 
 ## Do not do without approval
 
 Each action below needs an explicit yes from the owner of the data platform, every time, as [change process](../guides/change-process.md#what-writes-data-and-who-approves) and [OPERATIONS](../../../OPERATIONS.md#maintenance) say.
 
-- `make nuke` (`OPERATIONS.md:140`), deleting volumes, a checkpoint or a bucket, `expire_snapshots`, `remove_orphan_files` ([OPERATIONS, Maintenance](../../../OPERATIONS.md#maintenance), [disk-full](../../../docs/runbooks/disk-full.md), step 4).
+- `make nuke` (`OPERATIONS.md:141`), deleting volumes, a checkpoint or a bucket, `expire_snapshots`, `remove_orphan_files` ([OPERATIONS, Maintenance](../../../OPERATIONS.md#maintenance), [disk-full](../../../docs/runbooks/disk-full.md), step 4).
 - Dropping the replication slot or the `connect-offsets` topic: this forces a new initial snapshot, and the events between the old and the new slot are gone ([connector-failed](../../../docs/runbooks/connector-failed.md), step 6, and [slot-wal-growth](../../../docs/runbooks/slot-wal-growth.md), step 5).
-- Removing the protection of a table, or dropping a table on Lakekeeper: it removes the files (`OPERATIONS.md:412` (`blast-radius`)).
+- Removing the protection of a table, or dropping a table on Lakekeeper: it removes the files (`OPERATIONS.md:413` (`blast-radius`)).
 - `make silver` and the full `make verify`: both write silver. `make verify-fast` only reads.
 - `make replay-burst`, `make replay-start`, `make replay-live`, `make replay-reset`.
 - Settings of the source database or the connector.

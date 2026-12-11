@@ -1,24 +1,28 @@
 # dq_checks did not run, compare or see a rebuild (DqChecksStale, SilverGoldNotCompared, GoldStaleAtRest)
 
 `dq_checks` runs every 15 minutes and sends every `lakehouse_dq_*` gauge, so alerts on them lag by
-up to that much. A red `dq_checks` task is a different thing (a verdict, not a stopped DAG): see
-[A red dq_checks task](#a-red-dq_checks-task). A red run also fires `AirflowDagFailed` (`airflow-dag-failed.md`).
+up to that much. A red `dq_checks` task is a different thing (a verdict, not a stopped DAG): see [A
+red dq_checks task](#a-red-dq_checks-task). A red run also fires `AirflowDagFailed`
+([`airflow-dag-failed.md`](airflow-dag-failed.md)).
 
 ## DqChecksStale
 
 Symptom: alert `DqChecksStale` (warn). `cause="stale"`: the last
 `lakehouse_dq_last_run_timestamp_seconds` is older than 30 minutes. `cause="gone"`: the series is
-absent for 15 minutes. The stamp is sent by the last task `report`, so a failing `report` stops
+absent for 15 minutes. The stamp is sent by the task `report`, so a failing `report` stops
 it even when the other tasks are green.
 
 1. Is `dq_checks` unpaused and is the scheduler up? In Airflow (`http://127.0.0.1:8090`) or
    `docker compose ps airflow-scheduler`. A paused DAG or a stopped scheduler is the usual cause.
 2. `airflow dags list-runs dq_checks`. A run in flight when the host slept fails on wake:
-   `airflow-dag-failed.md`, step 2.
+   [`airflow-dag-failed.md`](airflow-dag-failed.md), step 2.
 3. `report` red: its log has the query that failed. The task only reads Trino, so check `trino`
    and `minio` with `make status`.
-4. Not a fault: a `dq_checks` paused on purpose (a chaos script pauses it). Unpause it when that work is
-   done.
+4. Not a fault: a `dq_checks` paused on purpose (a chaos script pauses it). The on-call engineer may
+   unpause it (`airflow dags unpause dq_checks` in the scheduler container) when the pause is not
+   needed by work in progress, a chaos scenario or an edit of a DAG: ask whoever paused it first.
+   The DAG writes no table: it reads bronze, silver, gold and Postgres, keeps its counters in Airflow
+   Variables and sends metrics. Pausing any DAG still needs the approval of the owner of the data platform.
 
 Reproduce: pause `dq_checks` and wait 30 minutes. Not run live: covered by promtool
 (`make alerts-test`).
@@ -49,8 +53,8 @@ in a row (30 minutes) found nothing in flight and a gold table older than the la
 silver (by Iceberg snapshots), or the incremental mart behind `fct_orders`. One run can be the
 build on its way: `dbt_build` takes under a minute.
 
-1. `dbt_build` paused or red: `airflow dags list-runs dbt_build`. Red: `airflow-dag-failed.md`,
-   step 4.
+1. `dbt_build` paused or red: `airflow dags list-runs dbt_build`. Red:
+   [`airflow-dag-failed.md`](airflow-dag-failed.md), step 4.
 2. A paused `dbt_build` loses the Asset event `lake.silver` and does not replay it on unpause.
    Trigger it once by hand: `airflow dags trigger dbt_build`. Why:
    OPERATIONS.md, "Airflow" (the 2026-11-06 run).
@@ -60,7 +64,7 @@ build on its way: `dbt_build` takes under a minute.
 4. The count is in the log: `dq gold_stale_runs=<n>`. It falls to 0 once gold is rebuilt.
 
 Limits: it compares commit times, not the snapshot dbt read; both only miss an alert, they do not
-raise a false one (`../evidence.md#alerts-and-time-to-fire`).
+raise a false one ([Alerts and time to fire](../evidence.md#alerts-and-time-to-fire)).
 
 Reproduce: not run live: covered by promtool (`make alerts-test`); the lost Asset event itself
 happened in scenario 10b.
@@ -121,14 +125,22 @@ How to read each red task:
    the last `silver_upsert` log and the quarantine.
 2. `silver_matches_postgres`: counts differ although bronze has been quiet for 5 minutes, silver
    merged its latest snapshot and CDC is not stalled, so a change never reached silver. `make
-   verify` (with the scheduler stopped) shows the offsets and the counts. Differences with
+   verify-fast` checks the offsets and shows the counts: it only reads and runs with the scheduler
+   up. The full `make verify` also merges silver, so it refuses while the scheduler runs
+   (`scripts/verify.sh:42-51`); stopping the scheduler (and pausing `silver_upsert` first) is an
+   action on the stand that needs the approval of the owner of the data platform. Differences with
    `at_rest=False` are normal during a replay burst and do not fail the task.
 3. `reconcile_values`, a pair other than `source_gold`: a value or a key differs at rest. The log
-   names the pair, the table and the first 20 keys with the reason.
+   names the pair, the table and the first 20 keys with the reason. For a source-silver pair
+   `make reconcile` repeats the comparison and only reads. For a silver-gold pair read the last
+   `dbt_build` log (`airflow dags list-runs dbt_build`); if gold is older than silver, trigger it
+   once (`airflow dags trigger dbt_build`), as for `GoldStaleAtRest` above.
 4. `reconcile_values` with `source_gold mart_daily_sales_gmv`: GMV of a purchase date in the mart
-   differs from Postgres at rest; the log names the dates. While neither `silver_upsert` nor
-   `dbt_build` runs,
-   `cd dbt && uv run dbt build --profiles-dir . --target dev --select mart_daily_sales --full-refresh`
+   differs from Postgres at rest; the log names the dates. With the approval of the owner of the
+   data platform (a hand build writes `lake.gold`), `dbt_build` paused and none of the writers
+   (`silver_upsert` and the silver tasks of `iceberg_maintenance` and `iceberg_orphans` in the pool
+   `lake_writers`; `dbt_build` and the gold tasks of the same two DAGs in the pool `gold_writers`)
+   running, `cd dbt && uv run dbt build --profiles-dir . --target dev --select mart_daily_sales --full-refresh`
    rebuilds the mart. A wrong filter in `int_daily_sales` needs a fix of the model. A seller moved
    to another state does not change GMV per day; only the full recompute test sees it.
 5. `dq reconcile_gmv_failed=1` in the log: a failed GMV step (the `MART_UPDATED` read, the CDC

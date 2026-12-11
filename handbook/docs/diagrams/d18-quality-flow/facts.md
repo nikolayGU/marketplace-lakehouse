@@ -6,7 +6,7 @@ Scope: the data path from the PostgreSQL source to the Superset and Grafana cons
 
 | Node or label | file:line | Quote |
 |---|---|---|
-| oltp_replayer: INSERT, UPDATE, DELETE; edge DML | `AR:18`, `oltp/replayer/replay.py:1` | `RP["oltp_replayer<br/>(host, bursts)"] --> PG[("PostgreSQL<br/>schema shop")]`; "writing real INSERT, UPDATE and DELETE into `shop`" |
+| replayer: INSERT, UPDATE, DELETE; edge DML | `AR:18`, `oltp/replayer/replay.py:1` | `RP["replayer<br/>(host, bursts)"] --> PG[("PostgreSQL<br/>schema shop")]`; "writing real INSERT, UPDATE and DELETE into `shop`" |
 | PostgreSQL schema shop, 7 tables | `connect/shop-connector.json:16`, `AR:133` | `"table.include.list": "shop.customers,shop.sellers,shop.products,shop.orders,shop.order_items,shop.payments,shop.reviews"` |
 | Debezium shop-connector (Kafka Connect); edge WAL, slot | `connect/shop-connector.json:11-14` | `"plugin.name": "pgoutput"`, `"slot.name": "shop_slot"` |
 | Kafka oltp.shop.*; edge change events | `connect/shop-connector.json:11`, `SU:1`, `streaming/spark_jobs/bronze_cdc_ingest.py:1` | `"topic.prefix": "oltp"`; "Kafka `oltp.shop.*` -> `lake.bronze.cdc_events`" |
@@ -17,7 +17,7 @@ Scope: the data path from the PostgreSQL source to the Superset and Grafana cons
 | silver.*, 7 tables; edge MERGE | `contracts/silver/` (7 files), `SU:8` | customers, order_items, orders, payments, products, reviews, sellers; "Events silver cannot type go to `silver.quarantine`" |
 | dbt_build, dbt on Trino; edge Asset event | `airflow/dags/dbt_build.py:1`, `:15`, `dbt/profiles.yml:6`, `AR:38` | "dbt build of lake.gold after every silver merge (Asset lake.silver, ADR-011)"; `schedule=[Asset(SILVER_ASSET_NAME)]`; `type: trino` |
 | lake.gold, fct, dim, mart | `AR:97`, `OP:318` | "`select` on the `lake_ro.gold` tables `fct_*`, `dim_*` and `mart_*` only" |
-| Superset, Trino user superset, catalog lake_ro; edge read lake_ro.gold | `AR:118-119`, `OP:310`, `OP:318`, `README.md:28` | "It reads `lake_ro.gold` as the Trino user `superset`"; "`lake_ro` (`docker/trino/etc/catalog/lake_ro.properties`)" |
+| Superset, Trino user superset, catalog lake_ro; edge read lake_ro.gold | `AR:118-119`, `OP:310`, `OP:318`, `README.md:30` | "It reads `lake_ro.gold` as the Trino user `superset`"; "`lake_ro` (`docker/trino/etc/catalog/lake_ro.properties`)" |
 | Grafana: Marketplace reads gold, Pipeline health reads Prometheus; edge Marketplace | `observability/grafana/dashboards/marketplace.json:3`, `:28`, `observability/grafana/dashboards/pipeline-health.json:3`, `:20-22`, `AR:111-114` | `"title": "Marketplace"`, "GMV from lake_ro.gold.mart_daily_sales"; `"title": "Pipeline health"`, datasource `"type": "prometheus"` |
 
 ## Checks (green dashed edges)
@@ -28,7 +28,7 @@ Scope: the data path from the PostgreSQL source to the Superset and Grafana cons
 | Silver contract, contracts/silver/*.json | `SU:117-121`, `SU:8` | the contract decides `unparsed_envelope`, `unknown_op`, `null_key`, `type_mismatch`, `null_required`; "Events silver cannot type go to `silver.quarantine`" |
 | MERGE by key, newest LSN wins | `SU:133-135` | "One row per primary key, the newest event. Newest is the highest LSN." |
 | reconcile, 7 tables; dq_checks every 15 min | `scripts/verify.sh:69`, `airflow/dags/dq_checks.py:71`, `dq_checks.py:3`, `OP:566` | `reconcile` failing gives `fail "silver differs from Postgres ..."`; `schedule="*/15 * * * *"`; "Fails the run: a primary key twice in a silver table; live row counts that differ from Postgres" |
-| dbt tests, warn or error | `dbt/tests/_tests.yml:5-21`, `dbt/README.md:40-47` | "warn above 0, error above var payments_mismatch_error_if"; "Error on any row" for the mart and soft-delete tests |
+| dbt tests, warn or error | `dbt/tests/_tests.yml:5-21`, `dbt/README.md:41-48` | "warn above 0, error above var payments_mismatch_error_if"; "Error on any row" for the mart and soft-delete tests |
 | Gold freshness, gold rebuilt after silver | `dq_checks.py:13-16`, `AL:172-178` | "runs in a row at rest in which gold was not rebuilt after the last data commit of silver ... `lakehouse.dq.gold_stale_runs` (alert GoldStaleAtRest)" |
 
 ## Red branches (red edges)
@@ -73,7 +73,7 @@ The step and check pages are chosen by topic, not quoted from code; each target 
 
 - Six of the 13 alerts are drawn. `ContainerRestarting`, `SparkRestartLoop`, `SlotWalHeldIdle`, `DqChecksStale`, `CdcStalledSourceWrites`, `ScrapeTargetDown` and `SilverGoldNotCompared` are not on this diagram.
 - `AirflowDagFailed` is drawn from the failed `dq_checks` run and from a `dbt_build` test error. It fires on any failed DAG run (`AL:198-208`); `silver_upsert` has one retry, so a run that ends `success` after the retry does not fire it (`docs/runbooks/airflow-dag-failed.md:28-29`).
-- A dbt test at `warn` does not fail the build; only `error` does (`dbt/README.md:40-47`). The red edge is the error case.
+- A dbt test at `warn` does not fail the build; only `error` does (`dbt/README.md:41-48`). The red edge is the error case.
 - Lakekeeper and MinIO share one node, linked to bronze with a dashed line; silver and gold use them the same way and are not drawn again. MinIO and Trino are named in text only (no logo).
 - The silver lag alert measures the age of the oldest bronze snapshot silver has not merged (`OP:678`), so its edge starts at `silver_upsert`.
 - The quarantine node is a failed condition without an alert and without a runbook; the diagram does not draw an alert for it.

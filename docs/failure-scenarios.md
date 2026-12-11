@@ -44,8 +44,8 @@ kill came 4 s after `offsets/80` was written, while the first stage of batch 80 
 reached MinIO.
 What monitoring shows: the container exits and stays down until it is started again (`docker
 kill` counts as a manual stop, the restart policy does not apply). The `:4041` endpoint goes away
-with the driver, so since W4 Prometheus scrapes it, the scrape
-fails (`up` = 0) and Prometheus marks `spark_streaming_last_batch_timestamp` stale: Grafana shows
+with the driver, so the Prometheus scrape of it fails (`up` = 0) and Prometheus marks
+`spark_streaming_last_batch_timestamp` stale: Grafana shows
 no data, not an old timestamp.
 `SparkNoBatch5m` written as `time() - spark_streaming_last_batch_timestamp > 300` alone
 would never fire here, so it also needs `absent(spark_streaming_last_batch_timestamp)`, for 5

@@ -39,13 +39,13 @@ Memory is the `deploy.resources.limits.memory` line of the service; the port is 
 | kafka-ui | tools `:870` | 400M `:881` | 8085 `:877` |
 
 All lines are in `docker/compose.yaml`. "no port" means the service has no `ports:` key.
-One-shot jobs: `compose.yaml:3-6`, `ARCHITECTURE.md:193-194`.
+One-shot jobs: `compose.yaml:3-6`, `ARCHITECTURE.md:194-195`.
 
 ## Group labels and notes
 
 | Text on the diagram | Source | Quote |
 |---|---|---|
-| Host: one laptop, WSL2 capped at 12 GB | `README.md:74`, `ARCHITECTURE.md:195` | "use WSL2 with 12 GB (`.wslconfig`)"; "WSL2 is capped at 12 GB" |
+| Host: one laptop, WSL2 capped at 12 GB | `README.md:76`, `ARCHITECTURE.md:196` | "use WSL2 with 12 GB (`.wslconfig`)"; "WSL2 is capped at 12 GB" |
 | Every published port is bound to 127.0.0.1 (BIND_IP) | `OPERATIONS.md` section "Ports (all on 127.0.0.1)", `docker/compose.yaml:1-2` | "every published port is bound to `${BIND_IP}`" |
 | core: make start; 7680M without oltp-replayer and one-shot jobs (OPERATIONS.md gives the date 2026-11-10; the diagram has no dates) | `Makefile:36-37`, `OPERATIONS.md:27` | "`core` without `oltp-replayer` 7680 ... one-shot jobs not counted" |
 | query: with make start; 3584M | `Makefile:37`, `OPERATIONS.md:27` | `--profile core --profile query up -d ... trino`; "`trino` 3584" |
@@ -54,7 +54,7 @@ One-shot jobs: `compose.yaml:3-6`, `ARCHITECTURE.md:193-194`.
 | bi: make up PROFILE=bi; 1792M = superset 1280M + superset-mcp 512M; superset-init (1024M, one-shot) is not in the sum (OPERATIONS.md says "~1.8 GB", "1024M while `superset-init` runs") | `OPERATIONS.md:28` | "~1.8 GB of limits (superset 1280M, superset-mcp 512M)" |
 | stateful: make up PROFILE=stateful; +1792M (OPERATIONS.md says "+1.75 GB") | `OPERATIONS.md:29` | "+1.75 GB limit" |
 | tools: make up PROFILE=tools; +400M (OPERATIONS.md says "+0.4 GB") | `OPERATIONS.md:30` | "`make up PROFILE=tools` ... +0.4 GB" |
-| jobs: Airflow silver_upsert every 5 min, or make silver | `ARCHITECTURE.md:188`, `airflow/dags/silver_upsert.py:30`, `:52`, `Makefile:113` | "`jobs` for the one-shot `spark-silver` that Airflow launches"; `schedule="*/5 * * * *"`; `merge = DockerOperator(`; `make silver` runs the same container by hand (`$(COMPOSE) --profile core run --rm --no-deps spark-silver`) |
+| jobs: Airflow silver_upsert every 5 min, or make silver | `ARCHITECTURE.md:189`, `airflow/dags/silver_upsert.py:30`, `:52`, `Makefile:113` | "`jobs` for the one-shot `spark-silver` that Airflow launches"; `schedule="*/5 * * * *"`; `merge = DockerOperator(`; `make silver` runs the same container by hand (`$(COMPOSE) --profile core run --rm --no-deps spark-silver`) |
 | Note: all profiles except tools together, 20 containers, measured at rest (the diagram gives no date or figure; OPERATIONS.md: 2026-11-10, 6.0 GiB) | `OPERATIONS.md:32` | "All profiles except `tools` ran together on 2026-11-10: 20 containers, 6.0 GiB in `docker stats` at rest" |
 | Note: 14496 MiB of limits | `OPERATIONS.md:27` | "14.2 GB limits (14496 MiB on 2026-11-10: `core` without `oltp-replayer` 7680, `trino` 3584, `orchestrate` 2100, `obs` 1132" |
 

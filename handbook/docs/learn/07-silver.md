@@ -95,7 +95,7 @@ Trino 483 добавляет свою границу: минимальный с�
 
 Слияние идёт в `foreachBatch`: `streaming/spark_jobs/silver_upsert.py:324` (`foreachBatch`). Spark вызывает функцию на каждый микропакет и может вызвать её снова для пакета, коммит которого не записан: `By default, foreachBatch provides only at-least-once write guarantees` ([Spark 3.5.9, ForeachBatch](https://spark.apache.org/docs/3.5.9/structured-streaming-programming-guide.html#foreachbatch)). Пропуск эпохи из [урока 5](05-spark-bronze.md) работает у потокового приёмника Iceberg, а `MERGE` внутри пакета он не покрывает (ADR-021). Поэтому повтор безвреден только благодаря условию `newer`.
 
-У checkpoint silver один писатель: `OPERATIONS.md:573` (`silver`). Пока `silver_upsert` не на паузе, `make silver` и `make verify` без согласия владельца стенда не запускают: два процесса на одном checkpoint.
+У checkpoint silver один писатель: `OPERATIONS.md:574` (`silver`). Пока `silver_upsert` не на паузе, `make silver` и `make verify` без согласия владельца стенда не запускают: два процесса на одном checkpoint.
 
 ### Обслуживание
 

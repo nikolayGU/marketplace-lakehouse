@@ -7,32 +7,32 @@ maps to a file in this repository. Paths are relative to the repository root.
 
 | Node on the diagram | Source (file:line) | Quote |
 |---|---|---|
-| Data analyst | `ARCHITECTURE.md:116` | "Superset is the main BI layer ... a dashboard `Marketplace`" (the person is a role, not a service) |
-| Data / platform engineer | `README.md:168`, `docker/compose.yaml:541`, `:648` | "New engineer, 1 h" at `README.md:168` (weak source: the person is a role; Airflow UI is published on `:8090`, Grafana on `:3000`) |
+| Data analyst | `ARCHITECTURE.md:117` | "Superset is the main BI layer ... a dashboard `Marketplace`" (the person is a role, not a service) |
+| Data / platform engineer | `README.md:170`, `docker/compose.yaml:541`, `:648` | "New engineer, 1 h" at `README.md:170` (weak source: the person is a role; Airflow UI is published on `:8090`, Grafana on `:3000`) |
 | oltp-replayer (side component, host process or container, started on request) | `docker/compose.yaml:425`, `Makefile:36`, `:74`, `:77`, `DECISIONS.md:218` | "`make start` brings up `core` without the replayer container"; `make replay-burst` "on the host"; `make replay-live` "the oltp-replayer container" (ADR-016) |
 | postgres-oltp | `docker/compose.yaml:57`, `:62` | `postgres-oltp:`, `postgres -c wal_level=logical` |
-| schema shop, 7 tables | `connect/shop-connector.json:16`, `README.md:6` | `"table.include.list": "shop.customers,shop.sellers,...,shop.reviews"` |
+| schema shop, 7 tables | `connect/shop-connector.json:16`, `README.md:8` | `"table.include.list": "shop.customers,shop.sellers,...,shop.reviews"` |
 | kafka-connect (Debezium PostgreSQL connector) | `docker/compose.yaml:122`, `connect/shop-connector.json:4` | `kafka-connect:`, `io.debezium.connector.postgresql.PostgresConnector` |
 | kafka, topics oltp.shop.* | `docker/compose.yaml:85`, `streaming/spark_jobs/settings.py:24` | `kafka:` image `apache/kafka:4.3.1`, `bronze_topic_pattern: str = r"oltp\.shop\..*"` |
 | spark-bronze (bronze_cdc_ingest, 20 s micro-batch) | `docker/compose.yaml:302`, `streaming/spark_jobs/settings.py:25` | `spark-bronze:`, `bronze_trigger_seconds: int = 20` |
-| spark-orders-per-minute (profile stateful) | `docker/compose.yaml:351`, `:355`, `ARCHITECTURE.md:91` | `profiles: [stateful]`, "keeps a 1-minute window" |
+| spark-orders-per-minute (profile stateful) | `docker/compose.yaml:351`, `:355`, `ARCHITECTURE.md:92` | `profiles: [stateful]`, "keeps a 1-minute window" |
 | lakekeeper (Iceberg REST catalog, used by Spark and Trino) | `docker/compose.yaml:222`, `:247` | "ADR-005: Lakekeeper, the Iceberg REST catalog of Spark and Trino." |
 | postgres-meta (Lakekeeper, Airflow, Superset databases) | `docker/compose.yaml:499` | "postgres-meta belongs to core: the databases of Lakekeeper, Airflow and Superset." |
-| Iceberg tables, catalog lake: bronze.cdc_events | `ARCHITECTURE.md:79` | "appends raw envelopes to `bronze.cdc_events` (Iceberg)" |
-| silver.* (typed, soft deletes, quarantine) | `ARCHITECTURE.md:85` | "unparsable rows to `silver.quarantine`, and runs `MERGE INTO silver.<table>`" |
-| gold (marts, dbt) | `ARCHITECTURE.md:95` | "dbt on Trino builds `stg_*` views, `int_*` models and marts" |
+| Iceberg tables, catalog lake: bronze.cdc_events | `ARCHITECTURE.md:80` | "appends raw envelopes to `bronze.cdc_events` (Iceberg)" |
+| silver.* (typed, soft deletes, quarantine) | `ARCHITECTURE.md:86` | "unparsable rows to `silver.quarantine`, and runs `MERGE INTO silver.<table>`" |
+| gold (marts, dbt) | `ARCHITECTURE.md:96` | "dbt on Trino builds `stg_*` views, `int_*` models and marts" |
 | minio (bucket lakehouse: warehouse/ and checkpoints/) | `.env.example:36`, `docker/minio/create-bucket.sh:4-6`, `docker/compose.yaml:27` | `S3_BUCKET=lakehouse`, `mc mb ... "lake/$S3_BUCKET/warehouse"`, `.../checkpoints`, `CHECKPOINT_ROOT: s3a://${S3_BUCKET}/checkpoints` |
 | airflow (api-server, scheduler, dag-processor) | `docker/compose.yaml:524`, `:557`, `:586` | `airflow-api-server:`, `airflow-scheduler:`, `airflow-dag-processor:` |
-| airflow DAGs silver_upsert, dbt_build, dq_checks, iceberg_maintenance, iceberg_orphans (paused) | `airflow/dags/*.py` (5 files), `airflow/dags/iceberg_orphans.py:1`, `docker/airflow/airflow.env:9`, `ARCHITECTURE.md:100-108` | "weekly search for orphan files ... (ADR-025)", "The DAG is created paused", DAGs start paused |
+| airflow DAGs silver_upsert, dbt_build, dq_checks, iceberg_maintenance, iceberg_orphans (paused) | `airflow/dags/*.py` (5 files), `airflow/dags/iceberg_orphans.py:1`, `docker/airflow/airflow.env:9`, `ARCHITECTURE.md:101-109` | "weekly search for orphan files ... (ADR-025)", "The DAG is created paused", DAGs start paused |
 | spark-silver (Trigger.AvailableNow, MERGE INTO silver) | `docker/compose.yaml:397`, `streaming/spark_jobs/silver_upsert.py:325`, `:160` | `.trigger(availableNow=True)`, `merge into {target} t` |
 | dbt (inside the airflow node text, not a container) | `docker/compose.yaml:527`, `:572`, `docker/airflow/airflow.env:3`, `airflow/dags/dbt_build.py:24-31` | "apache/airflow:3.3.2 + dbt-trino", `AIRFLOW__CORE__EXECUTOR=LocalExecutor`, `BashOperator(`; tasks "run as processes inside the scheduler container" |
 | trino (Iceberg connector) | `docker/compose.yaml:458`, `docker/trino/etc/catalog/lake.properties:4` | `trino:`, `connector.name=iceberg` |
-| superset (profile bi, Marketplace dashboard) | `docker/compose.yaml:755`, `:762`, `ARCHITECTURE.md:116` | `superset:`, `profiles: [bi]`, "a dashboard `Marketplace`" |
+| superset (profile bi, Marketplace dashboard) | `docker/compose.yaml:755`, `:762`, `ARCHITECTURE.md:117` | `superset:`, `profiles: [bi]`, "a dashboard `Marketplace`" |
 | superset-mcp (MCP endpoint, profile bi) | `docker/compose.yaml:834`, `:824` | `superset-mcp:`, "MCP endpoint of Superset" |
 | exporters (JMX, postgres, kafka, StatsD, container-exporter, Spark metrics :4041) | `docker/compose.yaml:664`, `:686`, `:710`, `:730`, `docker/connect/Dockerfile:3` | `kafka-exporter:`, `postgres-exporter:`, `statsd-exporter:`, `container-exporter:`, "-javaagent:<jar>=9404", `targets: ["spark-bronze:4041"]` (`observability/prometheus/prometheus.yml:13-18`) |
-| "scraped from every zone" | `ARCHITECTURE.md:111` | "Prometheus scrapes Kafka, Connect, PostgreSQL ..., the Spark driver ..., Airflow (StatsD) and a small `container-exporter`" |
+| "scraped from every zone" | `ARCHITECTURE.md:112` | "Prometheus scrapes Kafka, Connect, PostgreSQL ..., the Spark driver ..., Airflow (StatsD) and a small `container-exporter`" |
 | prometheus (16 alert rules) | `docker/compose.yaml:610`, `ARCHITECTURE.md:54` | `prometheus:`, "Prometheus<br/>16 alert rules" (16 `- alert:` keys counted in `observability/prometheus/alerts.yml`) |
-| grafana (Pipeline health, Infra, Marketplace dashboard) | `docker/compose.yaml:632`, `ARCHITECTURE.md:113`, `dbt/models/marts/_exposures.yml:39-50` | `grafana:`, "Grafana shows \"Pipeline health\" and \"Infra\"" |
+| grafana (Pipeline health, Infra, Marketplace dashboard) | `docker/compose.yaml:632`, `ARCHITECTURE.md:114`, `dbt/models/marts/_exposures.yml:39-50` | `grafana:`, "Grafana shows \"Pipeline health\" and \"Infra\"" |
 
 ## Edge labels
 
@@ -42,11 +42,11 @@ maps to a file in this repository. Paths are relative to the repository root.
 | postgres-oltp to kafka-connect: logical replication (pgoutput) | `connect/shop-connector.json:12`, `docker/compose.yaml:62` | `"plugin.name": "pgoutput"`, `wal_level=logical` |
 | kafka-connect to kafka: Kafka, JSON | `connect/shop-connector.json:24` | `"value.converter": "org.apache.kafka.connect.json.JsonConverter"` |
 | kafka to spark-bronze: subscribe oltp.shop.* | `streaming/spark_jobs/bronze_cdc_ingest.py:129` | `.option("subscribePattern", settings.bronze_topic_pattern)` |
-| kafka to spark-orders-per-minute: subscribe | `ARCHITECTURE.md:91` | "Spark job `orders_per_minute` ... reads Kafka" |
-| spark-orders-per-minute to silver: upsert | `ARCHITECTURE.md:91` | "upserts into `silver.orders_per_minute`" (continuation of the item) |
-| spark-bronze to bronze: Iceberg append | `ARCHITECTURE.md:79` | "appends raw envelopes to `bronze.cdc_events` (Iceberg)" |
-| spark-silver to tables: reads bronze incrementally, MERGE INTO silver | `ARCHITECTURE.md:82-85` | "reads bronze incrementally (Iceberg streaming source) ... `MERGE INTO silver.<table>`" |
-| trino to tables: reads bronze and silver, writes gold marts | `ARCHITECTURE.md:95`, `:118`, `airflow/dags/lakehouse/sql.py:5-10`, `:52`, `:62`, `:88` | "dbt on Trino builds ... marts"; Superset "reads `lake_ro.gold`"; `from lake.bronze."cdc_events$snapshots"` (snapshot check of silver_upsert), `from lake.bronze.cdc_events` (dq_checks queries) |
+| kafka to spark-orders-per-minute: subscribe | `ARCHITECTURE.md:92` | "Spark job `orders_per_minute` ... reads Kafka" |
+| spark-orders-per-minute to silver: upsert | `ARCHITECTURE.md:92` | "upserts into `silver.orders_per_minute`" (continuation of the item) |
+| spark-bronze to bronze: Iceberg append | `ARCHITECTURE.md:80` | "appends raw envelopes to `bronze.cdc_events` (Iceberg)" |
+| spark-silver to tables: reads bronze incrementally, MERGE INTO silver | `ARCHITECTURE.md:83-86` | "reads bronze incrementally (Iceberg streaming source) ... `MERGE INTO silver.<table>`" |
+| trino to tables: reads bronze and silver, writes gold marts | `ARCHITECTURE.md:96`, `:118`, `airflow/dags/lakehouse/sql.py:5-10`, `:52`, `:62`, `:88` | "dbt on Trino builds ... marts"; Superset "reads `lake_ro.gold`"; `from lake.bronze."cdc_events$snapshots"` (snapshot check of silver_upsert), `from lake.bronze.cdc_events` (dq_checks queries) |
 | Iceberg tables to minio: S3 API | `docker/trino/etc/catalog/lake.properties:11`, `docker/compose.yaml:27` | `s3.endpoint=${ENV:S3_ENDPOINT}`, `CHECKPOINT_ROOT: s3a://${S3_BUCKET}/checkpoints` |
 | trino to lakekeeper: Iceberg REST | `docker/trino/etc/catalog/lake.properties:5-6` | `iceberg.catalog.type=rest`, `iceberg.rest-catalog.uri=${ENV:LAKEKEEPER_URI}` |
 | lakekeeper to postgres-meta: catalog DB | `docker/compose.yaml:234` | `LAKEKEEPER__PG_DATABASE_URL_WRITE: postgresql://...@postgres-meta:5432/...` |
@@ -57,7 +57,7 @@ maps to a file in this repository. Paths are relative to the repository root.
 | grafana queries prometheus: queries | `observability/grafana/provisioning/datasources/prometheus.yml:8` | `url: http://prometheus:9090` |
 | exporters to prometheus: scrape /metrics | `observability/prometheus/prometheus.yml:2`, `:21-33` | `scrape_interval: 15s`, `targets: ["kafka-connect:9404"]` and the other jobs |
 | superset to superset-mcp (plain link) | `docker/compose.yaml:824` | "MCP endpoint of Superset" |
-| analyst views dashboards | `ARCHITECTURE.md:116`, `dbt/models/marts/_exposures.yml:4` | "a dashboard `Marketplace` of 13 charts"; exposure `marketplace_superset` |
+| analyst views dashboards | `ARCHITECTURE.md:117`, `dbt/models/marts/_exposures.yml:4` | "a dashboard `Marketplace` of 13 charts"; exposure `marketplace_superset` |
 | engineer operates airflow, watches grafana | `docker/compose.yaml:541`, `:648` | `"${BIND_IP...}:8090:8080"` (Airflow), `"${BIND_IP...}:3000:3000"` (Grafana); role link, no protocol label |
 
 ## Profiles and the dashed style
@@ -71,7 +71,7 @@ text.
 | Diagram element | Source (file:line) | Quote |
 |---|---|---|
 | Legend "Side component, outside the main data path" (oltp-replayer, started on request) | `Makefile:36-37`, `Makefile:74-77` | `start: ## core without the replayer container, plus trino (ADR-016)`, `replay-live: ## spends the replay budget: the oltp-replayer container plays at REPLAY_SPEED until stopped` |
-| Legend: spark-orders-per-minute (started with `make up PROFILE=stateful`) | `docker/compose.yaml:355`, `ARCHITECTURE.md:91` | `profiles: [stateful]`, "Spark job `orders_per_minute` (profile `stateful`, ADR-024)" |
+| Legend: spark-orders-per-minute (started with `make up PROFILE=stateful`) | `docker/compose.yaml:355`, `ARCHITECTURE.md:92` | `profiles: [stateful]`, "Spark job `orders_per_minute` (profile `stateful`, ADR-024)" |
 | Legend: superset-mcp (started together with superset by `make up PROFILE=bi`) | `docker/compose.yaml:834`, `:838`, `OPERATIONS.md:28` | `superset-mcp:`, `profiles: [bi]`; `OPERATIONS.md:28` "swap orchestrate for bi", "superset 1280M, superset-mcp 512M" |
 | spark-silver text "profile jobs" | `docker/compose.yaml:397`, `:401` | `spark-silver:`, `profiles: [jobs]` |
 | airflow text "profile orchestrate" | `docker/compose.yaml:524`, `:530` | `airflow-api-server:`, `profiles: [orchestrate]` |

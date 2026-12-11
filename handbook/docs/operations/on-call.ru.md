@@ -30,7 +30,9 @@
 
 За диском не следит ни один алерт. Runbook: [disk-full](../../../docs/runbooks/disk-full.md), первые четыре шага только читают. Not proven live: заполненный диск на этом стенде не запускали.
 
-Runbook алертов `FreshnessAbove15m` и `DqChecksStale` начинается с `docker compose ps airflow-scheduler`. Из корня репозитория эта команда не работает без `-f docker/compose.yaml`; `make status` запускает её с нужными файлами.
+Runbook алертов `FreshnessAbove15m` и `DqChecksStale` начинается с `docker compose ps airflow-scheduler`. Из корня репозитория она работает: `.env` создаётся из `.env.example`, а тот задаёт `COMPOSE_PROJECT_NAME=lakehouse` (`.env.example:3`), и для `ps` достаточно имени проекта. Из другой папки команда падает с ошибкой «no configuration file provided». `make status` показывает контейнеры всех профилей (`Makefile:48-49`).
+
+Дежурный может сам снять паузу `dq_checks` без согласия владельца платформы данных, если пауза не нужна идущей работе (хаос-сценарий, правка DAG): сначала спросите того, кто поставил паузу. `dq_checks` не пишет в таблицы: он читает bronze, silver, gold и Postgres, хранит свои счётчики в Variables Airflow и шлёт метрики (`airflow/dags/dq_checks.py:16` (`statsd`), `airflow/dags/dq_checks.py:66` (`Variable.set`)). Ставить паузу любому DAG по-прежнему нужно с согласия владельца ([процесс изменения](../guides/change-process.md#what-writes-data-and-who-approves)).
 
 ## Серьёзность { #severity }
 
@@ -43,11 +45,11 @@ Runbook алертов `FreshnessAbove15m` и `DqChecksStale` начинаетс
 | Что | Как | Источник |
 |---|---|---|
 | Любой контейнер | `make logs S=<service>`, то есть `compose logs -f --tail=200` | `Makefile:51` (`logs`) |
-| Задача Airflow | Интерфейс `http://127.0.0.1:8090`; без `AIRFLOW_API_SECRET_KEY` интерфейс не показывает лог задачи | `OPERATIONS.md:73` (`8090`), `OPERATIONS.md:536` (`AIRFLOW_API_SECRET_KEY`) |
+| Задача Airflow | Интерфейс `http://127.0.0.1:8090`; без `AIRFLOW_API_SECRET_KEY` интерфейс не показывает лог задачи | `OPERATIONS.md:73` (`8090`), `OPERATIONS.md:537` (`AIRFLOW_API_SECRET_KEY`) |
 | Spark | Интерфейс на 4040 (bronze), 4041 (метрики bronze), 4042 (silver, только пока идёт `make silver`), 4043 (`orders_per_minute`, профиль `stateful`) | `OPERATIONS.md:67` (`4040`), `OPERATIONS.md:71` (`4043`) |
 | Kafka Connect | `make connector-status`, затем `make logs S=kafka-connect`; API на 8083 | `Makefile:118` (`connector-status`), `OPERATIONS.md:63` (`8083`) |
 | Ротация | `json-file`, 20 MB, 3 файла (`docker/compose.yaml:12-16`), у каждого сервиса: через `x-common` (`docker/compose.yaml:20`) или напрямую у пяти одноразовых задач. Тест этого не проверяет | `docker/compose.yaml:15` (`max-size`), `docker/compose.yaml:16` (`max-file`) |
-| Smoke в CI | При сбое артефакт `smoke-logs` хранит состояние контейнеров и последние 200 строк лога каждого сервиса | `OPERATIONS.md:839` (`smoke-logs`) |
+| Smoke в CI | При сбое артефакт `smoke-logs` хранит состояние контейнеров и последние 200 строк лога каждого сервиса | `OPERATIONS.md:849` (`smoke-logs`) |
 
 ## Дозаливка (backfill) { #reload-data-backfill }
 
@@ -55,17 +57,17 @@ Runbook алертов `FreshnessAbove15m` и `DqChecksStale` начинаетс
 
 | Путь | Что делает и чего не делает | Что пишет |
 |---|---|---|
-| `make cdc-snapshot` или `make cdc-snapshot TABLES="shop.orders"` | Просит у работающего коннектора инкрементальный снимок: источник перечитывается в топики как `op=r`, слот и offsets остаются на месте (`connect/snapshot.sh:3`). Ключ, который silver уже держит с потоковым LSN, снимок не меняет: он догоняется следующим потоковым изменением (`OPERATIONS.md:245`, ADR-019) | База-источник (строка сигнала в `cdc.debezium_signal` и строки watermark на каждый чанк, ADR-019), затем топики Kafka, bronze и, при следующем запуске `silver_upsert`, silver |
+| `make cdc-snapshot` или `make cdc-snapshot TABLES="shop.orders"` | Просит у работающего коннектора инкрементальный снимок: источник перечитывается в топики как `op=r`, слот и offsets остаются на месте (`connect/snapshot.sh:3`). Ключ, который silver уже держит с потоковым LSN, снимок не меняет: он догоняется следующим потоковым изменением (`OPERATIONS.md:246`, ADR-019) | База-источник (строка сигнала в `cdc.debezium_signal` и строки watermark на каждый чанк, ADR-019), затем топики Kafka, bronze и, при следующем запуске `silver_upsert`, silver |
 | `dbt build ... --select mart_daily_sales --full-refresh`, из silver | Пересобирает витрину целиком; `make dbt-build` флаг не передаёт. Команда в шаге 9 руководства [Добавить модель dbt, метрику или колонку gold](../guides/add-dbt-model.md). Not proven: ни один коммит не добавлял колонку в эту витрину | `lake.gold` |
-| Карантин | События карантина не повторяются. Ключ, которого silver не получал, приходит со следующим изменением или со снимком его таблицы. Событие удаления, попавшее в карантин, правят руками с согласия владельца платформы данных (`OPERATIONS.md:247`) | Само по себе ничего |
+| Карантин | События карантина не повторяются. Ключ, которого silver не получал, приходит со следующим изменением или со снимком его таблицы. Событие удаления, попавшее в карантин, правят руками с согласия владельца платформы данных (`OPERATIONS.md:248`) | Само по себе ничего |
 
 ## Что нельзя без согласования { #do-not-do-without-approval }
 
 Каждое действие ниже требует явного «да» владельца платформы данных, каждый раз, как сказано в [процессе изменения](../guides/change-process.md#what-writes-data-and-who-approves) и в [OPERATIONS](../../../OPERATIONS.md#maintenance).
 
-- `make nuke` (`OPERATIONS.md:140`), удаление томов, checkpoint или bucket, `expire_snapshots`, `remove_orphan_files` ([OPERATIONS, Maintenance](../../../OPERATIONS.md#maintenance), [disk-full](../../../docs/runbooks/disk-full.md), шаг 4).
+- `make nuke` (`OPERATIONS.md:141`), удаление томов, checkpoint или bucket, `expire_snapshots`, `remove_orphan_files` ([OPERATIONS, Maintenance](../../../OPERATIONS.md#maintenance), [disk-full](../../../docs/runbooks/disk-full.md), шаг 4).
 - Удаление слота репликации или топика `connect-offsets`: это вынуждает новый начальный снимок, а события между старым и новым слотом пропадают ([connector-failed](../../../docs/runbooks/connector-failed.md), шаг 6, и [slot-wal-growth](../../../docs/runbooks/slot-wal-growth.md), шаг 5).
-- Снятие защиты таблицы или удаление таблицы в Lakekeeper: он удаляет файлы (`OPERATIONS.md:412` (`blast-radius`)).
+- Снятие защиты таблицы или удаление таблицы в Lakekeeper: он удаляет файлы (`OPERATIONS.md:413` (`blast-radius`)).
 - `make silver` и полный `make verify`: оба пишут в silver. `make verify-fast` только читает.
 - `make replay-burst`, `make replay-start`, `make replay-live`, `make replay-reset`.
 - Настройки базы-источника или коннектора.

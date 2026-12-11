@@ -22,7 +22,7 @@ This guide edits no file. The files below are the ones that decide what you may 
 2. `docker/trino/etc/catalog/lake_ro.properties:9` (`iceberg.security`): the read-only catalog `lake_ro`, same tables as `lake`, no copies. Open [the file](../../../docker/trino/etc/catalog/lake_ro.properties).
 3. `docker/trino/etc/rules.json:12` (`SELECT`): the access rule for the users `grafana` and `superset`: `select` on `fct_*`, `dim_*` and `mart_*` of `lake_ro.gold`. Open [the file](../../../docker/trino/etc/rules.json).
 4. `docker/superset/dashboards/databases/Lakehouse_Trino_lake_ro.yaml:8` (`allow_dml`): the Superset database, with SQL Lab on and writes off. Open [the file](../../../docker/superset/dashboards/databases/Lakehouse_Trino_lake_ro.yaml).
-5. `dbt/models/marts/_core.yml:94` (`is_deleted`): the soft delete column of `fct_order_items`. Open [the file](../../../dbt/models/marts/_core.yml).
+5. `dbt/models/marts/_core.yml:114` (`is_deleted`): the soft delete column of `fct_order_items`. Open [the file](../../../dbt/models/marts/_core.yml).
 
 ## Steps
 
@@ -74,16 +74,16 @@ Use `lake_ro`, not `lake`. Both names point at the same Iceberg tables in the sa
    from fct_order_items where not is_deleted order by order_id, order_item_id limit 5
    ```
 
-   Check: 5 rows, `is_deleted` is `false` in each, see [Query 3](query-gold.md#query-3-live-items). Deletes are soft: `fct_order_items` keeps the deleted items, "kept for canceled GMV; live metrics filter it" (`dbt/models/marts/_core.yml:95` (`filter`)). Without `where not is_deleted` a sum over `price` counts deleted items too. This is not GMV yet. GMV also drops orders whose `order_status` is `canceled` or `unavailable` ([Business metrics, Filters](../data/metrics.md#filters)): for a sum over `price` write `where not is_deleted and order_status not in ('canceled', 'unavailable')`, or read `gmv` from `mart_daily_sales`. In `mart_daily_sales`, `gmv` and `freight_value` count live items of orders that are neither canceled nor unavailable (`dbt/models/docs.md:9` (`GMV`), `dbt/models/marts/_marts.yml:39` (`Freight`)); `canceled_gmv` counts every item of canceled orders, deleted ones included (`dbt/models/docs.md:19` (`Canceled`)). Its `orders_count` counts live orders of every status, canceled included, and puts an order in the state of each of its sellers, deleted items too (`dbt/models/marts/_marts.yml:32` (`deleted`)); an order with sellers in two states lands in both rows. So `orders_count` summed over states exceeds the orders of the day; count orders with `count(*)` on `fct_orders`.
+   Check: 5 rows, `is_deleted` is `false` in each, see [Query 3](query-gold.md#query-3-live-items). Deletes are soft: `fct_order_items` keeps the deleted items, "kept for canceled GMV; live metrics filter it" (`dbt/models/marts/_core.yml:115` (`filter`)). Without `where not is_deleted` a sum over `price` counts deleted items too. This is not GMV yet. GMV also drops orders whose `order_status` is `canceled` or `unavailable` ([Business metrics, Filters](../data/metrics.md#filters)): for a sum over `price` write `where not is_deleted and order_status not in ('canceled', 'unavailable')`, or read `gmv` from `mart_daily_sales`. In `mart_daily_sales`, `gmv` and `freight_value` count live items of orders that are neither canceled nor unavailable (`dbt/models/docs.md:9` (`GMV`), `dbt/models/marts/_marts.yml:39` (`Freight`)); `canceled_gmv` counts every item of canceled orders, deleted ones included (`dbt/models/docs.md:19` (`Canceled`)). Its `orders_count` counts live orders of every status, canceled included, and puts an order in the state of each of its sellers, deleted items too (`dbt/models/marts/_marts.yml:32` (`deleted`)); an order with sellers in two states lands in both rows. So `orders_count` summed over states exceeds the orders of the day; count orders with `count(*)` on `fct_orders`.
 6. Always add `limit` or a `where` on a date. A query with no limit returns every row of the table. Superset caps a result at 10000 rows for the same reason, see below. In SQL Lab write the table as `gold.fct_orders` or pick the schema `gold` in the editor; the CLI session of step 1 already has the schema.
 
 ### Superset SQL Lab
 
-The same read is possible in the browser, in Superset SQL Lab, without a terminal. The database `Lakehouse (Trino lake_ro)` connects as `trino://superset@trino:8080/lake_ro` (`OPERATIONS.md:462` (`superset`)).
+The same read is possible in the browser, in Superset SQL Lab, without a terminal. The database `Lakehouse (Trino lake_ro)` connects as `trino://superset@trino:8080/lake_ro` (`OPERATIONS.md:463` (`superset`)).
 
-- Allowed: `select` on `fct_*`, `dim_*` and `mart_*` of `lake_ro.gold` (`OPERATIONS.md:502` (`select`)). SQL Lab is exposed on this database (`docker/superset/dashboards/databases/Lakehouse_Trino_lake_ro.yaml:4` (`expose_in_sqllab`)).
-- Forbidden: DML (`docker/superset/dashboards/databases/Lakehouse_Trino_lake_ro.yaml:8` (`allow_dml`)) and CTAS (`docker/superset/dashboards/databases/Lakehouse_Trino_lake_ro.yaml:6` (`allow_ctas`)). Trino refuses the staging views `stg_*` and `int_*` and the seed `category_translation` too (`OPERATIONS.md:318` (`stg_`)).
-- Limits: 10000 rows per result (`docker/superset/superset_config.py:24` (`SQL_MAX_ROW`)); chart data is cached for 300 s, so a chart can lag by that much (`OPERATIONS.md:498` (`300`)).
+- Allowed: `select` on `fct_*`, `dim_*` and `mart_*` of `lake_ro.gold` (`OPERATIONS.md:503` (`select`)). SQL Lab is exposed on this database (`docker/superset/dashboards/databases/Lakehouse_Trino_lake_ro.yaml:4` (`expose_in_sqllab`)).
+- Forbidden: DML (`docker/superset/dashboards/databases/Lakehouse_Trino_lake_ro.yaml:8` (`allow_dml`)) and CTAS (`docker/superset/dashboards/databases/Lakehouse_Trino_lake_ro.yaml:6` (`allow_ctas`)). Trino refuses the staging views `stg_*` and `int_*` and the seed `category_translation` too (`OPERATIONS.md:319` (`stg_`)).
+- Limits: 10000 rows per result (`docker/superset/superset_config.py:24` (`SQL_MAX_ROW`)); chart data is cached for 300 s, so a chart can lag by that much (`OPERATIONS.md:499` (`300`)).
 - Periods: relative periods such as "Last quarter" count from the data anchor `SUPERSET_DATA_ANCHOR`, not from today (`docker/superset/superset_config.py:100` (`DEFAULT_RELATIVE_START_TIME`), default `2026-07-01` in `docker/compose.yaml:775` (`SUPERSET_DATA_ANCHOR`)). A query you write for "last quarter" must use the same dates, see [Dashboard](../data/dashboard.md).
 
 ### From your own SQL client
@@ -165,7 +165,7 @@ The three differ and that is normal: here gold was built on 2026-11-20, the newe
 
 ### Accounts and edits in Superset
 
-Superset has one login, `admin`, with the password from `.env` (`README.md:92` (`admin`)). On a stand you did not start yourself, ask the owner of the data platform for the password. The decision record states the model: one user on one laptop (`DECISIONS.md:529` (`laptop`)). Everyone who logs in is the same user, so there are no personal accounts. The bundle is imported with `overwrite=True` (`docker/superset/import_bundle.py:56` (`overwrite`)): a UI edit of a bundled chart or dataset is replaced by the next import (`OPERATIONS.md:466` (`overwrite`)). Do your own work in a copy of the chart under another name; a copy is not tried here, `Not proven`.
+Superset has one login, `admin`, with the password from `.env` (`README.md:94` (`admin`)). On a stand you did not start yourself, ask the owner of the data platform for the password. The decision record states the model: one user on one laptop (`DECISIONS.md:529` (`laptop`)). Everyone who logs in is the same user, so there are no personal accounts. The bundle is imported with `overwrite=True` (`docker/superset/import_bundle.py:56` (`overwrite`)): a UI edit of a bundled chart or dataset is replaced by the next import (`OPERATIONS.md:467` (`overwrite`)). Do your own work in a copy of the chart under another name; a copy is not tried here, `Not proven`.
 
 ## Checks
 
@@ -173,7 +173,7 @@ Superset has one login, `admin`, with the password from `.env` (`README.md:92` (
 |---|---|---|
 | Step 1 | an interactive prompt | the stand and the catalog are reachable |
 | Step 2 | the 8 names of [Query 0](query-gold.md#query-0-the-gold-tables) | you are in `lake_ro.gold` |
-| `uv run pytest tests/unit/test_trino_access.py -q` | exit 0, `passed` (the exact last line is not recorded, `Not proven`) | the rules and `lake_ro.properties` are what this guide says; the test does not run Trino (`OPERATIONS.md:326` (`does`)) |
+| `uv run pytest tests/unit/test_trino_access.py -q` | exit 0, `passed` (the exact last line is not recorded, `Not proven`) | the rules and `lake_ro.properties` are what this guide says; the test does not run Trino (`OPERATIONS.md:327` (`does`)) |
 | `uv run pytest tests/unit/test_superset_bundle.py -q` | exit 0, `passed` (the exact last line is not recorded, `Not proven`) | the Superset database has no write flags (`tests/unit/test_superset_bundle.py:48` (`test_database_allows_no_writes`)) |
 
 The limits are enforced twice, by the access rules and by the read-only connector. Where and how: [OPERATIONS, Access control](../../../OPERATIONS.md#access-control). There is nothing to try here: this guide only reads.
@@ -183,7 +183,7 @@ The limits are enforced twice, by the access rules and by the read-only connecto
 - Every step of this guide is a `select`. It writes nothing: no table, no file, no checkpoint.
 - What an analyst must not do:
   - open `make trino` and run table procedures on `lake` (`expire_snapshots`, `remove_orphan_files`, `optimize`). The first two delete files, and the lake has no regular backup ([OPERATIONS, Access control](../../../OPERATIONS.md#access-control));
-  - pass `--user dbt` or another name with rights on `lake`. Trino has no authentication, so any client that reaches port 8080 can do it, and the rules do not stop it (`OPERATIONS.md:340` (`Residual`)). This is a known residual risk, not a permission;
+  - pass `--user dbt` or another name with rights on `lake`. Trino has no authentication, so any client that reaches port 8080 can do it, and the rules do not stop it (`OPERATIONS.md:341` (`Residual`)). This is a known residual risk, not a permission;
   - change a gold table by hand. Gold is written by dbt only, see [Add a dbt model, metric or gold column](add-dbt-model.md#what-writes-data-and-who-approves).
 - Approval: the owner of the data platform approves any write to `lake`, and any change of the access rules (they are read at the start of Trino and need a restart). The owner of the data approves a changed metric definition. Reading with `lake_ro` needs no approval.
 

@@ -8,7 +8,7 @@ container changed in the last 15 minutes. `docker restart` moves the start time,
 not count the one-shot services (`minio-init`, `lakekeeper-migrate`, `lakekeeper-bootstrap`,
 `superset-init`), nor `lakehouse-silver-merge` and `docker compose run` containers: their names do
 not end in a number. `spark-bronze` in a loop also fires `SparkRestartLoop`
-(`spark-stalled.md`).
+([`spark-stalled.md`](spark-stalled.md)).
 
 1. Which one and why: `docker inspect -f '{{.RestartCount}} {{.State.OOMKilled}}' <name>`.
    `OOMKilled` true: the memory limit; `docker stats --no-stream` shows use against it. A limit
@@ -23,7 +23,7 @@ not end in a number. `spark-bronze` in a loop also fires `SparkRestartLoop`
    until all are `healthy`; `make report` lists containers that stayed down.
 4. The stateful job (`spark-orders-per-minute`, profile `stateful`) was seen failing after a
    host sleep, with `RestartCount` 1: the restart policy brought it back and its checkpoint was
-   intact. Check the log for `Resuming at batch N` (`spark-stalled.md`, step 4).
+   intact. Check the log for `Resuming at batch N` ([`spark-stalled.md`](spark-stalled.md), step 4).
 5. A merge killed by a chaos script or a timeout starts again under the same name; it is not
    counted. The retry shows in Airflow as `try_number` 2 (OPERATIONS.md, scenario 10b).
 
@@ -39,8 +39,9 @@ that is down silences its own alerts, so fix this first.
 1. Which target: `curl -s 127.0.0.1:9090/api/v1/targets | python3 -c 'import json,sys; t=json.load(sys.stdin)["data"]["activeTargets"]; print(sorted((x["labels"]["job"], x["health"]) for x in t if x["health"] != "up"))'`
 2. The container behind the job: `make status`. Down or unhealthy: `make logs S=<service>`.
 3. `container-exporter` down with a permission error in its log: `DOCKER_GID` in `.env`; an empty
-   container list fails the scrape too, which means `COMPOSE_PROJECT_NAME` does not match the
-   stack. Exporter healthchecks and what else can fail: `../../observability/README.md#notes`.
+   container list fails the scrape too, which means `COMPOSE_PROJECT_NAME` does not match the stack.
+   Exporter healthchecks and what else can fail: [`observability/README.md`,
+   Notes](../../observability/README.md#notes).
 4. Prometheus itself down: no rule is evaluated and nothing is delivered (no Alertmanager).
    `make report` lists project containers that are down although their policy is
    `unless-stopped`.

@@ -88,6 +88,7 @@ First run:
 
 ```
 make secrets         # .env with generated passwords; on an existing .env it only appends missing keys; REPLAY_DATA=sample skips the download
+sed -i 's/^REPLAY_DATA=.*/REPLAY_DATA=sample/' .env   # optional: the sample slice in data/sample
 make data            # download Olist into data/raw (not needed with REPLAY_DATA=sample)
 make bootstrap       # start, migrate, connector, replay-load, verify, protect; safe to re-run
 ```
@@ -178,7 +179,7 @@ Run on 2026-11-21 with 20 containers up: `make down` took 12 s and left the seve
 `make down` began, `make verify-fast` ended `verify ok`, `spark-bronze` logged
 `Resuming at batch 183` and every DAG kept its pause state. After such a restart
 `ContainerRestarting` fires for every container until the rule's 15-minute window has passed,
-because each start time changed (`docs/runbooks/containers.md`): in this run for 13 minutes,
+because each start time changed ([containers](docs/runbooks/containers.md)): in this run for 13 minutes,
 then no alert was left. The gauges that `dq_checks` sends are gone until its next run
 (statsd-exporter starts empty), so the `absent` forms of `DqChecksStale` and `FreshnessAbove15m`
 stay pending until then: in this run for 8 minutes, without firing. They fire if that run ends
@@ -673,6 +674,15 @@ alerting set up (`provisioning/alerting` is empty) and nothing is delivered anyw
 sleep or a Docker restart run `make report`: it lists project containers that are down although
 their restart policy is `unless-stopped`.
 
+Every rule carries a `severity` label, `page` or `warn` (`observability/prometheus/alerts.yml`).
+Five rules are `page`: `ConnectorNotRunning`, `SlotWalRetainedHigh`, both `SparkNoBatch5m` rules
+and `SparkRestartLoop`, all on the path into bronze. The other 11 are `warn`, two of them on that
+path too (`SlotWalHeldIdle`, `CdcStalledSourceWrites`); the rest watch silver, gold, DAGs,
+containers and scraping. No document states a criterion for the split. The label routes nothing
+(no Alertmanager, see above): it shows on the Prometheus alerts page, in the `ALERTS` series and
+in the "Firing alerts" panel (`observability/grafana/dashboards/pipeline-health.json:57`). Who
+reacts to `page` and how fast is not written in the repo.
+
 | Alert | Expression | `for` | Why this threshold |
 |---|---|---|---|
 | `ConnectorNotRunning` | `absent(kafka_connect_connector_task_status{connector="shop-connector",status="running"} == 1)` | 1m | a task not `running` is no CDC; `absent` covers a Connect that is down |
@@ -816,7 +826,7 @@ branch cancels the older pull request run.
 
 | Job | What it does |
 |---|---|
-| `lint-and-test` | Temurin 17, `uv sync --locked`, ruff, `bash -n` on shell scripts, mypy, yamllint, sqlfluff, `dbt parse`, `pytest tests/unit`, compose config, gitleaks |
+| `lint-and-test` | Temurin 17, `uv sync --locked`, ruff, `bash -n` and `shellcheck` on shell scripts, mypy, yamllint, sqlfluff, `dbt parse`, `pytest tests/unit`, the reconcile queries of the source side against a throwaway Postgres service (`tests/unit/test_reconcile_postgres.py`, `FAIL_ON_SKIP=1`), compose config, gitleaks |
 | `hadolint` | one run per Dockerfile (a test compares the matrix with `find`), fails on warning and above; accepted findings sit in the Dockerfile as `# hadolint ignore=` with the reason |
 | `alerts-test` | `make alerts-test` (promtool, pinned Prometheus image) |
 | `spark-tests` | builds `lakehouse/spark:ci` and runs `make test-spark SPARK_IMAGE=lakehouse/spark:ci`; `FAIL_ON_SKIP=1` (`tests/unit/conftest.py`) turns any skip into a failure |
@@ -878,14 +888,14 @@ every scenario is in [docs/failure-scenarios.md](docs/failure-scenarios.md). `br
 
 | Alert | Runbook |
 |---|---|
-| `ConnectorNotRunning`, `CdcStalledSourceWrites` | `docs/runbooks/connector-failed.md` |
-| `SlotWalRetainedHigh`, `SlotWalHeldIdle` | `docs/runbooks/slot-wal-growth.md` |
-| `SparkNoBatch5m`, `SparkRestartLoop` | `docs/runbooks/spark-stalled.md` |
-| `FreshnessAbove15m` | `docs/runbooks/freshness.md` |
-| `DqChecksStale`, `SilverGoldNotCompared`, `GoldStaleAtRest` | `docs/runbooks/dq-checks.md` |
-| `ScrapeTargetDown`, `ContainerRestarting` | `docs/runbooks/containers.md` |
-| `AirflowDagFailed` | `docs/runbooks/airflow-dag-failed.md` |
-| Disk full | `docs/runbooks/disk-full.md` |
+| `ConnectorNotRunning`, `CdcStalledSourceWrites` | [`docs/runbooks/connector-failed.md`](docs/runbooks/connector-failed.md) |
+| `SlotWalRetainedHigh`, `SlotWalHeldIdle` | [`docs/runbooks/slot-wal-growth.md`](docs/runbooks/slot-wal-growth.md) |
+| `SparkNoBatch5m`, `SparkRestartLoop` | [`docs/runbooks/spark-stalled.md`](docs/runbooks/spark-stalled.md) |
+| `FreshnessAbove15m` | [`docs/runbooks/freshness.md`](docs/runbooks/freshness.md) |
+| `DqChecksStale`, `SilverGoldNotCompared`, `GoldStaleAtRest` | [`docs/runbooks/dq-checks.md`](docs/runbooks/dq-checks.md) |
+| `ScrapeTargetDown`, `ContainerRestarting` | [`docs/runbooks/containers.md`](docs/runbooks/containers.md) |
+| `AirflowDagFailed` | [`docs/runbooks/airflow-dag-failed.md`](docs/runbooks/airflow-dag-failed.md) |
+| Disk full | [`docs/runbooks/disk-full.md`](docs/runbooks/disk-full.md) |
 | Reset everything | `make nuke` (asks for confirmation; deletes volumes, checkpoints, data) |
 
 ## Backup

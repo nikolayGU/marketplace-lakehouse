@@ -16,7 +16,7 @@
 
 ## Цели восстановления не определены { #recovery-objectives-are-not-defined }
 
-RPO и RTO не определены. Регулярной резервной копии нет, и восстановление из копии ни разу не отрабатывали. Процедура восстановления для локального стенда это пересборка (`make nuke && make bootstrap`), и при пересборке теряются в том числе позиция реплея, история Airflow, состояние Grafana вне provisioning и весь CDC, ещё лежащий в Kafka (хранение 24 ч). Таблица по состояниям: [OPERATIONS, Backup](../../../OPERATIONS.md#backup); README называет тот же пробел «Restore from a backup: not done» ([README, Limits and security](../../../README.md#limits-and-security)).
+RPO и RTO не определены, процедура восстановления это пересборка. Что теряется при пересборке, по состояниям: [OPERATIONS, Backup](../../../OPERATIONS.md#backup).
 
 ## Ограничения дизайна, которые могут дать неверное или устаревшее значение { #design-limits-that-can-produce-a-wrong-or-stale-value }
 

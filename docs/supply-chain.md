@@ -41,11 +41,14 @@ How it is kept:
 
 ## MinIO and mc images
 
-`docker/minio/Dockerfile` builds both from the source of the tags of ADR-004
-(`RELEASE.2025-09-07T16-13-09Z`, `RELEASE.2025-08-13T08-35-41Z`): `git clone` of the tag, a check
-that `HEAD` is the commit written in the `ARG`, `CGO_ENABLED=0`, explicit `-ldflags`, Go
-`1.24.6-bookworm` and `alpine:3.22` pinned by digest. `docker compose` builds them (`minio` target
-`minio`, `minio-init` target `mc`) as `lakehouse/minio:<tag>` and `lakehouse/mc:<tag>`.
+`docker/minio/Dockerfile` builds both from the source of pinned tags: MinIO
+`RELEASE.2025-09-07T16-13-09Z` (the release of [ADR-004](../DECISIONS.md#adr-004-object-storage))
+and `mc` `RELEASE.2025-08-13T08-35-41Z` (set in `docker/compose.yaml:205` and `docker/minio/Dockerfile:40`;
+building both from source is
+[ADR-026](../DECISIONS.md#adr-026-minio-and-mc-built-from-the-pinned-source)): `git clone` of the
+tag, a check that `HEAD` is the commit written in the `ARG`, `CGO_ENABLED=0`, explicit `-ldflags`,
+Go `1.24.6-bookworm` and `alpine:3.22` pinned by digest. `docker compose` builds them (`minio`
+target `minio`, `minio-init` target `mc`) as `lakehouse/minio:<tag>` and `lakehouse/mc:<tag>`.
 - Check built images: `bash scripts/check-minio-images.sh lakehouse/minio:<tag> lakehouse/mc:<tag>`
   (a throwaway container, no port, the live stack is not touched).
 - Changing a tag: the `ARG` pair (tag and commit, `git ls-remote <repo> 'refs/tags/<tag>^{}'`), the

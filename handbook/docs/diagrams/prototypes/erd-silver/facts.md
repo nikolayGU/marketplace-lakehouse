@@ -4,7 +4,7 @@ Purpose: logical data model of the 7 business silver tables of `lake.silver`; `q
 
 ## Tables and columns
 
-Business columns and types come from `x-silver-type` in each contract. All 7 tables get the same 3 technical columns from `METADATA` (`streaming/spark_jobs/silver_upsert.py:29`): `_is_deleted boolean`, `_last_lsn bigint`, `_updated_at timestamp`. No other technical column exists: `ensure_table` fails when the table has any column outside contract plus `METADATA` (`silver_upsert.py:206-213`). `silver.quarantine` and `silver.orders_per_minute` are separate tables, not in the 7 (`silver_upsert.py:58-75`, `ARCHITECTURE.md:91-94`).
+Business columns and types come from `x-silver-type` in each contract. All 7 tables get the same 3 technical columns from `METADATA` (`streaming/spark_jobs/silver_upsert.py:29`): `_is_deleted boolean`, `_last_lsn bigint`, `_updated_at timestamp`. No other technical column exists: `ensure_table` fails when the table has any column outside contract plus `METADATA` (`silver_upsert.py:206-213`). `silver.quarantine` and `silver.orders_per_minute` are separate tables, not in the 7 (`silver_upsert.py:58-75`, `ARCHITECTURE.md:92-95`).
 
 | Table | Primary key (merge key) | Columns on the diagram | Evidence |
 |---|---|---|---|
@@ -18,7 +18,7 @@ Business columns and types come from `x-silver-type` in each contract. All 7 tab
 
 All columns are on the diagram, so nothing is moved to this file.
 
-Type mapping: `contracts/README.md:25-30` (`integer, smallint` to `int`, `numeric(p, s)` to `decimal(p,s)`, `timestamp` to `timestamp_ntz`). Technical columns: `_last_lsn` is the Debezium `source.lsn` of the newest applied event (`silver_upsert.py:96`) and the merge guard (`:158`); `_is_deleted` is `op == "d"` (`:95`), "Deletes are soft" (`ARCHITECTURE.md:85`, ADR-009 index line `DECISIONS.md:17`); `_updated_at` is `current_timestamp()` at processing time (`silver_upsert.py:149`).
+Type mapping: `contracts/README.md:25-30` (`integer, smallint` to `int`, `numeric(p, s)` to `decimal(p,s)`, `timestamp` to `timestamp_ntz`). Technical columns: `_last_lsn` is the Debezium `source.lsn` of the newest applied event (`silver_upsert.py:96`) and the merge guard (`:158`); `_is_deleted` is `op == "d"` (`:95`), "Deletes are soft" (`ARCHITECTURE.md:86`, ADR-009 index line `DECISIONS.md:17`); `_updated_at` is `current_timestamp()` at processing time (`silver_upsert.py:149`).
 
 ## Relations (crow's foot)
 
@@ -38,7 +38,7 @@ Parent side is exactly one, child side is many. Cardinality follows `NOT NULL` o
 ## Are foreign keys enforced?
 
 - Source (Postgres): yes, the six `references` clauses above and the `primary key` clauses.
-- Silver (Iceberg): no constraint is created. The DDL is `create table ... ({column_ddl}, {metadata_ddl}) using iceberg ... tblproperties` (`streaming/spark_jobs/silver_upsert.py:202-205`), with no `primary key` or `references`. The primary key is only the `ON` clause of the MERGE (`:157`). Silver rows are written table by table, "a reader can see `order_items` merged before `orders`" (`ARCHITECTURE.md:147-148`), so a child can briefly lack its parent. The statement that Iceberg itself has no FK enforcement is general knowledge, not a repo fact; the repo evidence is that silver declares none.
+- Silver (Iceberg): no constraint is created. The DDL is `create table ... ({column_ddl}, {metadata_ddl}) using iceberg ... tblproperties` (`streaming/spark_jobs/silver_upsert.py:202-205`), with no `primary key` or `references`. The primary key is only the `ON` clause of the MERGE (`:157`). Silver rows are written table by table, "a reader can see `order_items` merged before `orders`" (`ARCHITECTURE.md:148-149`), so a child can briefly lack its parent. The statement that Iceberg itself has no FK enforcement is general knowledge, not a repo fact; the repo evidence is that silver declares none.
 - Deleted parents: deletes are soft (`_is_deleted`) and consumers filter them (`DECISIONS.md:17`, ADR-009), so the logical link survives a deleted parent.
 
 ## Gaps

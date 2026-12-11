@@ -60,7 +60,7 @@ Every image compose takes from a registry and every base image in a `FROM` is `n
 
 ## Secrets
 
-Secrets live in `.env` only, which is not committed. `make secrets` generates it from `.env.example` (`README.md:78`). Two scans look for leaked secrets: the `gitleaks` pre-commit hook (`.pre-commit-config.yaml:33`) and the `gitleaks-action` step of CI (`.github/workflows/ci.yml:74`).
+Secrets live in `.env` only, which is not committed. `make secrets` generates it from `.env.example` (`README.md:80`). Two scans look for leaked secrets: the `gitleaks` pre-commit hook (`.pre-commit-config.yaml:33`) and the `gitleaks-action` step of CI (`.github/workflows/ci.yml:74`).
 
 ## Review and approval
 

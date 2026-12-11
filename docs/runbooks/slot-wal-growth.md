@@ -14,7 +14,7 @@ slot active (a reader that cannot keep up). On this laptop an idle, healthy slot
 25 MB. Postgres keeps every WAL file the slot has not confirmed (`max_slot_wal_keep_size = -1`),
 so the disk of the VM is what runs out, silently.
 
-1. Is the connector there? `make connector-status`. `FAILED` or `STOPPED`: `connector-failed.md`.
+1. Is the connector there? `make connector-status`. `FAILED` or `STOPPED`: [`connector-failed.md`](connector-failed.md).
    A connector stopped by hand (`PUT .../stop`) keeps that state across Connect restarts:
    `curl -X PUT http://127.0.0.1:8083/connectors/shop-connector/resume`.
 2. Is Kafka there? `make status`. Connect holds events it cannot produce, and the slot does not

@@ -16,7 +16,7 @@ Label: **Not proven** for every item. The list, with the reason for each item, i
 
 ## Recovery objectives are not defined
 
-No RPO or RTO is defined. There is no regular backup, and no restore from a backup has been drilled. The restore procedure for a local lab is a rebuild (`make nuke && make bootstrap`), and what a rebuild loses includes the replay position, the Airflow history, unprovisioned Grafana state and any CDC still in Kafka (24 h retention). The state-by-state table is [OPERATIONS, Backup](../../../OPERATIONS.md#backup); the README lists the same gap as "Restore from a backup: not done" ([README, Limits and security](../../../README.md#limits-and-security)).
+No RPO or RTO is defined, and the restore procedure is a rebuild. What a rebuild loses, state by state: [OPERATIONS, Backup](../../../OPERATIONS.md#backup).
 
 ## Design limits that can produce a wrong or stale value
 

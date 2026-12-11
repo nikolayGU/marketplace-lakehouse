@@ -22,7 +22,7 @@
 2. `docker/trino/etc/catalog/lake_ro.properties:9` (`iceberg.security`): каталог `lake_ro` только для чтения, те же таблицы, что в `lake`, без копий. Открыть [файл](../../../docker/trino/etc/catalog/lake_ro.properties).
 3. `docker/trino/etc/rules.json:12` (`SELECT`): правило доступа для пользователей `grafana` и `superset`: `select` на `fct_*`, `dim_*` и `mart_*` в `lake_ro.gold`. Открыть [файл](../../../docker/trino/etc/rules.json).
 4. `docker/superset/dashboards/databases/Lakehouse_Trino_lake_ro.yaml:8` (`allow_dml`): база Superset, SQL Lab включён, запись выключена. Открыть [файл](../../../docker/superset/dashboards/databases/Lakehouse_Trino_lake_ro.yaml).
-5. `dbt/models/marts/_core.yml:94` (`is_deleted`): колонка мягкого удаления в `fct_order_items`. Открыть [файл](../../../dbt/models/marts/_core.yml).
+5. `dbt/models/marts/_core.yml:114` (`is_deleted`): колонка мягкого удаления в `fct_order_items`. Открыть [файл](../../../dbt/models/marts/_core.yml).
 
 ## Шаги { #steps }
 
@@ -74,16 +74,16 @@
    from fct_order_items where not is_deleted order by order_id, order_item_id limit 5
    ```
 
-   Проверка: 5 строк, в каждой `is_deleted` равно `false`, см. [Запрос 3](query-gold.md#query-3-live-items). Удаления мягкие: `fct_order_items` хранит удалённые позиции, «kept for canceled GMV; live metrics filter it» (`dbt/models/marts/_core.yml:95` (`filter`)). Без `where not is_deleted` сумма по `price` считает и удалённые позиции. Это ещё не GMV. GMV также отбрасывает заказы со статусом `canceled` или `unavailable` ([Бизнес-метрики, Фильтры](../data/metrics.md#filters)): для суммы по `price` пишите `where not is_deleted and order_status not in ('canceled', 'unavailable')` или читайте `gmv` из `mart_daily_sales`. В `mart_daily_sales` `gmv` и `freight_value` считают живые позиции заказов, которые не `canceled` и не `unavailable` (`dbt/models/docs.md:9` (`GMV`), `dbt/models/marts/_marts.yml:39` (`Freight`)); `canceled_gmv` считает все позиции отменённых заказов, удалённые тоже (`dbt/models/docs.md:19` (`Canceled`)). `orders_count` там считает живые заказы всех статусов, отменённые тоже, и относит заказ к штату каждого его продавца, по удалённым позициям тоже (`dbt/models/marts/_marts.yml:32` (`deleted`)); заказ с продавцами в двух штатах попадает в обе строки. Поэтому сумма `orders_count` по штатам больше числа заказов дня; число заказов считайте как `count(*)` по `fct_orders`.
+   Проверка: 5 строк, в каждой `is_deleted` равно `false`, см. [Запрос 3](query-gold.md#query-3-live-items). Удаления мягкие: `fct_order_items` хранит удалённые позиции, «kept for canceled GMV; live metrics filter it» (`dbt/models/marts/_core.yml:115` (`filter`)). Без `where not is_deleted` сумма по `price` считает и удалённые позиции. Это ещё не GMV. GMV также отбрасывает заказы со статусом `canceled` или `unavailable` ([Бизнес-метрики, Фильтры](../data/metrics.md#filters)): для суммы по `price` пишите `where not is_deleted and order_status not in ('canceled', 'unavailable')` или читайте `gmv` из `mart_daily_sales`. В `mart_daily_sales` `gmv` и `freight_value` считают живые позиции заказов, которые не `canceled` и не `unavailable` (`dbt/models/docs.md:9` (`GMV`), `dbt/models/marts/_marts.yml:39` (`Freight`)); `canceled_gmv` считает все позиции отменённых заказов, удалённые тоже (`dbt/models/docs.md:19` (`Canceled`)). `orders_count` там считает живые заказы всех статусов, отменённые тоже, и относит заказ к штату каждого его продавца, по удалённым позициям тоже (`dbt/models/marts/_marts.yml:32` (`deleted`)); заказ с продавцами в двух штатах попадает в обе строки. Поэтому сумма `orders_count` по штатам больше числа заказов дня; число заказов считайте как `count(*)` по `fct_orders`.
 6. Всегда добавляйте `limit` или `where` по дате. Запрос без лимита вернёт все строки таблицы. По той же причине Superset ограничивает результат 10000 строками, см. ниже. В SQL Lab пишите таблицу как `gold.fct_orders` или выберите схему `gold` в редакторе; в сессии CLI из шага 1 схема уже задана.
 
 ### Superset SQL Lab { #superset-sql-lab }
 
-То же чтение доступно в браузере, в Superset SQL Lab, без терминала. База `Lakehouse (Trino lake_ro)` подключается как `trino://superset@trino:8080/lake_ro` (`OPERATIONS.md:462` (`superset`)).
+То же чтение доступно в браузере, в Superset SQL Lab, без терминала. База `Lakehouse (Trino lake_ro)` подключается как `trino://superset@trino:8080/lake_ro` (`OPERATIONS.md:463` (`superset`)).
 
-- Разрешено: `select` на `fct_*`, `dim_*` и `mart_*` в `lake_ro.gold` (`OPERATIONS.md:502` (`select`)). SQL Lab открыт для этой базы (`docker/superset/dashboards/databases/Lakehouse_Trino_lake_ro.yaml:4` (`expose_in_sqllab`)).
-- Запрещено: DML (`docker/superset/dashboards/databases/Lakehouse_Trino_lake_ro.yaml:8` (`allow_dml`)) и CTAS (`docker/superset/dashboards/databases/Lakehouse_Trino_lake_ro.yaml:6` (`allow_ctas`)). Trino отклоняет и промежуточные представления `stg_*` и `int_*`, и seed `category_translation` (`OPERATIONS.md:318` (`stg_`)).
-- Лимиты: 10000 строк на результат (`docker/superset/superset_config.py:24` (`SQL_MAX_ROW`)); данные графиков кэшируются на 300 с, поэтому график может отставать на это время (`OPERATIONS.md:498` (`300`)).
+- Разрешено: `select` на `fct_*`, `dim_*` и `mart_*` в `lake_ro.gold` (`OPERATIONS.md:503` (`select`)). SQL Lab открыт для этой базы (`docker/superset/dashboards/databases/Lakehouse_Trino_lake_ro.yaml:4` (`expose_in_sqllab`)).
+- Запрещено: DML (`docker/superset/dashboards/databases/Lakehouse_Trino_lake_ro.yaml:8` (`allow_dml`)) и CTAS (`docker/superset/dashboards/databases/Lakehouse_Trino_lake_ro.yaml:6` (`allow_ctas`)). Trino отклоняет и промежуточные представления `stg_*` и `int_*`, и seed `category_translation` (`OPERATIONS.md:319` (`stg_`)).
+- Лимиты: 10000 строк на результат (`docker/superset/superset_config.py:24` (`SQL_MAX_ROW`)); данные графиков кэшируются на 300 с, поэтому график может отставать на это время (`OPERATIONS.md:499` (`300`)).
 - Периоды: относительные периоды вроде «Last quarter» считаются от якоря данных `SUPERSET_DATA_ANCHOR`, а не от сегодняшнего дня (`docker/superset/superset_config.py:100` (`DEFAULT_RELATIVE_START_TIME`), умолчание `2026-07-01` в `docker/compose.yaml:775` (`SUPERSET_DATA_ANCHOR`)). Ваш запрос «за прошлый квартал» должен брать те же даты, см. [Дашборд](../data/dashboard.md).
 
 ### Из своего SQL-клиента { #from-your-own-sql-client }
@@ -165,7 +165,7 @@ print(run("select count(*) from fct_orders"))
 
 ### Учётные записи и правки в Superset { #accounts-and-edits-in-superset }
 
-В Superset один вход, `admin`, с паролем из `.env` (`README.md:92` (`admin`)). На стенде, который поднимали не вы, спросите пароль у владельца платформы данных. Модель записана в решении: один пользователь на одном ноутбуке (`DECISIONS.md:529` (`laptop`)). Все, кто входит, работают под одним пользователем: личных учётных записей нет. Бандл импортируется с `overwrite=True` (`docker/superset/import_bundle.py:56` (`overwrite`)): правка графика или датасета бандла в интерфейсе заменяется следующим импортом (`OPERATIONS.md:466` (`overwrite`)). Свою работу делайте в копии графика под другим именем; копию здесь не пробовали, `Not proven`.
+В Superset один вход, `admin`, с паролем из `.env` (`README.md:94` (`admin`)). На стенде, который поднимали не вы, спросите пароль у владельца платформы данных. Модель записана в решении: один пользователь на одном ноутбуке (`DECISIONS.md:529` (`laptop`)). Все, кто входит, работают под одним пользователем: личных учётных записей нет. Бандл импортируется с `overwrite=True` (`docker/superset/import_bundle.py:56` (`overwrite`)): правка графика или датасета бандла в интерфейсе заменяется следующим импортом (`OPERATIONS.md:467` (`overwrite`)). Свою работу делайте в копии графика под другим именем; копию здесь не пробовали, `Not proven`.
 
 ## Проверки { #checks }
 
@@ -173,7 +173,7 @@ print(run("select count(*) from fct_orders"))
 |---|---|---|
 | Шаг 1 | интерактивное приглашение | стенд и каталог доступны |
 | Шаг 2 | 8 имён из [Запроса 0](query-gold.md#query-0-the-gold-tables) | вы в `lake_ro.gold` |
-| `uv run pytest tests/unit/test_trino_access.py -q` | код 0, `passed` (точная последняя строка не записана, `Not proven`) | правила и `lake_ro.properties` такие, как сказано в руководстве; тест не запускает Trino (`OPERATIONS.md:326` (`does`)) |
+| `uv run pytest tests/unit/test_trino_access.py -q` | код 0, `passed` (точная последняя строка не записана, `Not proven`) | правила и `lake_ro.properties` такие, как сказано в руководстве; тест не запускает Trino (`OPERATIONS.md:327` (`does`)) |
 | `uv run pytest tests/unit/test_superset_bundle.py -q` | код 0, `passed` (точная последняя строка не записана, `Not proven`) | у базы Superset нет флагов записи (`tests/unit/test_superset_bundle.py:48` (`test_database_allows_no_writes`)) |
 
 Ограничения действуют дважды: через правила доступа и через коннектор только для чтения. Где и как: [OPERATIONS, Access control](../../../OPERATIONS.md#access-control). Пробовать тут нечего: руководство только читает.
@@ -183,7 +183,7 @@ print(run("select count(*) from fct_orders"))
 - Каждый шаг этого руководства это `select`. Он ничего не пишет: ни таблицу, ни файл, ни checkpoint.
 - Что аналитику делать нельзя:
   - открывать `make trino` и запускать процедуры таблиц в `lake` (`expire_snapshots`, `remove_orphan_files`, `optimize`). Первые две удаляют файлы, а регулярного бэкапа у lake нет ([OPERATIONS, Access control](../../../OPERATIONS.md#access-control));
-  - подставлять `--user dbt` или другое имя с правами на `lake`. В Trino нет аутентификации, поэтому так может сделать любой клиент, дошедший до порта 8080, и правила этому не мешают (`OPERATIONS.md:340` (`Residual`)). Это известный остаточный риск, а не разрешение;
+  - подставлять `--user dbt` или другое имя с правами на `lake`. В Trino нет аутентификации, поэтому так может сделать любой клиент, дошедший до порта 8080, и правила этому не мешают (`OPERATIONS.md:341` (`Residual`)). Это известный остаточный риск, а не разрешение;
   - менять таблицу gold руками. Gold пишет только dbt, см. [Добавить модель dbt, метрику или колонку gold](add-dbt-model.md#what-writes-data-and-who-approves).
 - Одобрение: владелец платформы данных одобряет любую запись в `lake` и любое изменение правил доступа (их читают при старте Trino, нужен перезапуск). Владелец данных одобряет изменённое определение метрики. Чтение через `lake_ro` одобрения не требует.
 

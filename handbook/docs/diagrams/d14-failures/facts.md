@@ -67,7 +67,7 @@ is abbreviated `FS`, `docs/evidence.md` `EV`, `observability/prometheus/alerts.y
 - Only four of the eleven written scenarios are drawn (1, 6, 7, 10b). Scenarios 2a, 2b, 3, 4, 5, 8 and 9 are not on this diagram.
 - The scenario 6 measured box combines two runs: 95 s and 326 s are from 2026-10-23, the full 1800 s hold and `reconcile` 7 of 7 from 2026-10-29 (`EV:166`).
 - Scenario 10b: `ContainerRestarting` no longer fires for the merge (`FS:462-463`), so the box names only `AirflowDagFailed` and the retry counter.
-- Scenario 7 has no alert and no runbook; the box says so. `docs/runbooks/dq-checks.md:120-121` only mentions the quarantine as a place to read.
+- Scenario 7 has no alert and no runbook; the box says so. `docs/runbooks/dq-checks.md:124-125` only mentions the quarantine as a place to read.
 - The Spark action box merges the manual `docker start` with the automatic batch replay; `FS:56` calls the recovery "automatic after the container starts".
 - The manual decision box has no arrow: it is a branch of the Action step, placed last in each column to keep the flow arrows straight.
 - Times are from single live runs, not averages.

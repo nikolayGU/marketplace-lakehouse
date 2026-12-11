@@ -19,7 +19,7 @@ Every node, edge label and legend entry in `model.d2` maps to a file and line of
 | 7 silver tables | `contracts/silver/{customers,sellers,products,orders,order_items,payments,reviews}.json`; `dbt/models/staging/_sources.yml:13-25` | `x-source-table`; sources `orders`, `order_items`, `payments`, `reviews`, `customers`, `sellers`, `products` |
 | Silver zone "catalog lake, schema silver" | `dbt/models/staging/_sources.yml:7-8`; `streaming/spark_jobs/silver_upsert.py:1` | `database: lake`, `schema: silver` |
 | Node `silver.quarantine`, edge "rejected events" | `streaming/spark_jobs/silver_upsert.py:8,26,58` | ``Events silver cannot type go to `silver.quarantine` with a reason``; `QUARANTINE = f"{SILVER}.quarantine"` |
-| Edge silver to staging, label "dbt on Trino, source('silver', ...)" | `dbt/models/staging/stg_orders.sql:12`; `ARCHITECTURE.md:95` | `from {{ source('silver', 'orders') }}`; `dbt on Trino builds stg_* views, int_* models and marts` |
+| Edge silver to staging, label "dbt on Trino, source('silver', ...)" | `dbt/models/staging/stg_orders.sql:12`; `ARCHITECTURE.md:96` | `from {{ source('silver', 'orders') }}`; `dbt on Trino builds stg_* views, int_* models and marts` |
 | Gold zone "catalog lake, schema gold" | `dbt/profiles.yml:11-12` | `database: lake`, `schema: gold` |
 | Staging layer = views; intermediate = views; marts = tables | `dbt/dbt_project.yml:21-26` | `staging: +materialized: view`, `intermediate: +materialized: view`, `marts: +materialized: table` |
 | 7 staging models, one per silver table | `dbt/models/staging/stg_{customers,sellers,products,orders,order_items,payments,reviews}.sql` | `from {{ source('silver', '<table>') }}` (`stg_customers.sql:9`, `stg_sellers.sql:8`, `stg_products.sql:14`, `stg_orders.sql:12`, `stg_order_items.sql:11`, `stg_payments.sql:9`, `stg_reviews.sql:11`) |
@@ -47,7 +47,7 @@ on one edge and applies to every edge of that hop.
 
 - Topic names are derived from `topic.prefix` plus schema plus table and from the bronze pattern.
   The exact live topic list (heartbeat and signal topics) is not shown.
-- The second Kafka reader `orders_per_minute` (`silver.orders_per_minute`, `ARCHITECTURE.md:91-94`)
+- The second Kafka reader `orders_per_minute` (`silver.orders_per_minute`, `ARCHITECTURE.md:92-95`)
   is left out: it is a side job, not on the path to gold. It is drawn in d02.
 - Edges from gold models to the two dashboards follow the `depends_on` lists of the exposures; the
   dashboards read through the `lake_ro` catalog, not through dbt.

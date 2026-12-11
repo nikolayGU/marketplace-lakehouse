@@ -8,11 +8,12 @@ With the `orchestrate` profile up, this directory is mounted read only into Airf
 and the `dbt_build` DAG runs it after every merge of `silver_upsert`: a saved model edit reaches
 `lake.gold` with the next run. Pause `dbt_build` before editing models, and run `make dbt-build`
 by hand only while it is paused and no `iceberg_maintenance` run is in flight (its gold tasks
-share the `gold_writers` pool with `dbt_build`).
+share the `gold_writers` pool with `dbt_build`). `iceberg_orphans` (task `orphans_gold`) uses the
+same pool; it stays paused (ADR-025), so check it is not unpaused.
 
 - `models/staging`: `stg_<table>` views over the seven silver tables. Columns renamed, no filter:
-  deleted rows stay with `is_deleted`, and each consumer decides
-  ([ADR-009](../DECISIONS.md)). `updated_at` is when silver merged the row, not a business time.
+  deleted rows stay with `is_deleted`, and each consumer decides ([ADR-009](../DECISIONS.md),
+  recorded as an index line only). `updated_at` is when silver merged the row, not a business time.
 - `models/intermediate`: `int_orders_enriched` (order, customer, live item and payment
   aggregates) and `int_daily_sales` (daily sales over every date, the full recompute).
 - `models/marts`: `fct_orders`, `fct_order_items` (deleted items included), `dim_customers`

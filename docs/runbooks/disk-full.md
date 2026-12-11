@@ -15,7 +15,7 @@ Not proven live: no full disk was run on this stack. The steps below only read u
 2. The replication slot. In `make psql`:
    `select slot_name, active, pg_size_pretty(pg_wal_lsn_diff(pg_current_wal_lsn(), restart_lsn)) from pg_replication_slots`.
    Postgres keeps every WAL file the slot has not confirmed (`max_slot_wal_keep_size = -1`). Large
-   and growing: `slot-wal-growth.md`. Do not drop the slot to free space: the events in between
+   and growing: [`slot-wal-growth.md`](slot-wal-growth.md). Do not drop the slot to free space: the events in between
    are gone (ADR-019, owner's decision).
 3. The other growers, read only: Kafka keeps 24 h and at most 2 GiB per partition
    (`KAFKA_LOG_RETENTION_BYTES` in compose), so up to 6 GiB for a three-partition `oltp.shop.*`

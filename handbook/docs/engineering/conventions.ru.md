@@ -60,7 +60,7 @@ docs: package 23 documentation audit 2026-12-08, completion plan P09
 
 ## Секреты { #secrets }
 
-Секреты лежат только в `.env`, который не коммитится. `make secrets` создаёт его из `.env.example` (`README.md:78`). Утечки ищут две проверки: хук `gitleaks` в pre-commit (`.pre-commit-config.yaml:33`) и шаг `gitleaks-action` в CI (`.github/workflows/ci.yml:74`).
+Секреты лежат только в `.env`, который не коммитится. `make secrets` создаёт его из `.env.example` (`README.md:80`). Утечки ищут две проверки: хук `gitleaks` в pre-commit (`.pre-commit-config.yaml:33`) и шаг `gitleaks-action` в CI (`.github/workflows/ci.yml:74`).
 
 ## Ревью и согласование { #review-and-approval }
 
