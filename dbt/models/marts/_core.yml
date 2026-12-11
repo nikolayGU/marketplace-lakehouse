@@ -27,12 +27,28 @@ models:
         description: Status of the order as in silver.
       - name: order_purchase_timestamp
         description: Business time of the purchase; purchase_date is its calendar date.
+      - name: order_approved_at
+        description: Time the order was approved, as in silver.
+      - name: order_delivered_carrier_date
+        description: Time the order was handed to the carrier, as in silver.
+      - name: order_delivered_customer_date
+        description: >
+          Time the order was delivered to the customer, as in silver; the source of delivery_days
+          and is_late.
+      - name: order_estimated_delivery_date
+        description: >
+          Estimated delivery date promised to the customer, as in silver; is_late
+          compares against it.
       - name: items_count
         description: Number of live items of the order.
       - name: freight_value
         description: Sum of freight_value over live items.
       - name: payment_value
         description: Sum of payment_value over live payments.
+      - name: payment_installments_max
+        description: >
+          Largest payment_installments among the live payments of the order. Null if
+          the order has no live payment.
       - name: is_delivered
         description: order_status is delivered.
       - name: is_canceled
@@ -42,7 +58,9 @@ models:
           Delivered after the estimated date, by calendar date. Null unless the order is
           delivered and has a delivery date.
       - name: delivery_days
-        description: Calendar days from purchase to delivery to the customer.
+        description: >
+          Calendar days from purchase to delivery to the customer, for an order of any status that
+          has a delivery date (not only delivered ones). Null without a delivery date.
       - name: items_value
         description: Sum of price over live items.
       - name: updated_at
@@ -87,6 +105,8 @@ models:
                 field: seller_id
               config:
                 where: "not is_deleted"
+      - name: shipping_limit_date
+        description: Latest time the seller must hand the item to the carrier, as in silver.
       - name: price
         description: Price of the item.
       - name: freight_value
@@ -107,20 +127,78 @@ models:
           the product is missing.
       - name: seller_state
         description: State of the seller of the item. Null if the seller is missing.
+      - name: updated_at
+        description: >
+          Silver merge time of the item (processing time, deleted items too), never a date for
+          reports.
   - name: dim_customers
     description: >
       One row per person (customer_unique_id) with at least one order in silver; the address
       is the one of the latest order.
     columns:
       - name: customer_unique_id
+        description: The person, the grain of the model; customer_id is issued per order.
         data_tests: [unique, not_null]
+      - name: customer_zip_code_prefix
+        description: Zip code prefix of the address of the latest order of the person.
+      - name: customer_city
+        description: City of the address of the latest order of the person.
+      - name: customer_state
+        description: State of the address of the latest order of the person.
+      - name: orders_count
+        description: Number of live orders of the person, of every status.
+      - name: first_order_ts
+        description: >
+          Business time of the earliest purchase of the person
+          (order_purchase_timestamp).
+      - name: last_order_ts
+        description: Business time of the latest purchase of the person (order_purchase_timestamp).
+      - name: is_repeat
+        description: >
+          True if the person has more than one live order of any status, canceled and unavailable
+          too (orders_count above 1).
   - name: dim_products
-    description: One row per product; product_category is English, else Portuguese, else unknown.
+    description: >
+      One row per product; product_category is English, else Portuguese, else unknown. The name
+      and description lengths, photos, weight and sizes are null where the source left them empty.
     columns:
       - name: product_id
+        description: Product identifier, the grain of the model.
         data_tests: [unique, not_null]
+      - name: product_category_name
+        description: >
+          Category name in Portuguese, as in silver. Null for products without a
+          category.
+      - name: product_name_length
+        description: >
+          Length of the product name in characters, as in silver (renamed from the source
+          column spelled lenght).
+      - name: product_description_length
+        description: >
+          Length of the product description in characters, as in silver (renamed from the
+          source column spelled lenght).
+      - name: product_photos_qty
+        description: Number of photos of the product, as in silver.
+      - name: product_weight_g
+        description: Weight of the product in grams.
+      - name: product_length_cm
+        description: Length of the product in centimeters.
+      - name: product_height_cm
+        description: Height of the product in centimeters.
+      - name: product_width_cm
+        description: Width of the product in centimeters.
+      - name: product_category
+        description: >
+          Category for reports: the English name, else the Portuguese one, else 'unknown'.
   - name: dim_sellers
     description: One row per seller.
     columns:
       - name: seller_id
+        description: Seller identifier, the grain of the model.
         data_tests: [unique, not_null]
+      - name: seller_zip_code_prefix
+        description: Zip code prefix of the seller.
+      - name: seller_city
+        description: City of the seller.
+      - name: seller_state
+        description: State of the seller.
