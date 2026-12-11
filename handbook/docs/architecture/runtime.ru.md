@@ -4,7 +4,7 @@
 
 ## Последовательность CDC (D10) { #cdc-sequence-d10 }
 
-![D10, одно изменение заказа от Postgres до silver](../diagrams/d10-cdc-sequence/sketch.svg)
+[![D10, одно изменение заказа от Postgres до silver](../diagrams/d10-cdc-sequence/sketch.svg)](../diagrams/d10-cdc-sequence/sketch.svg)
 
 [Факты за схемой](../diagrams/d10-cdc-sequence/facts.md).
 
@@ -20,11 +20,11 @@
 
 ## От silver к gold { #from-silver-to-gold }
 
-![D11, запуск silver_upsert и запуск dbt_build, который он стартует через Asset](../diagrams/d11-silver-dbt-run/enterprise.svg)
+[![D11, запуск silver_upsert и запуск dbt_build, который он стартует через Asset](../diagrams/d11-silver-dbt-run/enterprise.svg)](../diagrams/d11-silver-dbt-run/enterprise.svg)
 
 [Факты за схемой](../diagrams/d11-silver-dbt-run/facts.md).
 
-D11 это диаграмма активности одного запуска `silver_upsert` и запуска `dbt_build`, который стартует по его событию Asset, с ветками: нет нового снимка, упавшее слияние, `dbt_build` на паузе, упавшие тесты. Повтор показан в заголовке DAG, а не петлёй; ручной запуск `dbt_build` с переменными не нарисован; его таймауты это настроенные лимиты, а не измеренные длительности (см. его Gaps).
+D11 это диаграмма активности одного запуска `silver_upsert` и запуска `dbt_build`, который стартует по его событию Asset, с ветками: нет нового снимка, упавшее слияние, `dbt_build` на паузе, упавшие тесты. Повтор показан в заголовке DAG, а не петлёй; ручной запуск `dbt_build` с переменными не нарисован; его таймауты это настроенные лимиты, а не измеренные длительности (см. [пробелы (Gaps) в фактах D11](../diagrams/d11-silver-dbt-run/facts.md#gaps)).
 
 Успешное слияние публикует Asset `lake.silver`, который запускает `dbt_build`. dbt строит модели и запускает свои тесты в том же прогоне ([ARCHITECTURE, Data flow](../../../ARCHITECTURE.md#data-flow), пункт 6; [ADR-030](../../../DECISIONS.md#adr-030-gold-dbt-on-trino-tables-per-run-one-incremental-mart)). Метка: **Implemented** (`airflow/dags/dbt_build.py:15`); цепочку показывают датированные ручные прогоны, а не CI ([evidence, CI and smoke](../../../docs/evidence.md#ci-and-smoke)), живые прогоны 2026-10-29 ([evidence, Status](../../../docs/evidence.md#status)).
 
@@ -34,7 +34,7 @@ D11 это диаграмма активности одного запуска `
 
 ## Сбой и восстановление { #failure-and-recovery }
 
-![D14, четыре сценария сбоя и как восстанавливается каждый](../diagrams/d14-failures/enterprise.svg)
+[![D14, четыре сценария сбоя и как восстанавливается каждый](../diagrams/d14-failures/enterprise.svg)](../diagrams/d14-failures/enterprise.svg)
 
 [Факты за схемой](../diagrams/d14-failures/facts.md).
 
@@ -47,7 +47,7 @@ D14 рисует четыре из одиннадцати описанных с�
 
 Поздние события: старое изменение, присланное повторно после более нового, не перезаписывает его, потому что защита его отбрасывает. Метка: **Measured**, 2026-10-07, [evidence, Failure scenarios](../../../docs/evidence.md#failure-scenarios), [описание сценария 4](../../../docs/failure-scenarios.md#4-late-events).
 
-Что не запускалось вживую (сценарий 10, потеря checkpoint silver, 24-часовой прогон без присмотра), описано в [Risks and limits](risks.md).
+Что не запускалось вживую (сценарий 10, потеря checkpoint silver, 24-часовой прогон без присмотра), описано в главе [Риски и ограничения](risks.md).
 
 ## Источники { #sources }
 

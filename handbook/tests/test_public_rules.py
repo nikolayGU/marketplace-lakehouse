@@ -4,8 +4,9 @@ Checked: every tracked file under `docs/`, except the vendor logos in `docs/diag
 (everything there but `.md`, so `LICENSES.md` is checked), plus `zensical.toml`,
 `zensical.en.toml` and `README.md`. A binary file (a NUL byte in the first 8000 bytes, as git
 decides) is skipped; a text file that is not UTF-8 is reported as `not UTF-8`.
-No vendor library is tracked under `docs/assets` (only `js/bpmn-init.js` and
-`js/lang-switch.js`), so there is no other exception. A hit prints file, line, word.
+No vendor library is tracked under `docs/assets` (only `css/extra.css`, `js/bpmn-init.js`,
+`js/diagram-scroll.js` and `js/lang-switch.js`), so there is no other exception.
+A hit prints file, line, word.
 The regex counts only a word that starts at a word boundary: `reagents`, `nonagent` and
 `mclaude` pass.
 """

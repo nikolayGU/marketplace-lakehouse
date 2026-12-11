@@ -23,13 +23,13 @@
 
 ## Схема
 
-![D19, анатомия события CDC: строка WAL, слот, pgoutput, Debezium, ключ и значение записи Kafka](../diagrams/d19-cdc-event/enterprise.svg)
+[![D19, анатомия события CDC: строка WAL, слот, pgoutput, Debezium, ключ и значение записи Kafka](../diagrams/d19-cdc-event/enterprise.svg)](../diagrams/d19-cdc-event/enterprise.svg)
 
 D19 читается сверху вниз: одна запись WAL проходит слот и publication, Debezium разделяет её на ключ и значение. Значения в примере сокращены, их источник: фикстура [`orders_u.json`](../../../tests/fixtures/envelopes/orders_u.json), составленная по образцу записей живых топиков, id заменены (`tests/unit/test_envelope.py:1` (`shaped`)). Подписи схемы и их источники: [facts](../diagrams/d19-cdc-event/facts.md).
 
 Та же история с другой стороны, от реплеера до silver и `reconcile`, на D10:
 
-![D10, одно изменение заказа от Postgres до silver](../diagrams/d10-cdc-sequence/sketch.svg)
+[![D10, одно изменение заказа от Postgres до silver](../diagrams/d10-cdc-sequence/sketch.svg)](../diagrams/d10-cdc-sequence/sketch.svg)
 
 ## Как это устроено вообще
 
@@ -219,7 +219,7 @@ pg_current_wal_lsn  | 0/6FB298E0
 
 ## Ссылки
 
-- Справочник: [рантайм и D10](../architecture/runtime.md), [глоссарий](../start/glossary.md), [руководства](../guides/index.md)
+- Справочник: [выполнение и D10](../architecture/runtime.md), [глоссарий](../start/glossary.md), [руководства](../guides/index.md)
 - Документы репозитория: [ARCHITECTURE](../../../ARCHITECTURE.md), [OPERATIONS](../../../OPERATIONS.md), [DECISIONS](../../../DECISIONS.md), [контракты](../../../contracts/README.md), [failure scenarios](../../../docs/failure-scenarios.md), [interview notes](../../../docs/interview-notes.md)
 - Runbooks: [slot-wal-growth](../../../docs/runbooks/slot-wal-growth.md), [connector-failed](../../../docs/runbooks/connector-failed.md)
 - Дальше: [урок 4, Kafka](04-kafka.md)

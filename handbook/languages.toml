@@ -6,11 +6,11 @@
 
 [[pages]]
 language = "en"
-patterns = ["diagrams/*/facts.md", "diagrams/_icons/**", "diagrams/prototypes/**"]
+patterns = ["diagrams/*/facts.md", "diagrams/_icons/**"]
 
 [[pages]]
 language = "ru"
-patterns = ["start/**", "learn/**", "roles/**", "diagrams/index.md", "index.md", "prototypes.md"]
+patterns = ["start/**", "learn/**", "roles/**", "diagrams/index.md", "index.md"]
 
 [[pages]]
 language = "en"
@@ -25,4 +25,4 @@ patterns = [
 
 # Pages that live in one language by design: they never get the "only in <language>" note.
 [single_language]
-patterns = ["diagrams/*/facts.md", "diagrams/_icons/**", "diagrams/prototypes/**", "prototypes.md"]
+patterns = ["diagrams/*/facts.md", "diagrams/_icons/**"]

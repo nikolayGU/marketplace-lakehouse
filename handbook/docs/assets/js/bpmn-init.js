@@ -41,6 +41,12 @@
         el.textContent = "";
         var viewer = new BpmnJS({ container: el });
         return viewer.importXML(source).then(function () {
+          // The theme sets `.md-typeset svg{height:auto}`, which beats the viewer's
+          // height="100%" and leaves the canvas at 150 px: fill the block, then fit.
+          var svg = el.querySelector("svg");
+          if (svg) {
+            svg.style.height = "100%";
+          }
           viewer.get("canvas").zoom("fit-viewport");
         });
       })

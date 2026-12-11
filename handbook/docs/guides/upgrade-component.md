@@ -69,12 +69,12 @@ The label of each step is in [Status](upgrade-component.md#status) and in the [w
 | Command | Expected last line | What it proves |
 |---|---|---|
 | `uv run pytest tests/unit/test_pinning.py -q` | `<n> passed in <t>s` | every image, `FROM`, pip package and action is pinned; promtool runs from the Prometheus image of compose |
-| `make check` `Makefile:157` (`check`) | exit 0 | `make lint` and all unit tests |
-| `make test-spark` `Makefile:167` (`test-spark`) | exit 0, no skip | the Spark unit tests inside the Spark image; use after a change of Spark, a jar or `streaming/` pip, with `SPARK_IMAGE=<new image>` of step 6 |
-| `make dags-check` `Makefile:175` (`dags-check`) | exit 0 | every DAG imports in the Airflow image; use after a change of `airflow/Dockerfile`, with `AIRFLOW_IMAGE=<new image>` of step 6 |
-| `make dbt-parse` `Makefile:205` (`dbt-parse`) | exit 0 | dbt parses without a warehouse; use after a change of dbt or dbt-trino |
-| `make alerts-test` `Makefile:150` (`alerts-test`) | `SUCCESS` | the alert rules pass promtool of the pinned Prometheus image |
-| `make verify-fast` `Makefile:65` (`verify-fast`) | `verify ok` | after the recreate: bronze, offsets and reconcile read clean; needs the running stand |
+| `make check` | exit 0 | `make lint` and all unit tests. Target: `Makefile:157` (`check`) |
+| `make test-spark` | exit 0, no skip | the Spark unit tests inside the Spark image; use after a change of Spark, a jar or `streaming/` pip, with `SPARK_IMAGE=<new image>` of step 6. Target: `Makefile:167` (`test-spark`) |
+| `make dags-check` | exit 0 | every DAG imports in the Airflow image; use after a change of `airflow/Dockerfile`, with `AIRFLOW_IMAGE=<new image>` of step 6. Target: `Makefile:175` (`dags-check`) |
+| `make dbt-parse` | exit 0 | dbt parses without a warehouse; use after a change of dbt or dbt-trino. Target: `Makefile:205` (`dbt-parse`) |
+| `make alerts-test` | `SUCCESS` | the alert rules pass promtool of the pinned Prometheus image. Target: `Makefile:150` (`alerts-test`) |
+| `make verify-fast` | `verify ok` | after the recreate: bronze, offsets and reconcile read clean; needs the running stand. Target: `Makefile:65` (`verify-fast`) |
 
 None of these commands was run for this guide. `make verify-fast` needs the stand and is the only one that proves the data side.
 

@@ -4,7 +4,7 @@
 
 ## Поток данных (D05) { #data-flow-d05 }
 
-![D05, поток данных по слоям](../diagrams/d05-data-flow/enterprise.svg)
+[![D05, поток данных по слоям](../diagrams/d05-data-flow/enterprise.svg)](../diagrams/d05-data-flow/enterprise.svg)
 
 Доказательства для каждого узла и ребра: [факты D05](../diagrams/d05-data-flow/facts.md).
 
@@ -12,7 +12,7 @@
 
 ## Lineage колонки GMV (D06) { #gmv-column-lineage-d06 }
 
-![D06, lineage колонки GMV](../diagrams/d06-lineage-gmv/enterprise.svg)
+[![D06, lineage колонки GMV](../diagrams/d06-lineage-gmv/enterprise.svg)](../diagrams/d06-lineage-gmv/enterprise.svg)
 
 Доказательства для каждого перехода: [факты D06](../diagrams/d06-lineage-gmv/facts.md).
 
@@ -36,15 +36,15 @@ Grafana читает `mart_daily_sales.gmv` для панелей по дням,
 
 ## Дата покупки и доля вовремя (D07) { #purchase-date-and-on-time-rate-d07 }
 
-![D07, lineage даты покупки и доли вовремя](../diagrams/d07-lineage-date/enterprise.svg)
+[![D07, lineage даты покупки и доли вовремя](../diagrams/d07-lineage-date/enterprise.svg)](../diagrams/d07-lineage-date/enterprise.svg)
 
 [Факты за схемой](../diagrams/d07-lineage-date/facts.md).
 
-D07 прослеживает `order_purchase_timestamp` от сдвинутой колонки источника до `purchase_date` в `fct_orders` и дальше до `mart_delivery_sla.on_time_rate`. Читатели разные: график Superset `on_time_by_month` читает `mart_delivery_sla`, а `kpi_on_time` и панель Grafana «Delivery SLA by state» читают `fct_orders`. Дата это время бизнеса; `_updated_at` это время обработки и отдельная колонка. На этом пути единственный фильтр по статусу заказа это `is_delivered`, так что недоставленный заказ не входит ни в одну часть доли; статусы описаны в [Состояниях заказа (D13)](../architecture/context.md#order-states-d13). У метрики Superset `on_time_rate` два определения, по одному на датасет (см. Gaps в фактах).
+D07 прослеживает `order_purchase_timestamp` от сдвинутой колонки источника до `purchase_date` в `fct_orders` и дальше до `mart_delivery_sla.on_time_rate`. Читатели разные: график Superset `on_time_by_month` читает `mart_delivery_sla`, а `kpi_on_time` и панель Grafana «Delivery SLA by state» читают `fct_orders`. Дата это время бизнеса; `_updated_at` это время обработки и отдельная колонка. На этом пути единственный фильтр по статусу заказа это `is_delivered`, так что недоставленный заказ не входит ни в одну часть доли; статусы описаны в [Состояниях заказа (D13)](../architecture/context.md#order-states-d13). У метрики Superset `on_time_rate` два определения, по одному на датасет (см. [пробелы (Gaps) в фактах D07](../diagrams/d07-lineage-date/facts.md#gaps)).
 
 ## Полный граф { #full-graph }
 
-Полный граф dbt и полный lineage колонок строит ручная команда `./build.sh dbt` против Trino; обычная сборка только копирует готовые файлы: [документация dbt и lineage колонок](../reference/dbt-docs.md). Имена и описания колонок по таблицам: [словарь колонок](../reference/columns.md); типов gold в нём нет. Смотрите их в Trino: подключитесь, как в [Подключиться и читать gold](../guides/query-gold.md), и выполните `describe fct_orders`; она перечисляет колонки с типами (чтение 2026-12-08, первая строка `"order_id","varchar"`).
+Полный граф dbt и полный lineage колонок строит ручная команда `./build.sh dbt` против Trino; обычная сборка только копирует готовые файлы: [документация dbt и lineage колонок](../reference/dbt-docs.md). Имена и описания колонок по таблицам: [словарь колонок](../reference/columns.md); типов gold в нём нет. Смотрите их в Trino: подключитесь, как в руководстве [Подключиться и читать gold](../guides/query-gold.md), и выполните `describe fct_orders`; она перечисляет колонки с типами (чтение 2026-12-08, первая строка `"order_id","varchar"`).
 
 ## Статус { #status }
 

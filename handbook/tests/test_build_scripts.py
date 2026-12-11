@@ -70,8 +70,7 @@ def test_bpmn_export_with_bpmn_source_passes(repo: Path) -> None:
     assert problems(repo) == []
 
 
-def test_prototypes_and_style_folders_are_skipped(repo: Path) -> None:
-    diagram(repo, "prototypes/p/x.svg")
+def test_style_folders_are_skipped(repo: Path) -> None:
     diagram(repo, "_style/x.svg")
     assert problems(repo) == []
 
@@ -151,13 +150,13 @@ def test_lychee_skips_generated_dbt_pages_but_checks_the_rest(tmp_path: Path) ->
     assert run().returncode != 0
 
 
-def test_lychee_config_has_no_fixed_root_and_excludes_both_languages() -> None:
+def test_lychee_config_has_no_fixed_root_and_no_link_exclusions() -> None:
     import tomllib
 
     with (HANDBOOK / "lychee.toml").open("rb") as handle:
         config = tomllib.load(handle)
     assert "root_dir" not in config
-    assert any("site/(ru|en)/repo/" in item for item in config["exclude"])
+    assert "exclude" not in config  # mirrors show off-site links as text (tools/stage.py)
     assert any("site/(ru|en)/dbt-docs/" in item for item in config["exclude_path"])
 
 

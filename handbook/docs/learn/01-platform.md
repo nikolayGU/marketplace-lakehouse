@@ -18,17 +18,17 @@
 
 ## Схема
 
-![D02, контейнеры платформы](../diagrams/d02-containers/enterprise.svg)
+[![D02, контейнеры платформы](../diagrams/d02-containers/enterprise.svg)](../diagrams/d02-containers/enterprise.svg)
 
 D02 показывает, какие контейнеры составляют платформу и к каким профилям они относятся: от этого зависит, что на стенде вообще запущено.
 
-![D05, поток данных](../diagrams/d05-data-flow/enterprise.svg)
+[![D05, поток данных](../diagrams/d05-data-flow/enterprise.svg)](../diagrams/d05-data-flow/enterprise.svg)
 
-D05 показывает путь данных по слоям. Читайте её слева направо и найдите на ней место, где появляется `mart_daily_sales`: это последний шаг перед BI.
+D05 показывает путь данных по слоям. Читайте её сверху вниз и найдите на ней место, где появляется `mart_daily_sales`: это последний шаг перед BI.
 
 ## Команды на чтение
 
-Обе команды не пишут в Postgres, Kafka и озеро (`Makefile:65` (`writes`)). Вывод снят 04.12.2026, время UTC указано в первой строке каждого блока. Как читать gold и почему брать каталог `lake_ro`, а не `lake`: [Connect and query gold](../guides/query-gold.md).
+Обе команды не пишут в Postgres, Kafka и озеро (`Makefile:65` (`writes`)). Вывод снят 04.12.2026, время UTC указано в первой строке каждого блока. Как читать gold и почему брать каталог `lake_ro`, а не `lake`: [Подключиться и читать gold](../guides/query-gold.md).
 
 Проверка, что слои сходятся с источником (`make verify-fast`, последняя строка должна быть `verify ok`):
 
@@ -74,6 +74,6 @@ $ docker compose --env-file .env -f docker/compose.yaml exec -T trino trino --us
 ## Ссылки
 
 - [С чего начать](../start/index.md), [Безопасный первый запуск](../start/first-run.md), [Глоссарий](../start/glossary.md)
-- [Connect and query gold](../guides/query-gold.md)
-- [Business metrics](../data/metrics.md)
+- [Подключиться и читать gold](../guides/query-gold.md)
+- [Бизнес-метрики](../data/metrics.md)
 - [README](../../../README.md), [OPERATIONS](../../../OPERATIONS.md), [ADR-030](../../../DECISIONS.md#adr-030-gold-dbt-on-trino-tables-per-run-one-incremental-mart)

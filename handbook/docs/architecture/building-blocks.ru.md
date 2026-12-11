@@ -4,17 +4,17 @@
 
 ## Контейнеры (D02) { #container-view-d02 }
 
-![D02, контейнеры платформы](../diagrams/d02-containers/enterprise.svg)
+[![D02, контейнеры платформы](../diagrams/d02-containers/enterprise.svg)](../diagrams/d02-containers/enterprise.svg)
 
 [Факты за схемой](../diagrams/d02-containers/facts.md).
 
 ## Компоненты задач Spark (D03) { #component-view-of-the-spark-jobs-d03 }
 
-![D03, компоненты задач bronze и silver](../diagrams/d03-components/enterprise.svg)
+[![D03, компоненты задач bronze и silver](../diagrams/d03-components/enterprise.svg)](../diagrams/d03-components/enterprise.svg)
 
 [Факты за схемой](../diagrams/d03-components/facts.md).
 
-D03 раскрывает два контейнера Spark из D02 до модулей и функций. Обе задачи строят сессию Iceberg через один и тот же модуль каталога, а задача silver ещё загружает контракты JSON Schema, которые типизируют колонки. Задача Airflow, запускающая слияние, нарисована как вызывающая сторона. Не нарисовано и указано в разделе Gaps фактов: у задачи silver нет эндпоинта Prometheus (слушатель есть только у задачи bronze).
+D03 раскрывает два контейнера Spark из D02 до модулей и функций. Обе задачи строят сессию Iceberg через один и тот же модуль каталога, а задача silver ещё загружает контракты JSON Schema, которые типизируют колонки. Задача Airflow, запускающая слияние, нарисована как вызывающая сторона. Не нарисовано и указано в [разделе Gaps фактов D03](../diagrams/d03-components/facts.md#gaps): у задачи silver нет эндпоинта Prometheus (слушатель есть только у задачи bronze).
 
 ## Как читать контейнеры { #how-to-read-the-containers }
 

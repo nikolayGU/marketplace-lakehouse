@@ -1,10 +1,18 @@
 direction: down
 # Content only. Classes come from ../_style/*.d2 (imported by enterprise.d2 and dark.d2).
 
+# The last title paragraph is non-breaking spaces. The d2 tool measures the title text narrower than
+# a browser draws it and the nested title svg clips the overflow; the blank line sets the width.
 title: |md
   # silver_upsert and dbt_build: one run through the Airflow Asset lake.silver
-  UML activity view: task steps in order, the branches, the Asset event that starts dbt_build, and the two writer pools.
+
+  UML activity view: task steps in order, the branches,
+
+  the Asset event that starts dbt_build, and the two writer pools.
+
   Level: orchestration of two DAGs (code, not data).
+
+                                                                                                                                                                                                                                                                                                                                                                                              
 | {
   near: top-center
   class: title

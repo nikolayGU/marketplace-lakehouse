@@ -1,12 +1,17 @@
 direction: left
 
+# The last title paragraph is non-breaking spaces. The d2 tool measures the title text narrower than
+# a browser draws it and the nested title svg clips the overflow; the blank line sets the width.
 title: |md
   # Silver layer: 7 business tables, keys and relations
+
   Level: logical data model of `lake.silver`; quarantine and orders_per_minute are not shown.
 
-  Foreign keys are enforced in the Postgres source; in Iceberg they are logical only, no constraint is created
+  Foreign keys are enforced in the Postgres source; in Iceberg they are logical only,
 
-  and the primary key is only the MERGE key.
+  no constraint is created and the primary key is only the MERGE key.
+
+                                                                                                                                                                                                                                     
 | {near: top-center; style.font-size: 28}
 
 customers: {

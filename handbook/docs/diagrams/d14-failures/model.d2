@@ -3,9 +3,18 @@ direction: down
 # scen and the legend are grids; each scenario is a column of nodes read top to bottom.
 # Facts: failure-scenarios.md, runbooks and alerts.yml; every node is listed in facts.md.
 
+# The last title paragraph is non-breaking spaces. The d2 tool measures the title text narrower than
+# a browser draws it and the nested title svg clips the overflow; the blank line sets the width.
 title: |md
   # marketplace-lakehouse: Failure and recovery, four scenarios
-  For each failure: what you see, which alert and runbook apply, how to diagnose, what to do, how to verify recovery and what the live run measured. Level: operations, one column per scenario.
+
+  For each failure: what you see, which alert and runbook apply, how to diagnose,
+
+  what to do, how to verify recovery and what the live run measured.
+
+  Level: operations, one column per scenario.
+
+                                                                                                                                                                                                                                                                                       
 | {
   near: top-center
   class: title

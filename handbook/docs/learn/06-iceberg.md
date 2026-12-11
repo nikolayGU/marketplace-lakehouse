@@ -4,7 +4,7 @@
 
 Вид: глубокий
 
-Нужно знать: [урок 5](05-spark-bronze.md), [словарь](../start/glossary.md)
+Нужно знать: [урок 5](05-spark-bronze.md), [глоссарий](../start/glossary.md)
 
 Цель: объяснить, как строка заказа из файла Parquet в MinIO находится через каталог, из чего состоит таблица Iceberg, чем коммит отличается от записи файла и почему в проекте любой `DROP TABLE` на Lakekeeper под запретом.
 
@@ -16,7 +16,7 @@
 
 ## Схема
 
-![D21, таблица Iceberg изнутри: указатель каталога, metadata.json, снимки, списки манифестов, манифесты, файлы данных и удалений в MinIO](../diagrams/d21-iceberg-table/enterprise.svg)
+[![D21, таблица Iceberg изнутри: указатель каталога, metadata.json, снимки, списки манифестов, манифесты, файлы данных и удалений в MinIO](../diagrams/d21-iceberg-table/enterprise.svg)](../diagrams/d21-iceberg-table/enterprise.svg)
 
 Читайте сверху вниз. Spark и Trino идут в Lakekeeper (REST-каталог) и получают путь к текущему `metadata.json`: это пунктирная оранжевая стрелка, главное, что даёт каталог, то есть какой файл метаданных сейчас текущий. Всё остальное лежит в MinIO под одним префиксом таблицы. В `metadata.json` перечислены снимки, у каждого снимка есть свой список манифестов, а манифест перечисляет файлы. Манифест A на схеме общий для двух снимков: новый снимок не переписывает то, что не изменилось. Красный блок, файлы позиционных удалений, бывают только у `orders` (режим merge-on-read); в текущем снимке их может не быть, см. «Самопроверку». Число снимков, манифестов и файлов на схеме условное, настоящие числа смотрите в метатаблицах ниже. Источники каждой подписи: [facts.md](../diagrams/d21-iceberg-table/facts.md).
 
@@ -177,13 +177,13 @@ $ trino: orders$properties
 
 ## Ссылки
 
-- [Словарь: Snapshot, Manifest, Time travel](../start/glossary.md)
+- [Глоссарий: Snapshot, Manifest, Time travel](../start/glossary.md)
 - [Устройство: компоненты](../architecture/building-blocks.md)
-- [Среда выполнения](../architecture/runtime.md)
+- [Выполнение](../architecture/runtime.md)
 - [Решения](../architecture/decisions.md)
 - [Руководства](../guides/index.md)
 - [ARCHITECTURE](../../../ARCHITECTURE.md)
 - [OPERATIONS, Lakekeeper](../../../OPERATIONS.md#lakekeeper-rest-catalog) и [Maintenance](../../../OPERATIONS.md#maintenance)
 - [DECISIONS: ADR-005, ADR-010, ADR-025](../../../DECISIONS.md)
-- [failure scenarios](../../../docs/failure-scenarios.md)
+- [Сценарии отказов](../../../docs/failure-scenarios.md)
 - [interview notes, Iceberg](../../../docs/interview-notes.md#iceberg)

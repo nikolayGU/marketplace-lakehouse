@@ -74,7 +74,7 @@
 
 Незнакомый термин ищите в [глоссарии](glossary.md).
 
-## Sources
+## Источники { #sources }
 
 - [README, Quick start](../../../README.md#quick-start)
 - [OPERATIONS, Daily commands](../../../OPERATIONS.md#daily-commands)

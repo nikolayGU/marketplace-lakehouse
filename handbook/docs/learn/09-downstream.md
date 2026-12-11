@@ -24,11 +24,11 @@ Superset и Grafana только читают: у них права `select` н�
 
 ## Схема
 
-![D11, запуск dbt после слияния silver](../diagrams/d11-silver-dbt-run/enterprise.svg)
+[![D11, запуск dbt после слияния silver](../diagrams/d11-silver-dbt-run/enterprise.svg)](../diagrams/d11-silver-dbt-run/enterprise.svg)
 
 D11: цепочка от слияния silver до сборки gold. Вторая схема, D06, показывает происхождение GMV от колонок источника до витрины.
 
-![D06, происхождение GMV](../diagrams/d06-lineage-gmv/enterprise.svg)
+[![D06, происхождение GMV](../diagrams/d06-lineage-gmv/enterprise.svg)](../diagrams/d06-lineage-gmv/enterprise.svg)
 
 ## Команды на чтение
 
@@ -81,7 +81,7 @@ $ docker compose --env-file .env -f docker/compose.yaml exec -T trino trino --us
 (18 rows)
 ```
 
-`run_id` с префиксом `asset_triggered__` это запуск по Asset, `manual__` это ручной. Это вывод под пользователем CLI `trino`: ему видны все таблицы gold, в том числе представления `stg_*`, `int_*` и seed `category_translation`. Пользователи Trino `superset` и `grafana` видят только `fct_*`, `dim_*` и `mart_*` ([Connect and query gold](../guides/query-gold.md)).
+`run_id` с префиксом `asset_triggered__` это запуск по Asset, `manual__` это ручной. Это вывод под пользователем CLI `trino`: ему видны все таблицы gold, в том числе представления `stg_*`, `int_*` и seed `category_translation`. Пользователи Trino `superset` и `grafana` видят только `fct_*`, `dim_*` и `mart_*` ([Подключиться и читать gold](../guides/query-gold.md)).
 
 ## Самопроверка
 

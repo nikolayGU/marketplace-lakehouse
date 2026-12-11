@@ -4,13 +4,13 @@
 
 ## Silver (D08) { #silver-d08 }
 
-![D08, ERD silver](../diagrams/d08-erd-silver/enterprise.svg)
+[![D08, ERD silver](../diagrams/d08-erd-silver/enterprise.svg)](../diagrams/d08-erd-silver/enterprise.svg)
 
 Доказательства для каждой таблицы, ключа и связи: [факты D08](../diagrams/d08-erd-silver/facts.md).
 
 ## Gold (D09) { #gold-d09 }
 
-![D09, ERD gold](../diagrams/d09-erd-gold/enterprise.svg)
+[![D09, ERD gold](../diagrams/d09-erd-gold/enterprise.svg)](../diagrams/d09-erd-gold/enterprise.svg)
 
 Доказательства для каждой таблицы и связи: [факты D09](../diagrams/d09-erd-gold/facts.md).
 

@@ -16,8 +16,8 @@ Known quirks of the gold data and the order of checks when your number differs f
 
 | What | How many | Why | What to do |
 |---|---|---|---|
-| `payment_value` is not items plus freight | 297 orders (neither canceled nor unavailable), more than 1000 fails the build | A quirk of the source data; the check only warns | Take revenue from items (GMV). Use `payment_value` for what was paid and expect these orders to differ. Test: [`assert_payments_match_order_value`](../../../dbt/tests/assert_payments_match_order_value.sql) |
-| Delivered before the carrier got the order | 23 orders, more than 100 fails the build | A quirk of the source data | Drop them from any carrier-to-customer interval. Test: [`assert_delivered_not_before_carrier`](../../../dbt/tests/assert_delivered_not_before_carrier.sql) |
+| `payment_value` is not items plus freight | 297 orders (neither canceled nor unavailable), more than 1000 fails the build | A quirk of the source data; the check only warns | Take revenue from items (GMV). Use `payment_value` for what was paid and expect these orders to differ. Test: [assert_payments_match_order_value](../../../dbt/tests/assert_payments_match_order_value.sql) |
+| Delivered before the carrier got the order | 23 orders, more than 100 fails the build | A quirk of the source data | Drop them from any carrier-to-customer interval. Test: [assert_delivered_not_before_carrier](../../../dbt/tests/assert_delivered_not_before_carrier.sql) |
 | Order without a live item | 793 orders: 751 never had an item, 42 lost all of them when canceled (42 is 793 minus 751) | Orders exist before and without items | All 793 count in `fct_orders` and in `dim_customers.orders_count` and add no GMV. The 751 without any item sit in the state `unknown` of `mart_daily_sales` ([Query 2](caveats.md#query-2-the-quirks)), are absent from `mart_seller_performance` and drop out of any join to `fct_order_items`. The 42 keep the states and sellers of their deleted items. See [`_core.yml`](../../../dbt/models/marts/_core.yml) |
 | Order stuck in `shipped` | 2693 orders are in `shipped` now: 1522 bought from 2026-07-01, 280 bought from 2026-04-01 to 2026-06-30, 891 bought before 2026-04-01 ([Query 9](caveats.md#query-9-shipped-orders-by-purchase-date)) | The history of some orders ends on `shipped`: 154 orders on the path created, approved, shipped were measured on the replay schedule of the source on 2026-11-27 ([D13 facts](../diagrams/d13-order-states/facts.md)). Whether they are among the 2693 is not known. The month after the anchor is still in progress at the end of the data | They have no delivery date, so they are in neither the on-time nor the late part. In the latest month expect many orders not delivered yet, and compare months before the anchor. See [Order states](../architecture/context.md#order-states-d13) |
 | Soft-deleted item | 53 items, all in `canceled` orders | A delete is a flag, not a removed row | `fct_order_items` keeps them with `is_deleted`: write `not is_deleted`. `fct_orders` has no such column, it holds live orders only. See [Filters](metrics.md#filters) |
@@ -27,13 +27,20 @@ Known quirks of the gold data and the order of checks when your number differs f
 
 All four count orders, and their sums differ ([Query 3](caveats.md#query-3-orders-counted-four-ways)). The eight statuses are in [Query 8](caveats.md#query-8-orders-by-status). Read the [`name_scopes` block](../../../dbt/models/docs.md) before you add rows up.
 
-| Column | Statuses counted | Counted per | Sum over the table | Model |
-|---|---|---|---|---|
-| `fct_orders` rows | all eight, deleted orders left out | order | 96358 | [`int_orders_enriched.sql`](../../../dbt/models/intermediate/int_orders_enriched.sql) |
-| `mart_daily_sales.orders_count` | all eight, `canceled` and `unavailable` too | purchase date and seller state, so an order with sellers in two states counts twice | 96849 | [`int_daily_sales.sql`](../../../dbt/models/intermediate/int_daily_sales.sql) |
-| `mart_seller_performance.orders_count` | all eight, `canceled` and `unavailable` too; an order with no item is absent | seller and purchase month, deleted items included | 96894 | [`mart_seller_performance.sql`](../../../dbt/models/marts/mart_seller_performance.sql) |
-| `dim_customers.orders_count` | all eight, `canceled` and `unavailable` too | person (`customer_unique_id`) | 96358 | [`dim_customers.sql`](../../../dbt/models/marts/dim_customers.sql) |
-| `dim_customers.is_repeat` | `orders_count > 1`, so a canceled order makes a person repeat | person | 2883 repeat; 2802 if canceled and unavailable orders are left out ([Query 4](caveats.md#query-4-repeat-customers)) | [`dim_customers.sql`](../../../dbt/models/marts/dim_customers.sql) |
+| Column | Statuses counted | Counted per | Sum over the table |
+|---|---|---|---|
+| `fct_orders` rows | all eight, deleted orders left out | order | 96358 |
+| `mart_daily_sales.orders_count` | all eight, `canceled` and `unavailable` too | purchase date and seller state, so an order with sellers in two states counts twice | 96849 |
+| `mart_seller_performance.orders_count` | all eight, `canceled` and `unavailable` too; an order with no item is absent | seller and purchase month, deleted items included | 96894 |
+| `dim_customers.orders_count` | all eight, `canceled` and `unavailable` too | person (`customer_unique_id`) | 96358 |
+| `dim_customers.is_repeat` | `orders_count > 1`, so a canceled order makes a person repeat | person | 2883 repeat; 2802 if canceled and unavailable orders are left out ([Query 4](caveats.md#query-4-repeat-customers)) |
+
+Where each counter is computed:
+
+- [`int_orders_enriched.sql`](../../../dbt/models/intermediate/int_orders_enriched.sql): `fct_orders` rows
+- [`int_daily_sales.sql`](../../../dbt/models/intermediate/int_daily_sales.sql): `mart_daily_sales.orders_count`
+- [`mart_seller_performance.sql`](../../../dbt/models/marts/mart_seller_performance.sql): `mart_seller_performance.orders_count`
+- [`dim_customers.sql`](../../../dbt/models/marts/dim_customers.sql): `dim_customers.orders_count`, `dim_customers.is_repeat`
 
 None of these order counts leaves `canceled` and `unavailable` out. GMV does, and so do the measures with the same filter: `items_count` and `freight_value` of `mart_daily_sales` (in `fct_orders` they cover every status, see the [`name_scopes` block](../../../dbt/models/docs.md)) and the Superset metrics `paid_orders`, `aov`, `freight_share` and `in_transit_orders`, see [Filters](metrics.md#filters). `mart_seller_performance.orders_count` is also the denominator of `cancellation_rate`, so canceled orders sit on both sides of that ratio.
 
@@ -63,7 +70,17 @@ Send these points to the owner of the data platform. Each one saves a question b
 
 ## Can past months change
 
-Only the months from the cutoff on, and only while the replay runs. The initial load inserted every order bought on or before the cutoff with its final status (`oltp/replayer/load.py:5` (`initial load`), `oltp/replayer/load.py:179` (`order_purchase_timestamp <= %s`)), and those orders are not in the replay schedule. So the months before the month of the cutoff do not change from the replay, and their open orders carry the final status of the source, they are not orders still on the way. On this stand the cutoff is `2026-04-28 18:08:52.898404` (the field `cutoff` of `make replay-status`, `oltp/replayer/__main__.py:37` (`cutoff`), read on 2026-12-11; the date shift gives every time a fraction of a second, and the last of the 79553 orders of the initial load was bought at `2026-04-28 18:08:52.898`, so write the cutoff whole in a query), so the months from 2026-04 can move; 2026-04 holds both parts. A new initial load of the stand changes all of this: the dates are shifted again and the cutoff moves with them. The replay writes status changes to orders bought after the cutoff, so a month that looked final can move. Three things move. GMV of a month falls when one of its orders is canceled, because GMV leaves out `canceled`. The on-time share of a month changes when a delivery arrives for an order that was `shipped`. The status counts change as orders move on. Every gold build recreates `fct_orders` whole, because the marts are tables (`dbt/dbt_project.yml:26` (`+materialized: table`)). `mart_daily_sales` is incremental: it recomputes every purchase date that has an order changed since its last run, all seller states of that date at once (`dbt/models/marts/mart_daily_sales.sql:30` (`updated_at`)).
+Only the months from the cutoff on, and only while the replay runs. The initial load inserted every order bought on or before the cutoff with its final status (`oltp/replayer/load.py:5` (`initial load`), `oltp/replayer/load.py:179` (`order_purchase_timestamp <= %s`)), and those orders are not in the replay schedule. So the months before the month of the cutoff do not change from the replay, and their open orders carry the final status of the source, they are not orders still on the way.
+
+On this stand the cutoff is `2026-04-28 18:08:52.898404` (the field `cutoff` of `make replay-status`, `oltp/replayer/__main__.py:37` (`cutoff`), read on 2026-12-11; the date shift gives every time a fraction of a second, and the last of the 79553 orders of the initial load was bought at `2026-04-28 18:08:52.898`, so write the cutoff whole in a query), so the months from 2026-04 can move; 2026-04 holds both parts.
+
+A new initial load of the stand changes all of this: the dates are shifted again and the cutoff moves with them. The replay writes status changes to orders bought after the cutoff, so a month that looked final can move. Three things move:
+
+- GMV of a month falls when one of its orders is canceled, because GMV leaves out `canceled`.
+- The on-time share of a month changes when a delivery arrives for an order that was `shipped`.
+- The status counts change as orders move on.
+
+Every gold build recreates `fct_orders` whole, because the marts are tables (`dbt/dbt_project.yml:26` (`+materialized: table`)). `mart_daily_sales` is incremental: it recomputes every purchase date that has an order changed since its last run, all seller states of that date at once (`dbt/models/marts/mart_daily_sales.sql:30` (`updated_at`)).
 
 Two kinds of order can still move. The open orders after the cutoff, those in `created`, `approved`, `invoiced`, `processing` or `shipped` ([Query 10](caveats.md#query-10-open-orders-by-purchase-month), by month, and the split at the cutoff under it), can change status. The orders the replay has not inserted yet are not in the lake at all and will add to GMV and counts ([Query 11](caveats.md#query-11-orders-the-replay-has-not-inserted-yet)). On 2026-12-11 there are 4337 open orders: 2802 bought after the cutoff, which can still move, and 1535 bought on or before it, which keep the status of the source. 2555 of the 4337 were bought in 2026-07. 3083 customers have no order in silver yet: their orders are still to come, all bought after the clock of the replay (2026-07-18 06:02:03 on 2026-12-11), so 2026-07 will grow and the months after it will appear. The replay is not running now, so the data stands until it starts again.
 

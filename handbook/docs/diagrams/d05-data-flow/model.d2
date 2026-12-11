@@ -1,11 +1,18 @@
 direction: down
 # Content only. Classes come from ../_style/*.d2.
 
+# The last title paragraph is non-breaking spaces. The d2 tool measures the title text narrower than
+# a browser draws it and the nested title svg clips the overflow; the blank line sets the width.
 title: |md
   # Marketplace lakehouse: medallion data flow, table level
+
   Which table feeds which, and which component moves the data between zones.
+
   7 source tables, 7 Kafka topics, 1 bronze table, 7 silver tables plus quarantine,
+
   17 dbt models (7 staging, 2 intermediate, 8 marts), 2 dashboards.
+
+                                                                                                                                                                                                                                                                                      
 | {near: top-center; class: title}
 
 legend: {

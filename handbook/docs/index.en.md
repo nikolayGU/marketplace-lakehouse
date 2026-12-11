@@ -35,7 +35,3 @@ All roles: [Routes by role](roles/index.md).
 | [Guides](guides/index.md) | how to change the platform and read its data: the change process and guides G1-G10 | EN |
 | [Diagrams](diagrams/index.md) | catalog of all diagrams | RU |
 | [Evidence](../../docs/evidence.md) | measurements, failure scenarios, what is not proven | EN |
-
-## Diagram prototypes { #прототипы-схем }
-
-Draft diagram variants and the style choice: [Diagram prototypes](prototypes.md).

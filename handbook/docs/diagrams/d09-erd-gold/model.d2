@@ -1,10 +1,17 @@
 direction: right
 
+# The last title paragraph is non-breaking spaces. The d2 tool measures the title text narrower than
+# a browser draws it and the nested title svg clips the overflow; the blank line sets the width.
 title: |md
   # Gold layer: dimensions, facts and marts, keys and relations
+
   Level: logical data model of the dbt gold tables; staging and intermediate views are not shown.
 
-  Keys and relations are checked by dbt tests (unique, relationships) and joins, not declared as constraints in Iceberg.
+  Keys and relations are checked by dbt tests (unique, relationships) and joins,
+
+  not declared as constraints in Iceberg.
+
+                                                                                                                                                                                                                                                                                             
 | {near: top-center; style.font-size: 28}
 
 dims: "Dimensions" {

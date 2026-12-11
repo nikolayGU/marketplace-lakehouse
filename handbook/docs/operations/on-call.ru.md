@@ -9,24 +9,40 @@
 За минуту:
 
 1. Откройте интерфейс Prometheus и прочитайте имя алерта и его метки (`dag_id`, `name`, `job`, `cause`).
-2. Найдите имя в таблице: там серьёзность, runbook и первый шаг.
+2. Найдите имя в таблице: там серьёзность, смысл и runbook; первый шаг в списке под таблицей.
 3. Выполните первый шаг, затем идите по runbook. Первый шаг только читает, стенд он не меняет.
 
-| Алерт | Серьёзность, порог, `for` | Что значит | Runbook | Первый шаг |
-|---|---|---|---|---|
-| `ConnectorNotRunning` | `page`: нет работающей задачи `shop-connector`, `for` 1m | CDC нет: bronze перестаёт расти | [connector-failed](../../../docs/runbooks/connector-failed.md) | Прочитать статус коннектора: `make connector-status` |
-| `SlotWalRetainedHigh` | `page`: `shop_slot` больше 64 MiB и неактивен, или больше 512 MiB, `for` 5m | Слот никто не читает, или читатель не успевает; Postgres держит WAL, и диск VM заполняется | [slot-wal-growth](../../../docs/runbooks/slot-wal-growth.md) | Есть ли коннектор: `make connector-status` |
-| `SlotWalHeldIdle` | `warn`: слот активен, больше 64 MiB целый час, не больше 512 MiB, не меньше 200 отсчётов за час, без `for` | Читатель в порядке, источник не писал: чинить нечего | [slot-wal-growth](../../../docs/runbooks/slot-wal-growth.md) | Подтвердить состояние слота в `make psql` (шаг 3) |
-| `SparkNoBatch5m` | `page`, два правила: нет батча больше 300 с, `for` 1m; серия метрик пропала, `for` 5m | Запрос bronze завис, или его драйвер пропал | [spark-stalled](../../../docs/runbooks/spark-stalled.md) | `docker inspect -f '{{.State.Status}} {{.RestartCount}}' lakehouse-spark-bronze-1` |
-| `SparkRestartLoop` | `page`: больше 2 запусков `spark-bronze` за 10 минут, без `for` | Драйвер падает до первого батча | [spark-stalled](../../../docs/runbooks/spark-stalled.md) | `make logs S=spark-bronze` |
-| `FreshnessAbove15m` | `warn`, два правила: отставание silver больше 900 с, без `for`; серия отставания пропала, `for` 15m | Silver отстаёт от bronze, или отставание не передаётся | [freshness](../../../docs/runbooks/freshness.md) | Снят ли `silver_upsert` с паузы (интерфейс Airflow, `http://127.0.0.1:8090`) и работает ли планировщик: `make status` |
-| `DqChecksStale` | `warn`, два правила: последний запуск старше 1800 с, без `for`; серия отметки пропала, `for` 15m | `dq_checks` не завершил запуск, поэтому его gauge остановились | [dq-checks](../../../docs/runbooks/dq-checks.md) | Снят ли `dq_checks` с паузы (интерфейс Airflow, `http://127.0.0.1:8090`) и работает ли планировщик: `make status` |
-| `CdcStalledSourceWrites` | `warn`: gauge равен 1 в течение 20 минут, не меньше 70 отсчётов, без `for` | Источник писал, слот ничего не подтвердил два запуска `dq_checks` подряд | [connector-failed](../../../docs/runbooks/connector-failed.md) | `make status`, затем `make connector-status` (шаг 7) |
-| `SilverGoldNotCompared` | `warn`: 24 запуска и больше без сравнения (6 часов), без `for` | Silver и gold не сравнивались: реплей без паузы, или gold не пересобран | [dq-checks](../../../docs/runbooks/dq-checks.md) | Идёт ли реплей без паузы: `make replay-status` |
-| `GoldStaleAtRest` | `warn`: 2 запуска и больше (30 минут), gold старше silver, без `for` | `dbt_build` на паузе или красный | [dq-checks](../../../docs/runbooks/dq-checks.md) | `airflow dags list-runs dbt_build` в контейнере планировщика |
-| `ScrapeTargetDown` | `warn`: `up == 0`, кроме job `spark-orders-per-minute`, `for` 2m | Prometheus не может снять метрики с цели, поэтому алерты этой цели молчат; при лежащем `postgres-exporter` молчат `SlotWalRetainedHigh` и `SlotWalHeldIdle`, CDC не страдает ([какие алерты](../../../docs/runbooks/containers.md#scrapetargetdown)) | [containers](../../../docs/runbooks/containers.md) | Найти цель командой с `api/v1/targets` из шага 1, затем `make status` |
-| `AirflowDagFailed` | `warn`: упавший запуск за последние 30 минут, без `for` | У DAG из метки `dag_id` красный запуск | [airflow-dag-failed](../../../docs/runbooks/airflow-dag-failed.md) | Прочитать `dag_id` в `curl -s 127.0.0.1:9090/api/v1/alerts`, затем открыть лог красной задачи |
-| `ContainerRestarting` | `warn`: время старта контейнера compose изменилось за 15 минут, без `for` | Контейнер перезапустился, часто по плану | [containers](../../../docs/runbooks/containers.md) | `docker inspect -f '{{.RestartCount}} {{.State.OOMKilled}}' <name>` |
+| Алерт | Серьёзность, порог, `for` | Что значит | Runbook |
+|---|---|---|---|
+| `ConnectorNotRunning` | `page`: нет работающей задачи `shop-connector`, `for` 1m | CDC нет: bronze перестаёт расти | [connector-failed](../../../docs/runbooks/connector-failed.md) |
+| `SlotWalRetainedHigh` | `page`: `shop_slot` больше 64 MiB и неактивен, или больше 512 MiB, `for` 5m | Слот никто не читает, или читатель не успевает; Postgres держит WAL, и диск VM заполняется | [slot-wal-growth](../../../docs/runbooks/slot-wal-growth.md) |
+| `SlotWalHeldIdle` | `warn`: слот активен, больше 64 MiB целый час, не больше 512 MiB, не меньше 200 отсчётов за час, без `for` | Читатель в порядке, источник не писал: чинить нечего | [slot-wal-growth](../../../docs/runbooks/slot-wal-growth.md) |
+| `SparkNoBatch5m` | `page`, два правила: нет батча больше 300 с, `for` 1m; серия метрик пропала, `for` 5m | Запрос bronze завис, или его драйвер пропал | [spark-stalled](../../../docs/runbooks/spark-stalled.md) |
+| `SparkRestartLoop` | `page`: больше 2 запусков `spark-bronze` за 10 минут, без `for` | Драйвер падает до первого батча | [spark-stalled](../../../docs/runbooks/spark-stalled.md) |
+| `FreshnessAbove15m` | `warn`, два правила: отставание silver больше 900 с, без `for`; серия отставания пропала, `for` 15m | Silver отстаёт от bronze, или отставание не передаётся | [freshness](../../../docs/runbooks/freshness.md) |
+| `DqChecksStale` | `warn`, два правила: последний запуск старше 1800 с, без `for`; серия отметки пропала, `for` 15m | `dq_checks` не завершил запуск, поэтому его gauge остановились | [dq-checks](../../../docs/runbooks/dq-checks.md) |
+| `CdcStalledSourceWrites` | `warn`: gauge равен 1 в течение 20 минут, не меньше 70 отсчётов, без `for` | Источник писал, слот ничего не подтвердил два запуска `dq_checks` подряд | [connector-failed](../../../docs/runbooks/connector-failed.md) |
+| `SilverGoldNotCompared` | `warn`: 24 запуска и больше без сравнения (6 часов), без `for` | Silver и gold не сравнивались: реплей без паузы, или gold не пересобран | [dq-checks](../../../docs/runbooks/dq-checks.md) |
+| `GoldStaleAtRest` | `warn`: 2 запуска и больше (30 минут), gold старше silver, без `for` | `dbt_build` на паузе или красный | [dq-checks](../../../docs/runbooks/dq-checks.md) |
+| `ScrapeTargetDown` | `warn`: `up == 0`, кроме job `spark-orders-per-minute`, `for` 2m | Prometheus не может снять метрики с цели, поэтому алерты этой цели молчат; при лежащем `postgres-exporter` молчат `SlotWalRetainedHigh` и `SlotWalHeldIdle`, CDC не страдает ([какие алерты](../../../docs/runbooks/containers.md#scrapetargetdown)) | [containers](../../../docs/runbooks/containers.md) |
+| `AirflowDagFailed` | `warn`: упавший запуск за последние 30 минут, без `for` | У DAG из метки `dag_id` красный запуск | [airflow-dag-failed](../../../docs/runbooks/airflow-dag-failed.md) |
+| `ContainerRestarting` | `warn`: время старта контейнера compose изменилось за 15 минут, без `for` | Контейнер перезапустился, часто по плану | [containers](../../../docs/runbooks/containers.md) |
+
+Первый шаг каждого алерта:
+
+- `ConnectorNotRunning`: Прочитать статус коннектора: `make connector-status`
+- `SlotWalRetainedHigh`: Есть ли коннектор: `make connector-status`
+- `SlotWalHeldIdle`: Подтвердить состояние слота в `make psql` (шаг 3)
+- `SparkNoBatch5m`: `docker inspect -f '{{.State.Status}} {{.RestartCount}}' lakehouse-spark-bronze-1`
+- `SparkRestartLoop`: `make logs S=spark-bronze`
+- `FreshnessAbove15m`: Снят ли `silver_upsert` с паузы (интерфейс Airflow, `http://127.0.0.1:8090`) и работает ли планировщик: `make status`
+- `DqChecksStale`: Снят ли `dq_checks` с паузы (интерфейс Airflow, `http://127.0.0.1:8090`) и работает ли планировщик: `make status`
+- `CdcStalledSourceWrites`: `make status`, затем `make connector-status` (шаг 7)
+- `SilverGoldNotCompared`: Идёт ли реплей без паузы: `make replay-status`
+- `GoldStaleAtRest`: `airflow dags list-runs dbt_build` в контейнере планировщика
+- `ScrapeTargetDown`: Найти цель командой с `api/v1/targets` из шага 1, затем `make status`
+- `AirflowDagFailed`: Прочитать `dag_id` в `curl -s 127.0.0.1:9090/api/v1/alerts`, затем открыть лог красной задачи
+- `ContainerRestarting`: `docker inspect -f '{{.RestartCount}} {{.State.OOMKilled}}' <name>`
 
 За диском не следит ни один алерт. Runbook: [disk-full](../../../docs/runbooks/disk-full.md), первые четыре шага только читают. Not proven live: заполненный диск на этом стенде не запускали.
 
@@ -62,12 +78,10 @@ Runbook алертов `FreshnessAbove15m` и `DqChecksStale` начинаетс
 
 Дозаливки по датам в Airflow нет: у всех пяти DAG `catchup=False` (`airflow/dags/silver_upsert.py:32`, `airflow/dags/dbt_build.py:17`, `airflow/dags/dq_checks.py:73`, `airflow/dags/iceberg_maintenance.py:38`, `airflow/dags/iceberg_orphans.py:32`). Есть четыре пути. Каждый согласует владелец платформы данных ([процесс изменения](../guides/change-process.md#what-writes-data-and-who-approves)).
 
-| Путь | Что делает и чего не делает | Что пишет |
-|---|---|---|
-| `make cdc-snapshot` или `make cdc-snapshot TABLES="shop.orders"` | Просит у работающего коннектора инкрементальный снимок: источник перечитывается в топики как `op=r`, слот и offsets остаются на месте (`connect/snapshot.sh:3`). Ключ, который silver уже держит с потоковым LSN, снимок не меняет: он догоняется следующим потоковым изменением (`OPERATIONS.md:246`, ADR-019) | База-источник (строка сигнала в `cdc.debezium_signal` и строки watermark на каждый чанк, ADR-019), затем топики Kafka, bronze и, при следующем запуске `silver_upsert`, silver |
-| `dbt build ... --select mart_daily_sales --full-refresh`, из silver | Пересобирает витрину целиком; `make dbt-build` флаг не передаёт. Команда в шаге 9 руководства [Добавить модель dbt, метрику или колонку gold](../guides/add-dbt-model.md). Not proven: ни один коммит не добавлял колонку в эту витрину | `lake.gold` |
-| `airflow dags trigger dbt_build` в контейнере планировщика (`OPERATIONS.md:449` (`trigger`)) | Пересобирает все остальные витрины. `dbt_build` запускается сам по Asset silver (`airflow/dags/dbt_build.py:15` (`Asset`)), поэтому ручной запуск нужен, когда слияния silver с событием не будет: событие потеряно, пока DAG был на паузе (`OPERATIONS.md:598` (`paused`)), или silver не меняется, потому что нового bronze нет и `silver_upsert` пропускает прогон без Asset (`OPERATIONS.md:568` (`skips the run`)). Каждый запуск заменяет каждую табличную модель, кроме инкрементальной `mart_daily_sales` (`dbt/dbt_project.yml:20` (`replace`), `dbt/dbt_project.yml:26` (`table`), `dbt/models/marts/mart_daily_sales.sql:5` (`incremental`)); staging и intermediate это view (`dbt/dbt_project.yml:22` (`view`)). Для этих таблиц флаг не нужен; запуска по датам у DAG нет, один запуск берёт silver на этот момент. Нужен `dbt_build` без паузы, а владелец платформы данных согласует запуск, как и пути выше. Колонка, заполненная в источнике через `UPDATE` (шаг 11 руководства [Добавить или изменить колонку](../guides/add-column.md)), доходит до табличных витрин со следующим `dbt_build`, который идёт за следующим merge silver; старые даты `mart_daily_sales` требуют строки выше | `lake.gold` |
-| Карантин | События карантина не повторяются. Ключ, которого silver не получал, приходит со следующим изменением или со снимком его таблицы. Событие удаления, попавшее в карантин, правят руками с согласия владельца платформы данных (`OPERATIONS.md:248`) | Само по себе ничего |
+- `make cdc-snapshot` или `make cdc-snapshot TABLES="shop.orders"`: Просит у работающего коннектора инкрементальный снимок: источник перечитывается в топики как `op=r`, слот и offsets остаются на месте (`connect/snapshot.sh:3`). Ключ, который silver уже держит с потоковым LSN, снимок не меняет: он догоняется следующим потоковым изменением (`OPERATIONS.md:246`, ADR-019). Пишет: база-источник (строка сигнала в `cdc.debezium_signal` и строки watermark на каждый чанк, ADR-019), затем топики Kafka, bronze и, при следующем запуске `silver_upsert`, silver.
+- `dbt build ... --select mart_daily_sales --full-refresh`, из silver: Пересобирает витрину целиком; `make dbt-build` флаг не передаёт. Команда в шаге 9 руководства [Добавить модель dbt, метрику или колонку gold](../guides/add-dbt-model.md). Not proven: ни один коммит не добавлял колонку в эту витрину. Пишет: `lake.gold`.
+- `airflow dags trigger dbt_build` в контейнере планировщика (`OPERATIONS.md:449` (`trigger`)): Пересобирает все остальные витрины. `dbt_build` запускается сам по Asset silver (`airflow/dags/dbt_build.py:15` (`Asset`)), поэтому ручной запуск нужен, когда слияния silver с событием не будет: событие потеряно, пока DAG был на паузе (`OPERATIONS.md:598` (`paused`)), или silver не меняется, потому что нового bronze нет и `silver_upsert` пропускает прогон без Asset (`OPERATIONS.md:568` (`skips the run`)). Каждый запуск заменяет каждую табличную модель, кроме инкрементальной `mart_daily_sales` (`dbt/dbt_project.yml:20` (`replace`), `dbt/dbt_project.yml:26` (`table`), `dbt/models/marts/mart_daily_sales.sql:5` (`incremental`)); staging и intermediate это view (`dbt/dbt_project.yml:22` (`view`)). Для этих таблиц флаг не нужен; запуска по датам у DAG нет, один запуск берёт silver на этот момент. Нужен `dbt_build` без паузы, а владелец платформы данных согласует запуск, как и пути выше. Колонка, заполненная в источнике через `UPDATE` (шаг 11 руководства [Добавить или изменить колонку](../guides/add-column.md)), доходит до табличных витрин со следующим `dbt_build`, который идёт за следующим merge silver; старые даты `mart_daily_sales` требуют пункта выше. Пишет: `lake.gold`.
+- Карантин: События карантина не повторяются. Ключ, которого silver не получал, приходит со следующим изменением или со снимком его таблицы. Событие удаления, попавшее в карантин, правят руками с согласия владельца платформы данных (`OPERATIONS.md:248`). Пишет: само по себе ничего.
 
 ## Что нельзя без согласования { #do-not-do-without-approval }
 
@@ -90,5 +104,5 @@ Runbook алертов `FreshnessAbove15m` и `DqChecksStale` начинаетс
 - [OPERATIONS, Maintenance](../../../OPERATIONS.md#maintenance)
 - [Справочник алертов](../reference/alerts.md)
 - [Эксплуатация](index.md)
-- [Процесс изменения](../guides/change-process.md)
+- [Процесс изменений](../guides/change-process.md)
 - [Сценарии отказов](../../../docs/failure-scenarios.md)

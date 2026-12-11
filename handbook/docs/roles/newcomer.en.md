@@ -11,12 +11,13 @@ For someone who sees the project for the first time and wants to go from a safe 
 5. 10 minutes: three rows per layer. Commands from the repository root, they need the profile `query` up and the file `.env`; the catalog `lake_ro` only reads:
 
     ```
-    docker compose --env-file .env -f docker/compose.yaml exec -T trino trino --catalog lake_ro --output-format ALIGNED --execute "select source_table, count(*) as events from bronze.cdc_events group by 1 order by 1"
-    docker compose --env-file .env -f docker/compose.yaml exec -T trino trino --catalog lake_ro --output-format ALIGNED --execute "select _is_deleted, count(*) as orders from silver.orders group by 1"
-    docker compose --env-file .env -f docker/compose.yaml exec -T trino trino --catalog lake_ro --output-format ALIGNED --execute "select purchase_date, sum(gmv) as gmv from gold.mart_daily_sales group by 1 order by 1 desc limit 3"
+    q() { docker compose --env-file .env -f docker/compose.yaml exec -T trino trino --catalog lake_ro --output-format ALIGNED --execute "$1"; }
+    q "select source_table, count(*) as events from bronze.cdc_events group by 1 order by 1"
+    q "select _is_deleted, count(*) as orders from silver.orders group by 1"
+    q "select purchase_date, sum(gmv) as gmv from gold.mart_daily_sales group by 1 order by 1 desc limit 3"
     ```
 
-    Run of 2026-12-11: bronze has seven rows (one per source table), silver has `false | 96358`, gold has the three latest days, the freshest is `2026-07-18`. While no replay is running, the data stays. More examples by layer: [lesson 7, read commands](../learn/07-silver.md#команды-на-чтение).
+    Run of 2026-12-11: bronze has seven rows (one per source table), silver has 96358 orders with `_is_deleted = false` and none deleted, gold has the three latest days, the freshest is `2026-07-18`. While no replay is running, the data stays. More examples by layer: [lesson 7, read commands](../learn/07-silver.md#команды-на-чтение).
 
 6. 5 minutes: the [Marketplace dashboard](../data/dashboard.md) in Superset, if the profile `bi` is up.
 

@@ -34,9 +34,9 @@ Numbers of the batch steps and the volumes of the tables are in [evidence, Perfo
 
 ## Data path with quality gates (D18)
 
-The diagram is drawn at its natural size so the text stays readable, and it scrolls in both directions inside the frame below; the path starts in the middle of the top edge. [Open full size](../diagrams/d18-quality-flow/enterprise.svg).
+The diagram is drawn at its natural size so the text stays readable, and it scrolls in both directions inside the frame below; the frame opens at the start of the path, in the middle of the top edge. [Open full size](../diagrams/d18-quality-flow/enterprise.svg).
 
-<div style="overflow:auto; max-height:85vh"><object data="../diagrams/d18-quality-flow/enterprise.svg" type="image/svg+xml" style="width:2607px; height:5852px; max-width:none"><img src="../diagrams/d18-quality-flow/enterprise.svg" alt="D18, data path with quality gates"></object></div>
+<div class="diagram-scroll" style="overflow:auto; max-height:85vh"><object data="../diagrams/d18-quality-flow/enterprise.svg" type="image/svg+xml" style="width:2607px; height:5926px; max-width:none"><img src="../diagrams/d18-quality-flow/enterprise.svg" alt="D18, data path with quality gates"></object></div>
 
 D18 shows the data path from PostgreSQL to Superset and Grafana with six checks and six of the 13 alerts, each on the step it belongs to. It is a selection: not every step has a check, and not every failure raises an alert (the quarantine does not). Click a check or an alert to open its page, or a logo to open the project site.
 

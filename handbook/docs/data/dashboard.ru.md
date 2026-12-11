@@ -10,7 +10,16 @@
 
 ## Дашборд Grafana с тем же именем { #the-grafana-dashboard-with-the-same-name }
 
-В Grafana есть свой дашборд с именем `Marketplace` (`observability/grafana/dashboards/marketplace.json:3` (`Marketplace`)). Это другой дашборд, не тот, что на этой странице. В нём четыре панели: `Daily sales`, `GMV by category, top 10`, `Delivery SLA by state` и `Cancellations` (`observability/grafana/dashboards/marketplace.json:22` (`Daily sales`), `observability/grafana/dashboards/marketplace.json:96` (`GMV by category`), `observability/grafana/dashboards/marketplace.json:161` (`Delivery SLA`), `observability/grafana/dashboards/marketplace.json:217` (`Cancellations`)). Ни в одном запросе нет условия по дате (`observability/grafana/dashboards/marketplace.json:75` (`rawSQL`), `observability/grafana/dashboards/marketplace.json:133` (`rawSQL`), `observability/grafana/dashboards/marketplace.json:210` (`rawSQL`), `observability/grafana/dashboards/marketplace.json:270` (`rawSQL`)), а время дашборда начинается с 2024-08-01 (`observability/grafana/dashboards/marketplace.json:9` (`from`)), поэтому каждая панель считает всю историю, а не период и не якорь. Источник GMV зависит от панели. `Daily sales` и `Cancellations` берут GMV из `lake_ro.gold.mart_daily_sales`, сложенного по штатам продавцов (`observability/grafana/dashboards/marketplace.json:28` (`mart_daily_sales`), `observability/grafana/dashboards/marketplace.json:270` (`mart_daily_sales`)). `GMV by category, top 10` суммирует `price` в `lake_ro.gold.fct_order_items` (`observability/grafana/dashboards/marketplace.json:133` (`fct_order_items`)). `Delivery SLA by state` читает `fct_orders` (`observability/grafana/dashboards/marketplace.json:210` (`fct_orders`)). Плитки Superset берут GMV из `fct_orders`. Числа двух дашбордов не сравнивайте.
+В Grafana есть свой дашборд с именем `Marketplace`. Это другой дашборд, не тот, что на этой странице, в нём четыре панели: `Daily sales`, `GMV by category, top 10`, `Delivery SLA by state` и `Cancellations`. Ни в одном запросе нет условия по дате, а время дашборда начинается с 2024-08-01, поэтому каждая панель считает всю историю, а не период и не якорь. Источник GMV зависит от панели. Плитки Superset берут GMV из `fct_orders`. Числа двух дашбордов не сравнивайте.
+
+Где записан каждый факт:
+
+- Имя: `observability/grafana/dashboards/marketplace.json:3` (`Marketplace`).
+- Панели: `observability/grafana/dashboards/marketplace.json:22` (`Daily sales`), `observability/grafana/dashboards/marketplace.json:96` (`GMV by category`), `observability/grafana/dashboards/marketplace.json:161` (`Delivery SLA`), `observability/grafana/dashboards/marketplace.json:217` (`Cancellations`).
+- Нет условия по дате в запросах: `observability/grafana/dashboards/marketplace.json:75` (`rawSQL`), `observability/grafana/dashboards/marketplace.json:133` (`rawSQL`), `observability/grafana/dashboards/marketplace.json:210` (`rawSQL`), `observability/grafana/dashboards/marketplace.json:270` (`rawSQL`). Время дашборда начинается с 2024-08-01: `observability/grafana/dashboards/marketplace.json:9` (`from`).
+- `Daily sales` и `Cancellations` берут GMV из `lake_ro.gold.mart_daily_sales`, сложенного по штатам продавцов: `observability/grafana/dashboards/marketplace.json:28` (`mart_daily_sales`), `observability/grafana/dashboards/marketplace.json:270` (`mart_daily_sales`).
+- `GMV by category, top 10` суммирует `price` в `lake_ro.gold.fct_order_items`: `observability/grafana/dashboards/marketplace.json:133` (`fct_order_items`).
+- `Delivery SLA by state` читает `fct_orders`: `observability/grafana/dashboards/marketplace.json:210` (`fct_orders`).
 
 ## Периоды { #periods }
 
@@ -118,21 +127,61 @@ group by 1 order by 2 desc limit 5
 
 13 графиков, посчитаны в `docker/superset/dashboards/charts/`. Названия как на дашборде. «Фильтр графика» это собственный фильтр графика поверх двух фильтров дашборда. Фильтр статусов оплаченных заказов лежит внутри выражения метрики: `NOT IN ('canceled', 'unavailable')`.
 
-| График | Что показывает | Датасет (gold) | Метрика: имя и выражение | Фильтр графика | Файл |
-|---|---|---|---|---|---|
-| Data through | Последняя дата покупки в gold (2026-07-18 на 2026-12-08, [Запрос 1](caveats.md#query-1-history-range)). Периоды считаются не от неё, а от якоря, см. [Периоды](dashboard.md#periods) | `fct_orders` | `data_through`: `to_unixtime(with_timezone(CAST(MAX(purchase_date) AS TIMESTAMP), 'UTC')) * 1000` | `No filter` | [`data_through.yaml`](../../../docker/superset/dashboards/charts/data_through.yaml) |
-| GMV | GMV периода против предыдущего периода | `fct_orders` | `gmv`: `SUM(CASE WHEN order_status NOT IN ('canceled', 'unavailable') THEN items_value END)` | `Last quarter` | [`kpi_gmv.yaml`](../../../docker/superset/dashboards/charts/kpi_gmv.yaml) |
-| Orders | Заказы, оформленные в любом статусе | `fct_orders` | `orders`: `COUNT(*)` | `Last quarter` | [`kpi_orders.yaml`](../../../docker/superset/dashboards/charts/kpi_orders.yaml) |
-| Average order value | GMV на один оплаченный заказ | `fct_orders` | `aov`: `SUM(CASE WHEN order_status NOT IN ('canceled', 'unavailable') THEN items_value END) / NULLIF(COUNT_IF(order_status NOT IN ('canceled', 'unavailable') AND items_count > 0), 0)` | `Last quarter` | [`kpi_aov.yaml`](../../../docker/superset/dashboards/charts/kpi_aov.yaml) |
-| Freight share | Доставка оплаченных заказов как доля GMV | `fct_orders` | `freight_share`: `SUM(CASE WHEN order_status NOT IN ('canceled', 'unavailable') THEN freight_value END) / NULLIF(SUM(CASE WHEN order_status NOT IN ('canceled', 'unavailable') THEN items_value END), 0)` | `Last quarter` | [`kpi_freight_share.yaml`](../../../docker/superset/dashboards/charts/kpi_freight_share.yaml) |
-| On-time delivery | Доля доставленных заказов, пришедших к оценочной дате | `fct_orders` | `on_time_rate`: `1.0 * COUNT_IF(is_delivered AND NOT is_late) / NULLIF(COUNT_IF(is_delivered), 0)` | `Last quarter` | [`kpi_on_time.yaml`](../../../docker/superset/dashboards/charts/kpi_on_time.yaml) |
-| Cancellation rate | Доля отменённых среди оформленных заказов. `unavailable` не отмена: в числителе его нет, в знаменателе есть (`docker/superset/dashboards/datasets/Lakehouse_Trino_lake_ro/fct_orders.yaml:78-81` (`cancellation_rate`)) | `fct_orders` | `cancellation_rate`: `1.0 * COUNT_IF(order_status = 'canceled') / NULLIF(COUNT(*), 0)` | `Last quarter` | [`kpi_cancellation_rate.yaml`](../../../docker/superset/dashboards/charts/kpi_cancellation_rate.yaml) |
-| GMV by month, R$ | GMV по месяцам покупки за последний год и те же месяцы годом раньше | `fct_orders` | `gmv`, то же выражение, что у плитки GMV | `Last year`, по месяцам, сравнение с `1 year ago`. На оси месяцы с 2025-07 по 2026-06 (`docker/superset/dashboards/charts/daily_sales.yaml:26` (`Last year`), `docker/superset/dashboards/charts/daily_sales.yaml:10` (`P1M`)). На точках с 2025-07 по 2025-12 линия `1 year ago` (`docker/superset/dashboards/charts/daily_sales.yaml:49` (`1 year ago`)) показывает почти пустые месяцы 2024 года, заказы по месяцам см. в разделе [Периоды](dashboard.md#periods). Сравнивать с ней можно только с 2026-01 ([оговорки](caveats.md#data-boundaries)) | [`daily_sales.yaml`](../../../docker/superset/dashboards/charts/daily_sales.yaml) |
-| Top 10 categories by GMV | Десять крупнейших категорий товаров по GMV, столбчатый график | `fct_order_items` | `gmv`: `SUM(CASE WHEN NOT is_deleted AND order_status NOT IN ('canceled', 'unavailable') THEN price END)`, по `category_label` | `Last quarter`, топ 10 | [`gmv_by_category.yaml`](../../../docker/superset/dashboards/charts/gmv_by_category.yaml) |
-| On-time delivery by month | Доля вовремя по месяцам покупки, пунктирная линия цели 95% | `mart_delivery_sla` | `on_time_rate`: `1.0 * SUM(on_time_orders) / NULLIF(SUM(delivered_orders), 0)` | `Last year`, по `purchase_month` | [`on_time_by_month.yaml`](../../../docker/superset/dashboards/charts/on_time_by_month.yaml) |
-| States with the lowest on-time share | Штаты клиентов, сначала с самой низкой долей вовремя; доля ниже 95% подсвечена | `fct_orders` | `delivered_orders`, `late_orders`, `on_time_rate`, `avg_delivery_days`, по `customer_state` | `Last quarter`; только штаты с `COUNT_IF(is_delivered) >= 50`; 8 строк. `late_orders` (колонка `Late orders`): [глоссарий](../start/glossary.md) | [`delivery_sla.yaml`](../../../docker/superset/dashboards/charts/delivery_sla.yaml) |
-| Cancellation rate by month | Доля отменённых заказов по месяцам покупки | `fct_orders` | `cancellation_rate`, то же выражение, что у плитки | `Last year`, по месяцам | [`cancellations.yaml`](../../../docker/superset/dashboards/charts/cancellations.yaml) |
-| Orders by current status | Заказы периода по их статусу сегодня | `fct_orders` | `orders`: `COUNT(*)`, по `order_status` | `Last quarter`, до 10 столбцов | [`orders_by_status.yaml`](../../../docker/superset/dashboards/charts/orders_by_status.yaml) |
+| График (файл) | Что показывает | Метрика | Фильтр графика |
+|---|---|---|---|
+| [Data through](../../../docker/superset/dashboards/charts/data_through.yaml) | Последняя дата покупки в gold (2026-07-18 на 2026-12-08, [Запрос 1](caveats.md#query-1-history-range)). Периоды считаются не от неё, а от якоря, см. [Периоды](dashboard.md#periods) | `data_through` | `No filter` |
+| [GMV](../../../docker/superset/dashboards/charts/kpi_gmv.yaml) | GMV периода против предыдущего периода | `gmv` | `Last quarter` |
+| [Orders](../../../docker/superset/dashboards/charts/kpi_orders.yaml) | Заказы, оформленные в любом статусе | `orders` | `Last quarter` |
+| [Average order value](../../../docker/superset/dashboards/charts/kpi_aov.yaml) | GMV на один оплаченный заказ | `aov` | `Last quarter` |
+| [Freight share](../../../docker/superset/dashboards/charts/kpi_freight_share.yaml) | Доставка оплаченных заказов как доля GMV | `freight_share` | `Last quarter` |
+| [On-time delivery](../../../docker/superset/dashboards/charts/kpi_on_time.yaml) | Доля доставленных заказов, пришедших к оценочной дате | `on_time_rate` | `Last quarter` |
+| [Cancellation rate](../../../docker/superset/dashboards/charts/kpi_cancellation_rate.yaml) | Доля отменённых среди оформленных заказов. `unavailable` не отмена, см. примечания под таблицей | `cancellation_rate` | `Last quarter` |
+| [GMV by month, R$](../../../docker/superset/dashboards/charts/daily_sales.yaml) | GMV по месяцам покупки за последний год и те же месяцы годом раньше | `gmv`, то же выражение, что у плитки GMV | `Last year`, по месяцам, сравнение с `1 year ago`; см. примечания под таблицей |
+| [Top 10 categories by GMV](../../../docker/superset/dashboards/charts/gmv_by_category.yaml) | Десять крупнейших категорий товаров по GMV, столбчатый график | `gmv`, по `category_label` | `Last quarter`, топ 10 |
+| [On-time delivery by month](../../../docker/superset/dashboards/charts/on_time_by_month.yaml) | Доля вовремя по месяцам покупки, пунктирная линия цели 95% | `on_time_rate` | `Last year`, по `purchase_month` |
+| [States with the lowest on-time share](../../../docker/superset/dashboards/charts/delivery_sla.yaml) | Штаты клиентов, сначала с самой низкой долей вовремя; доля ниже 95% подсвечена | `delivered_orders`, `late_orders`, `on_time_rate`, `avg_delivery_days`, по `customer_state` | `Last quarter`; только штаты с `COUNT_IF(is_delivered) >= 50`; 8 строк. `late_orders` (колонка `Late orders`): [глоссарий](../start/glossary.md) |
+| [Cancellation rate by month](../../../docker/superset/dashboards/charts/cancellations.yaml) | Доля отменённых заказов по месяцам покупки | `cancellation_rate`, то же выражение, что у плитки | `Last year`, по месяцам |
+| [Orders by current status](../../../docker/superset/dashboards/charts/orders_by_status.yaml) | Заказы периода по их статусу сегодня | `orders`, по `order_status` | `Last quarter`, до 10 столбцов |
+
+Примечания к двум графикам.
+
+- `Cancellation rate`: `unavailable` не отмена. В числителе его нет, в знаменателе есть (`docker/superset/dashboards/datasets/Lakehouse_Trino_lake_ro/fct_orders.yaml:78-81` (`cancellation_rate`)).
+- `GMV by month, R$`: на оси месяцы с 2025-07 по 2026-06 (`docker/superset/dashboards/charts/daily_sales.yaml:26` (`Last year`), `docker/superset/dashboards/charts/daily_sales.yaml:10` (`P1M`)). На точках с 2025-07 по 2025-12 линия `1 year ago` (`docker/superset/dashboards/charts/daily_sales.yaml:49` (`1 year ago`)) показывает почти пустые месяцы 2024 года, заказы по месяцам см. в разделе [Периоды](dashboard.md#periods). Сравнивать с ней можно только с 2026-01 ([оговорки](caveats.md#data-boundaries)).
+
+Датасет каждого графика: `fct_orders`, кроме `Top 10 categories by GMV` (`fct_order_items`) и `On-time delivery by month` (`mart_delivery_sla`).
+
+### Выражения метрик { #metric-expressions }
+
+Фильтр оплаченных заказов входит в выражение. Одно выражение служит каждому графику, который называет эту метрику, если строка не говорит иного.
+
+```text
+-- Data through
+data_through: to_unixtime(with_timezone(CAST(MAX(purchase_date) AS TIMESTAMP), 'UTC')) * 1000
+
+-- GMV
+gmv: SUM(CASE WHEN order_status NOT IN ('canceled', 'unavailable') THEN items_value END)
+
+-- Orders
+orders: COUNT(*)
+
+-- Average order value
+aov: SUM(CASE WHEN order_status NOT IN ('canceled', 'unavailable') THEN items_value END) / NULLIF(COUNT_IF(order_status NOT IN ('canceled', 'unavailable') AND items_count > 0), 0)
+
+-- Freight share
+freight_share: SUM(CASE WHEN order_status NOT IN ('canceled', 'unavailable') THEN freight_value END) / NULLIF(SUM(CASE WHEN order_status NOT IN ('canceled', 'unavailable') THEN items_value END), 0)
+
+-- On-time delivery
+on_time_rate: 1.0 * COUNT_IF(is_delivered AND NOT is_late) / NULLIF(COUNT_IF(is_delivered), 0)
+
+-- Cancellation rate
+cancellation_rate: 1.0 * COUNT_IF(order_status = 'canceled') / NULLIF(COUNT(*), 0)
+
+-- Top 10 categories by GMV
+gmv: SUM(CASE WHEN NOT is_deleted AND order_status NOT IN ('canceled', 'unavailable') THEN price END)
+
+-- On-time delivery by month
+on_time_rate: 1.0 * SUM(on_time_orders) / NULLIF(SUM(delivered_orders), 0)
+```
 
 Графики читают `fct_orders`, `fct_order_items` и `mart_delivery_sla`. `mart_daily_sales` есть в бандле как датасет, но ни один график его не использует. Определения метрик на странице [Бизнес-метрики](metrics.md) (три доли отмен разобраны под её таблицей) и в [`dbt/models/docs.md`](../../../dbt/models/docs.md); здесь они не повторяются.
 

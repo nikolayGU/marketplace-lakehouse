@@ -29,7 +29,7 @@ language = "ru"
 patterns = ["**"]
 
 [single_language]
-patterns = ["diagrams/*/facts.md", "prototypes.md"]
+patterns = ["diagrams/*/facts.md", "single.md"]
 """
 NOTE_EN = '!!! note "This page exists only in Russian"'
 NOTE_RU = '!!! note "Страница пока только на английском"'
@@ -201,24 +201,9 @@ def test_symlinks_in_handbook_docs_are_not_copied(tree: dict[str, Path]) -> None
     assert not (out / "link.md").exists() and not (out / "inner.md").exists()
 
 
-def test_every_process_path_has_a_lychee_exclusion() -> None:
-    import re
-    import tomllib
-
-    config = tomllib.loads((Path(__file__).resolve().parents[1] / "lychee.toml").read_text())
-    patterns = [re.compile(p) for p in config["exclude"]]
-
-    def urls(rel: str) -> list[str]:
-        page = rel[:-3] + ".html" if rel.endswith(".md") else rel
-        return [f"file:///x/handbook/site/{lang}/repo/{page}" for lang in ("ru", "en")]
-
-    samples = [u for f in sorted(stage.PROCESS_FILES) for u in urls(f)]
-    samples += [u for d in stage.PROCESS_DIRS for u in urls(d + "any/file.md")]
-    missing = [u for u in samples if not any(p.search(u) for p in patterns)]
-    assert missing == []
-
-
-def test_process_documents_are_not_mirrored_and_links_stay(tree: dict[str, Path]) -> None:
+def test_process_documents_are_not_mirrored_and_mirrors_show_them_as_text(
+    tree: dict[str, Path],
+) -> None:
     for rel in (
         "AGENTS.md",
         "CLAUDE.md",
@@ -244,7 +229,8 @@ def test_process_documents_are_not_mirrored_and_links_stay(tree: dict[str, Path]
     assert not (out / "repo/docs/planning").exists()
     assert not (out / "repo/.claude").exists()
     guide = (out / "repo/docs/guide.md").read_text(encoding="utf-8")
-    assert guide == (tree["repo"] / "docs/guide.md").read_text(encoding="utf-8")
+    assert guide == "a h p s\n"
+    assert "[c](../../CLAUDE.md)" in (out / "a.md").read_text(encoding="utf-8")  # own page: kept
 
 
 def test_hidden_folders_get_a_visible_name_and_links_follow(tree: dict[str, Path]) -> None:
@@ -480,11 +466,11 @@ def test_note_goes_to_the_top_without_a_heading(tree: dict[str, Path]) -> None:
 
 def test_single_language_pages_get_no_note(tree: dict[str, Path]) -> None:
     write(tree["docs"], "diagrams/d01/facts.md", "# Facts\n")
-    write(tree["docs"], "prototypes.md", "# Prototypes\n")
+    write(tree["docs"], "single.md", "# Single\n")
     for lang in ("ru", "en"):
         out = run(tree, lang=lang)
         assert (out / "diagrams/d01/facts.md").read_text(encoding="utf-8") == "# Facts\n"
-        assert (out / "prototypes.md").read_text(encoding="utf-8") == "# Prototypes\n"
+        assert (out / "single.md").read_text(encoding="utf-8") == "# Single\n"
 
 
 def test_repo_mirror_gets_no_note(tree: dict[str, Path]) -> None:
@@ -579,3 +565,73 @@ def test_default_stage_folder_is_per_language(
     )
     stage.main(["--repo", str(tree["repo"]), "--lang", lang, "--vendor", str(tree["vendor"])])
     assert (tree["repo"] / "handbook/.cache/stage" / lang / "index.md").is_file()
+
+
+def test_mirror_shows_off_site_targets_as_text_and_drops_the_ci_badge(
+    tree: dict[str, Path],
+) -> None:
+    write(tree["repo"], ".env.example", "A=1\n")
+    write(tree["repo"], "docs/planning/plan.md", "# Plan\n")
+    write(tree["repo"], "docs/real.md", "# Real\n")
+    write(
+        tree["repo"],
+        "docs/page.md",
+        "[![ci](../../actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)\n"
+        "[runs](../../../actions/runs/1) [env](../.env.example#x) [dir](planning/) "
+        "[plan](planning/plan.md) [real](real.md) [web](https://example.org/a) [top](#top)\n"
+        "`[code](../.env.example)`\n"
+        "see the [CI\nworkflow](../../../actions/workflows/ci.yml). Next [ok\ntext](real.md).\n",
+    )
+    write(tree["docs"], "a.md", "[p](../../docs/page.md)\n")
+    out = run(tree)
+    mirrored = (out / "repo/docs/page.md").read_text(encoding="utf-8")
+    assert mirrored == (
+        "\n"
+        "runs env dir plan [real](real.md) [web](https://example.org/a) [top](#top)\n"
+        "`[code](../.env.example)`\n"
+        "see the CI\nworkflow. Next [ok\ntext](real.md).\n"
+    )
+    assert not (out / "repo/.env.example").exists()
+
+
+def test_mirror_keeps_linked_image_when_only_the_badge_target_is_on_site(
+    tree: dict[str, Path],
+) -> None:
+    write(tree["repo"], "docs/page.md", "[![pic](pic.svg)](https://example.org)\n")
+    write(tree["repo"], "docs/pic.svg", "<svg/>")
+    write(tree["docs"], "a.md", "[p](../../docs/page.md)\n")
+    out = run(tree)
+    assert (out / "repo/docs/page.md").read_text(encoding="utf-8") == (
+        "[![pic](pic.svg)](https://example.org)\n"
+    )
+
+
+def test_mirror_unlinks_only_process_env_and_outside_targets(tree: dict[str, Path]) -> None:
+    write(tree["repo"], "docs/secretive-token.md", "# T\n")  # excluded by name, not a process file
+    write(tree["repo"], "docs/real.md", "# Real\n")
+    write(
+        tree["repo"],
+        "docs/page.md",
+        "[t](secretive-token.md) [r](real.md) [m](missing.md) [p](HANDOFF.md)\n",
+    )
+    write(tree["repo"], "docs/HANDOFF.md", "# H\n")
+    write(tree["docs"], "a.md", "[p](../../docs/page.md)\n")
+    mirrored = (run(tree) / "repo/docs/page.md").read_text(encoding="utf-8")
+    assert mirrored == "[t](secretive-token.md) [r](real.md) [m](missing.md) p\n"
+
+
+def test_split_link_text_is_left_alone_in_fences_and_inline_code(tree: dict[str, Path]) -> None:
+    write(
+        tree["repo"],
+        "docs/page.md",
+        "```\n[a\nb](../../../actions/x)\n```\n"
+        "`code [c\nd](../../../actions/x)` tail\n"
+        "text `x` [e\nf](../../../actions/x)\n",
+    )
+    write(tree["docs"], "a.md", "[p](../../docs/page.md)\n")
+    mirrored = (run(tree) / "repo/docs/page.md").read_text(encoding="utf-8")
+    assert mirrored == (
+        "```\n[a\nb](../../../actions/x)\n```\n"
+        "`code [c\nd](../../../actions/x)` tail\n"
+        "text `x` e\nf\n"
+    )

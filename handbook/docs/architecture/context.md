@@ -4,7 +4,7 @@ Chapter 3 of arc42: who and what is outside the platform, and where its boundary
 
 ## System context (D01)
 
-![D01, system context](../diagrams/d01-context/enterprise.svg)
+[![D01, system context](../diagrams/d01-context/enterprise.svg)](../diagrams/d01-context/enterprise.svg)
 
 [Facts behind the diagram](../diagrams/d01-context/facts.md).
 
@@ -52,7 +52,7 @@ stateDiagram-v2
 
 [Facts behind the diagram](../diagrams/d13-order-states/facts.md).
 
-The source allows eight order statuses. The diagram shows the transitions observed in the replayed part of the history, the 20% that the replayer writes step by step; the other 80% is loaded at once with its final status, so it has no transitions to draw. The replayer changes the status when its virtual clock (history time that the replayer runs faster than real time; speed `replay_speed` in [`settings.py`](../../../oltp/replayer/settings.py)) reaches a timestamp of the order in the dataset: `order_approved_at` gives approved, `order_delivered_carrier_date` gives shipped, `order_delivered_customer_date` gives delivered ([`load.py`](../../../oltp/replayer/load.py), `SCHEDULE`). Most replayed orders walk created, approved, shipped, delivered; canceled, unavailable, invoiced and processing are reached by one extra update one minute after the last step when the dataset ends on one of them. invoiced and processing have no timestamp of their own in the dataset: each is the last known status of an order with no carrier date ([D12 facts](../diagrams/d12-order-process/facts.md)). The code allows more than the data shows, for example a skipped step or other targets of the extra update; those paths are listed under Gaps in the facts, together with the orders that stay in shipped.
+The source allows eight order statuses. The diagram shows the transitions observed in the replayed part of the history, the 20% that the replayer writes step by step; the other 80% is loaded at once with its final status, so it has no transitions to draw. The replayer changes the status when its virtual clock (history time that the replayer runs faster than real time; speed `replay_speed` in [`settings.py`](../../../oltp/replayer/settings.py)) reaches a timestamp of the order in the dataset: `order_approved_at` gives approved, `order_delivered_carrier_date` gives shipped, `order_delivered_customer_date` gives delivered ([`load.py`](../../../oltp/replayer/load.py), `SCHEDULE`). Most replayed orders walk created, approved, shipped, delivered; canceled, unavailable, invoiced and processing are reached by one extra update one minute after the last step when the dataset ends on one of them. invoiced and processing have no timestamp of their own in the dataset: each is the last known status of an order with no carrier date ([D12 facts](../diagrams/d12-order-process/facts.md)). The code allows more than the data shows, for example a skipped step or other targets of the extra update; those paths are listed under [Gaps in the D12 facts](../diagrams/d12-order-process/facts.md#gaps), together with the orders that stay in shipped.
 
 ## Sources
 

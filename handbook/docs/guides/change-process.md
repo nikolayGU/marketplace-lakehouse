@@ -55,12 +55,12 @@ Keep these five. A change that breaks one needs a decision record and the approv
 
 | Command | Expected last line | What it proves | Needs the stand |
 |---|---|---|---|
-| `make lint` `Makefile:138` (`lint`) | exit 0; the last line is not recorded, `Not proven` | style and types: ruff, mypy, yamllint, sqlfluff, `compose config`, shell syntax | needs docker and `.env`, not the running stand |
-| `make test` `Makefile:154` (`test`) | exit 0; the pytest summary is not recorded, `Not proven`; Spark tests skip without Java 17 | unit tests of the whole repository, among them `tests/unit/test_docs_hygiene.py` (links, anchors and long dashes of tracked Markdown, handbook pages included) | no |
-| `make check` `Makefile:157` (`check`) | exit 0; the last line is not recorded, `Not proven` | `lint` and `test`; not `dbt parse`, gitleaks, `dags-check`, `alerts-test` or `test-spark` | needs docker and `.env` |
-| `make verify-fast` `Makefile:65` (`verify-fast`) | `verify ok` | bronze took no Kafka offset twice and has no gap, and silver equals Postgres on the seven tables; reads only, writes nothing to the lake | yes |
-| `make verify` `Makefile:62` (`verify`) | `verify ok` | the same after one silver merge; it writes to silver | yes |
-| `make reconcile` `Makefile:68` (`reconcile`) | exit 0 | Postgres against silver on the seven tables, the part of `verify` that compares values | yes |
+| `make lint` | exit 0; the last line is not recorded, `Not proven` | style and types: ruff, mypy, yamllint, sqlfluff, `compose config`, shell syntax. Target: `Makefile:138` (`lint`) | needs docker and `.env`, not the running stand |
+| `make test` | exit 0; the pytest summary is not recorded, `Not proven`; Spark tests skip without Java 17 | unit tests of the whole repository, among them `tests/unit/test_docs_hygiene.py` (links, anchors and long dashes of tracked Markdown, handbook pages included). Target: `Makefile:154` (`test`) | no |
+| `make check` | exit 0; the last line is not recorded, `Not proven` | `lint` and `test`; not `dbt parse`, gitleaks, `dags-check`, `alerts-test` or `test-spark`. Target: `Makefile:157` (`check`) | needs docker and `.env` |
+| `make verify-fast` | `verify ok` | bronze took no Kafka offset twice and has no gap, and silver equals Postgres on the seven tables; reads only, writes nothing to the lake. Target: `Makefile:65` (`verify-fast`) | yes |
+| `make verify` | `verify ok` | the same after one silver merge; it writes to silver. Target: `Makefile:62` (`verify`) | yes |
+| `make reconcile` | exit 0 | Postgres against silver on the seven tables, the part of `verify` that compares values. Target: `Makefile:68` (`reconcile`) | yes |
 | CI, [OPERATIONS, CI](../../../OPERATIONS.md#ci) | all jobs green | lint and unit tests on a clean runner, plus image, alert and Spark jobs | no |
 
 What each proves, in one line: `make check` proves the code and the tests agree; `make verify-fast` proves the stand holds the data the source holds right now; `make verify` proves the same after a merge, but only with a rebuilt Spark image (step 6). Neither `verify` target proves that the change is correct, only that it broke no invariant on the data in the stand. The text of `verify` is in [OPERATIONS, Daily commands](../../../OPERATIONS.md#daily-commands) and in `README.md:119` (`Quality`).

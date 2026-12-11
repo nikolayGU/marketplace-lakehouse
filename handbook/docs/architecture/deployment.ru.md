@@ -4,11 +4,11 @@
 
 ## Развёртывание по профилям compose (D04) { #deployment-by-compose-profile-d04 }
 
-![D04, развёртывание по профилям compose](../diagrams/d04-deployment/enterprise.svg)
+[![D04, развёртывание по профилям compose](../diagrams/d04-deployment/enterprise.svg)](../diagrams/d04-deployment/enterprise.svg)
 
 [Факты за схемой](../diagrams/d04-deployment/facts.md).
 
-Схема группирует контейнеры по профилям compose. Таблица профилей с командами и памятью каждого сочетания остаётся в [OPERATIONS, Profiles and what runs together](../../../OPERATIONS.md#profiles-and-what-runs-together); порт каждого сервиса указан в [OPERATIONS, Ports](../../../OPERATIONS.md#ports-all-on-127001) и, сгенерированный из `docker/compose.yaml`, на странице [Ports and profiles](../engineering/ports-profiles.md).
+Схема группирует контейнеры по профилям compose. Таблица профилей с командами и памятью каждого сочетания остаётся в [OPERATIONS, Profiles and what runs together](../../../OPERATIONS.md#profiles-and-what-runs-together); порт каждого сервиса указан в [OPERATIONS, Ports](../../../OPERATIONS.md#ports-all-on-127001) и, сгенерированный из `docker/compose.yaml`, на [Ports and profiles](../engineering/ports-profiles.md).
 
 ## Зачем профили { #why-profiles }
 
@@ -25,7 +25,7 @@
 - Запуск всех профилей, кроме `tools`, вместе: [OPERATIONS, Profiles](../../../OPERATIONS.md#profiles-and-what-runs-together) фиксирует прогон от 2026-11-10 с его условиями. Запись лежит в OPERATIONS, не в evidence, поэтому метки здесь у неё нет.
 - Остановка и запуск всего стенда с сохранёнными томами, завершившиеся `verify ok`: **Measured**, 2026-11-21 ([evidence, Status](../../../docs/evidence.md#status)).
 
-Развёртывание это один хост и один экземпляр каждого сервиса ([ARCHITECTURE, Production gap](../../../ARCHITECTURE.md#production-gap)). Высокая доступность, окружения и инфраструктура как код в проект не входят; см. [Risks and limits](risks.md).
+Развёртывание это один хост и один экземпляр каждого сервиса ([ARCHITECTURE, Production gap](../../../ARCHITECTURE.md#production-gap)). Высокая доступность, окружения и инфраструктура как код в проект не входят; см. [Риски и ограничения](risks.md).
 
 ## Источники { #sources }
 

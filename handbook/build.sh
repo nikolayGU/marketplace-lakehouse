@@ -61,7 +61,7 @@ choose_network() {
 zensical_probe() { uvx --offline --exclude-newer "$exclude_newer" zensical==0.1.3 --version >/dev/null 2>&1; }
 
 diagram_dirs() {
-  find docs/diagrams -mindepth 1 -maxdepth 1 -type d ! -name prototypes ! -name '_*' | sort
+  find docs/diagrams -mindepth 1 -maxdepth 1 -type d ! -name '_*' | sort
 }
 
 # PNG is the slow part (several seconds each): redo it only when a .d2 of the folder, the

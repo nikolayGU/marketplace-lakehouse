@@ -22,11 +22,11 @@
 
 ## Схема
 
-![D20, offsets и checkpoint: Kafka, микропакет Spark, checkpoint, bronze](../diagrams/d20-offsets-checkpoint/enterprise.svg)
+[![D20, offsets и checkpoint: Kafka, микропакет Spark, checkpoint, bronze](../diagrams/d20-offsets-checkpoint/enterprise.svg)](../diagrams/d20-offsets-checkpoint/enterprise.svg)
 
 Читайте слева направо: PostgreSQL и Connect (позицию источника Connect хранит в топике `connect-offsets`), топик с партициями и offset, задание `spark-bronze`, его checkpoint в MinIO с диапазонами offset по пакетам, группы потребителей (Spark в них ничего не коммитит) и таблица bronze, которую читает `bronze_offsets_ok`. Позиция Spark живёт в checkpoint, а не в Kafka.
 
-![D03, компоненты: стриминг bronze и silver_upsert](../diagrams/d03-components/enterprise.svg)
+[![D03, компоненты: стриминг bronze и silver_upsert](../diagrams/d03-components/enterprise.svg)](../diagrams/d03-components/enterprise.svg)
 
 D03 показывает, какие модули и функции внутри `spark-bronze` и `spark-silver`. В этом уроке нужен блок `bronze_cdc_ingest` (функции `main` и `to_bronze`).
 
@@ -179,6 +179,6 @@ docker compose --env-file .env -f docker/compose.yaml exec kafka /opt/kafka/bin/
 ## Ссылки
 
 - [Урок 3. CDC](03-cdc.md), [урок 4. Kafka](04-kafka.md), [урок 6. Iceberg изнутри](06-iceberg.md), [урок 7. Silver](07-silver.md), [учебный маршрут](index.md)
-- [Среда выполнения](../architecture/runtime.md), [глоссарий](../start/glossary.md), [схемы](../diagrams/index.md)
+- [Выполнение](../architecture/runtime.md), [глоссарий](../start/glossary.md), [схемы](../diagrams/index.md)
 - [ARCHITECTURE](../../../ARCHITECTURE.md), [OPERATIONS, Bronze ingest](../../../OPERATIONS.md#bronze-ingest), [DECISIONS](../../../DECISIONS.md)
 - [Сценарии отказов](../../../docs/failure-scenarios.md), [runbook spark-stalled](../../../docs/runbooks/spark-stalled.md), [interview notes](../../../docs/interview-notes.md)

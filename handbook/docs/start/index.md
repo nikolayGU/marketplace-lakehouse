@@ -7,7 +7,7 @@
 3. [Безопасный первый запуск](first-run.md)
 4. [Глоссарий](glossary.md)
 
-## Sources
+## Источники { #sources }
 
 - [README](../../../README.md): что это, что доказано, quick start
 - [ARCHITECTURE](../../../ARCHITECTURE.md#goal): цель и границы

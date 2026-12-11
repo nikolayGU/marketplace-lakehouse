@@ -4,7 +4,7 @@ Where a number comes from: the table flow through bronze, silver and gold, and t
 
 ## Data flow (D05)
 
-![D05, data flow by layer](../diagrams/d05-data-flow/enterprise.svg)
+[![D05, data flow by layer](../diagrams/d05-data-flow/enterprise.svg)](../diagrams/d05-data-flow/enterprise.svg)
 
 Evidence for every node and edge: [facts of D05](../diagrams/d05-data-flow/facts.md).
 
@@ -12,7 +12,7 @@ Read it top to bottom, one zone per layer: Postgres tables, Kafka topics, bronze
 
 ## GMV column lineage (D06)
 
-![D06, column lineage of GMV](../diagrams/d06-lineage-gmv/enterprise.svg)
+[![D06, column lineage of GMV](../diagrams/d06-lineage-gmv/enterprise.svg)](../diagrams/d06-lineage-gmv/enterprise.svg)
 
 Evidence for every hop: [facts of D06](../diagrams/d06-lineage-gmv/facts.md).
 
@@ -36,11 +36,11 @@ Grafana reads `mart_daily_sales.gmv` for the per-day panels, and its panel "GMV 
 
 ## Purchase date and on-time rate (D07)
 
-![D07, column lineage of the purchase date and the on-time rate](../diagrams/d07-lineage-date/enterprise.svg)
+[![D07, column lineage of the purchase date and the on-time rate](../diagrams/d07-lineage-date/enterprise.svg)](../diagrams/d07-lineage-date/enterprise.svg)
 
 [Facts behind the diagram](../diagrams/d07-lineage-date/facts.md).
 
-D07 follows `order_purchase_timestamp` from the shifted source column to `purchase_date` in `fct_orders`, and from there to `mart_delivery_sla.on_time_rate`. The readers differ: the Superset chart `on_time_by_month` reads `mart_delivery_sla`, while `kpi_on_time` and the Grafana panel "Delivery SLA by state" read `fct_orders`. The date is business time; `_updated_at` is processing time and is a separate column. On this path `is_delivered` is the only order status filter, so a non-delivered order is in neither part of the ratio; the statuses are in [Order states (D13)](../architecture/context.md#order-states-d13). The Superset metric `on_time_rate` has two definitions, one per dataset (see Gaps in the facts).
+D07 follows `order_purchase_timestamp` from the shifted source column to `purchase_date` in `fct_orders`, and from there to `mart_delivery_sla.on_time_rate`. The readers differ: the Superset chart `on_time_by_month` reads `mart_delivery_sla`, while `kpi_on_time` and the Grafana panel "Delivery SLA by state" read `fct_orders`. The date is business time; `_updated_at` is processing time and is a separate column. On this path `is_delivered` is the only order status filter, so a non-delivered order is in neither part of the ratio; the statuses are in [Order states (D13)](../architecture/context.md#order-states-d13). The Superset metric `on_time_rate` has two definitions, one per dataset (see [Gaps in the D07 facts](../diagrams/d07-lineage-date/facts.md#gaps)).
 
 ## Full graph
 

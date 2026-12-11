@@ -23,15 +23,15 @@ Bronze хранит все события как они пришли, с пов�
 
 D10 проводит одно изменение заказа от Postgres до `silver.orders`: для этого урока важны заметки у `silver_upsert` и `silver.orders` (порядок по LSN, условие MERGE).
 
-![D10, последовательность CDC](../diagrams/d10-cdc-sequence/sketch.svg)
+[![D10, последовательность CDC](../diagrams/d10-cdc-sequence/sketch.svg)](../diagrams/d10-cdc-sequence/sketch.svg)
 
 D11 показывает прогон DAG `silver_upsert` и запуск `dbt_build` через Asset. Читайте сверху вниз: проверка нового снимка bronze, задача `merge`, запоминание снимка, событие Asset, затем `dbt_build`.
 
-![D11, silver и dbt](../diagrams/d11-silver-dbt-run/enterprise.svg)
+[![D11, silver и dbt](../diagrams/d11-silver-dbt-run/enterprise.svg)](../diagrams/d11-silver-dbt-run/enterprise.svg)
 
 D21: под каждой таблицей silver лежат снимки, манифесты, файлы данных и файлы удалений; обслуживание работает с ними.
 
-![D21, таблица Iceberg](../diagrams/d21-iceberg-table/enterprise.svg)
+[![D21, таблица Iceberg](../diagrams/d21-iceberg-table/enterprise.svg)](../diagrams/d21-iceberg-table/enterprise.svg)
 
 ## Как это устроено вообще
 
@@ -51,13 +51,11 @@ D21: под каждой таблицей silver лежат снимки, ман
 
 Каждый коммит оставляет файлы, манифесты и снимки, поэтому частая запись требует обслуживания ([Iceberg 1.11.0, Spark Structured Streaming, Tune the rate of commits](https://iceberg.apache.org/docs/1.11.0/spark-structured-streaming/#tune-the-rate-of-commits)). Процедуры Spark ([Iceberg 1.11.0, Spark Procedures](https://iceberg.apache.org/docs/1.11.0/spark-procedures/)):
 
-| Процедура | Что делает | Предостережение |
-|---|---|---|
-| `expire_snapshots` | убирает старые снимки и файлы, нужные только им; файлы, на которые ссылается любой оставшийся снимок, не трогает | после неё time travel к убранным снимкам пропадает ([Maintenance, Expire snapshots](https://iceberg.apache.org/docs/1.11.0/maintenance/#expire-snapshots)); `older_than` по умолчанию 5 дней, `retain_last` 1 |
-| `remove_orphan_files` | удаляет файлы, которых нет ни в одном metadata file; `older_than` по умолчанию 3 дня | при идущей записи недописанные файлы выглядят осиротевшими, таблицу можно повредить ([Maintenance, Delete orphan files](https://iceberg.apache.org/docs/1.11.0/maintenance/#delete-orphan-files)) |
-| `rewrite_data_files` | склеивает мелкие файлы: меньше метаданных и открытий файлов | |
-| `rewrite_manifests` | перегруппировывает манифесты для планирования скана | |
-| `rewrite_position_delete_files` | уплотняет position delete files и убирает висячие удаления, которые ссылаются на уже не живые файлы данных | |
+- `expire_snapshots`: убирает старые снимки и файлы, нужные только им; файлы, на которые ссылается любой оставшийся снимок, не трогает. Предостережение: после неё time travel к убранным снимкам пропадает ([Maintenance, Expire snapshots](https://iceberg.apache.org/docs/1.11.0/maintenance/#expire-snapshots)); `older_than` по умолчанию 5 дней, `retain_last` 1.
+- `remove_orphan_files`: удаляет файлы, которых нет ни в одном metadata file; `older_than` по умолчанию 3 дня. Предостережение: при идущей записи недописанные файлы выглядят осиротевшими, таблицу можно повредить ([Maintenance, Delete orphan files](https://iceberg.apache.org/docs/1.11.0/maintenance/#delete-orphan-files)).
+- `rewrite_data_files`: склеивает мелкие файлы: меньше метаданных и открытий файлов.
+- `rewrite_manifests`: перегруппировывает манифесты для планирования скана.
+- `rewrite_position_delete_files`: уплотняет position delete files и убирает висячие удаления, которые ссылаются на уже не живые файлы данных.
 
 Trino 483 добавляет свою границу: минимальный срок `expire_snapshots` и `remove_orphan_files` задаёт каталог, а меньший срок процедура отклоняет; по умолчанию 7 дней ([Trino 483, Iceberg connector](https://trino.io/docs/483/connector/iceberg.html#expire-snapshots)). У настройки есть сессионный аналог `expire_snapshots_min_retention`, поэтому в записываемом каталоге это умолчание, а не защита.
 
@@ -121,7 +119,7 @@ Trino 483 добавляет свою границу: минимальный с�
 
 ## Команды на чтение
 
-Запросы в Trino идут через каталог `lake_ro`: те же таблицы, но коннектор только читает (`docker/trino/etc/catalog/lake_ro.properties:9` (`iceberg.security`)). `make trino` не используйте: он открывает записываемый каталог `lake`, где процедуры обслуживания проходят при любых правилах и удаляют файлы ([Connect and query gold](../guides/query-gold.md#which-catalog)). Пользователь `superset` не подходит: ему открыт только gold. Команда из корня репозитория, `<select>` подставьте из блоков ниже:
+Запросы в Trino идут через каталог `lake_ro`: те же таблицы, но коннектор только читает (`docker/trino/etc/catalog/lake_ro.properties:9` (`iceberg.security`)). `make trino` не используйте: он открывает записываемый каталог `lake`, где процедуры обслуживания проходят при любых правилах и удаляют файлы ([Подключиться и читать gold](../guides/query-gold.md#which-catalog)). Пользователь `superset` не подходит: ему открыт только gold. Команда из корня репозитория, `<select>` подставьте из блоков ниже:
 
 ```
 docker compose --env-file .env -f docker/compose.yaml exec -T trino trino --catalog lake_ro --output-format ALIGNED --execute '<select>'
@@ -217,6 +215,6 @@ silver_upsert       | /opt/airflow/dags/silver_upsert.py       | airflow | False
 - [ARCHITECTURE, Delivery guarantees](../../../ARCHITECTURE.md#delivery-guarantees-effectively-once)
 - [OPERATIONS](../../../OPERATIONS.md)
 - [DECISIONS: ADR-010, ADR-021, ADR-025](../../../DECISIONS.md)
-- [failure scenarios](../../../docs/failure-scenarios.md)
+- [Сценарии отказов](../../../docs/failure-scenarios.md)
 - [runbook freshness](../../../docs/runbooks/freshness.md)
 - [runbook airflow-dag-failed](../../../docs/runbooks/airflow-dag-failed.md)

@@ -101,7 +101,6 @@ nav = [
   ] },
   { "Diagrams" = [
     "diagrams/index.md",
-    { "Stage 1 prototypes" = "prototypes.md" },
   ] },
 ]
 
@@ -111,8 +110,12 @@ extra_javascript = [
   "assets/vendor/mermaid.min.js",
   "assets/vendor/bpmn-viewer.production.min.js",
   "assets/js/bpmn-init.js",
+  "assets/js/diagram-scroll.js",
   "assets/js/lang-switch.js",
 ]
+
+# Table-cell code wrapping and the frame of scrollable diagrams (docs/assets/css/extra.css).
+extra_css = ["assets/css/extra.css"]
 
 # Language switcher in the header. The links are relative to the site root; lang-switch.js
 # turns them into links to the same page, without it they lead to the other language's home.
@@ -122,9 +125,8 @@ alternate = [
   { name = "English", link = "../en/index.html", lang = "en" },
 ]
 
-# Mirrored documents link to process files that are not in the site (see tools/stage.py).
-# Missing targets are caught by lychee on the built site, with exact-path exclusions;
-# anchors stay validated by Zensical.
+# Missing targets are caught by lychee on the built site; anchors stay validated by Zensical.
+# Mirrored documents show links to files that are not in the site as text (tools/stage.py).
 [project.validation]
 not_found = "ignore"
 

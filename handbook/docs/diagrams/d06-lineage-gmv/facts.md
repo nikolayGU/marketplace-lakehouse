@@ -10,9 +10,9 @@ The metric lives in `mart_daily_sales.gmv` (`dbt/models/marts/_marts.yml:40-41`)
 | Hop and label | Source | Quote |
 |---|---|---|
 | 1. Postgres type `numeric(10, 2) not null` | `oltp/migrations/001_schema.sql:57` | `price numeric(10, 2) not null,` |
-| 2. Debezium serializes it as a JSON number (double) | `connect/shop-connector.json:21,25,26`; `DECISIONS.md:281,288-289` | `"decimal.handling.mode": "double"`; `"value.converter.schemas.enable": "false"`; ``Alternatives for decimals on the wire: `precise` (base64 bytes ...) or `string`; `double` stays`` |
+| 2. Debezium serializes it as a JSON number (double) | `connect/shop-connector.json:21,25,26`; `DECISIONS.md:281,288-289` | `"decimal.handling.mode": "double"`; `"value.converter.schemas.enable": "false"`; `Alternatives for decimals on the wire: precise (base64 bytes ...) or string; double stays` |
 | 2. Wire type of price is "number" in the silver contract | `contracts/silver/order_items.json:15` | `"price": {"type": "number", "x-silver-type": "decimal(10,2)"}` |
-| 3. Bronze keeps the row as JSON text, no typing | `streaming/spark_jobs/bronze_cdc_ingest.py:3-5,31,59` | `keeps `before` and `after` as JSON text. Typing happens in silver`; `StructField("after", StringType())`; `after string,` |
+| 3. Bronze keeps the row as JSON text, no typing | `streaming/spark_jobs/bronze_cdc_ingest.py:3-5,31,59` | `keeps before and after as JSON text. Typing happens in silver`; `StructField("after", StringType())`; `after string,` |
 | 4. Silver picks the image: delete reads `before` | `streaming/spark_jobs/silver_upsert.py:84` | `payload = F.when(F.col("op") == "d", F.col("before")).otherwise(F.col("after"))` |
 | 4. Parse with wire schema, "number" is Double | `streaming/spark_jobs/silver_upsert.py:86`; `streaming/spark_jobs/contracts.py:19-23,43-44` | `F.from_json(payload, contract.wire_schema)`; `"number": DoubleType()` |
 | 4. Cast to decimal(10,2), overflow becomes null | `streaming/spark_jobs/contracts.py:70-71` | `# try_cast: an out-of-range number becomes null ...` `F.expr(f"try_cast({field} as {silver_type})")` |
@@ -28,7 +28,7 @@ The metric lives in `mart_daily_sales.gmv` (`dbt/models/marts/_marts.yml:40-41`)
 | 7. Grain and zero fill | `dbt/models/intermediate/int_daily_sales.sql:1,74,84` | `Grain: purchase_date, seller_state`; `group by o.purchase_date, i.seller_state`; `coalesce(i.gmv, 0) as gmv` |
 | 7. Comment on the rule | `dbt/models/intermediate/int_daily_sales.sql:50-51` | `GMV: live items of orders that are neither canceled nor unavailable.` |
 | 8. mart_daily_sales passes gmv through, incremental | `dbt/models/marts/mart_daily_sales.sql:5-8,19,22` | `incremental_strategy='delete+insert'`, `unique_key='purchase_date'`; `d.gmv,` |
-| 9. Final definition | `dbt/models/docs.md:8-11` | ``GMV: the sum of `price` over live (not deleted) items of orders whose status is neither `canceled` nor `unavailable`. Freight is a separate metric`` |
+| 9. Final definition | `dbt/models/docs.md:8-11` | `GMV: the sum of price over live (not deleted) items of orders whose status is neither canceled nor unavailable. Freight is a separate metric` |
 | 9. Column doc points to the same block | `dbt/models/marts/_marts.yml:40-41` | `description: "{{ doc('gmv') }}"` |
 | Note: gmv also in mart_seller_performance | `dbt/models/marts/mart_seller_performance.sql:44,53,86` | `seller_gmv as (` ... `coalesce(g.gmv, 0) as gmv,` |
 | Arrow labels | same as the d05 rows for Debezium, bronze stream, silver_upsert and dbt on Trino (`../d05-data-flow/facts.md`) | |

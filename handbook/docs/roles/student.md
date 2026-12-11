@@ -4,7 +4,7 @@
 
 1. [С чего начать](../start/index.md): что за платформа и откуда начинать.
 2. [Учебный маршрут](../learn/index.md): десять уроков про путь одного заказа, основной путь. Глубокие уроки учат технологиям: [CDC](../learn/03-cdc.md), [Kafka](../learn/04-kafka.md), [Spark Structured Streaming](../learn/05-spark-bronze.md), [Iceberg](../learn/06-iceberg.md), [silver](../learn/07-silver.md), [отказ и восстановление](../learn/10-failure.md).
-3. [Architecture](../architecture/index.md): главы arc42, куда ведут ссылки из уроков.
+3. [Архитектура (arc42)](../architecture/index.md): главы arc42, куда ведут ссылки из уроков.
 4. [DECISIONS](../../../DECISIONS.md): каждое решение с причиной и альтернативами, ответ на «почему так».
 5. [Evidence](../../../docs/evidence.md): что доказано, а что нет, с датами и числами.
 6. [Interview notes](../../../docs/interview-notes.md): вопросы и ответы для закрепления.

@@ -12,7 +12,7 @@
 6. **Gold производный и пересобираемый.** dbt на Trino строит таблицы в каждом прогоне после каждого слияния silver; восстановление gold это пересборка из silver. [ADR-030](../../../DECISIONS.md#adr-030-gold-dbt-on-trino-tables-per-run-one-incremental-mart)
 7. **Профили compose как стратегия памяти.** На ноутбуке в 16 ГБ сервисы работают группами, которые запускают намеренно (правило ADR-016: никогда все сразу), а то, что оставлено за бортом, названо, а не скрыто. [ADR-016](../../../DECISIONS.md#adr-016-compose-profiles-the-replayer-container-only-on-request), [ARCHITECTURE, What is deliberately absent](../../../ARCHITECTURE.md#what-is-deliberately-absent)
 
-Та же история в виде ответа на собеседовании: [interview notes, System design](../../../docs/interview-notes.md#system-design-oltp-to-lakehouse-with-correct-end-state). Полный список ADR: [Decisions](decisions.md).
+Та же история в виде ответа на собеседовании: [interview notes, System design](../../../docs/interview-notes.md#system-design-oltp-to-lakehouse-with-correct-end-state). Полный список ADR: [Решения](decisions.md).
 
 ## Источники { #sources }
 

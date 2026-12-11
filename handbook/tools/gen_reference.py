@@ -61,10 +61,11 @@ def table(header: list[str], rows: list[list[object]]) -> list[str]:
 
 
 def page(title: str, sources: list[str], body: list[str]) -> str:
+    listed = ", ".join(f"`{source}`" for source in sources)
     head = [
         f"# {title}",
         "",
-        f"Generated at build time from {', '.join(sources)}; do not edit.",
+        f"Generated at build time from {listed}; do not edit.",
         "",
     ]
     return "\n".join(head + body).rstrip() + "\n"
@@ -169,26 +170,21 @@ def gen_columns(repo: Path, problems: Problems) -> str:
                 [
                     path.stem,
                     name,
+                    spec.get("description") or "-",
                     spec.get("x-silver-type", "-"),
                     type_text(spec.get("type")),
                     "yes" if name in required else "no",
                     "yes" if name in pk else "no",
-                    data.get("x-source-table", "-"),
-                    spec.get("description", ""),
                 ]
             )
-    body = ["## Silver", ""]
+    body = [
+        "## Silver",
+        "",
+        "The source table of each silver table is on the data contracts page.",
+        "",
+    ]
     body += table(
-        [
-            "table",
-            "column",
-            "silver type",
-            "wire type",
-            "required",
-            "primary key",
-            "source table",
-            "description",
-        ],
+        ["table", "column", "description", "silver type", "wire type", "required", "primary key"],
         rows,
     )
     body += [
@@ -225,7 +221,12 @@ def gen_columns(repo: Path, problems: Problems) -> str:
                 where = f"{rel_of(repo, path)} {name}.{col['name']}"
                 description = resolve_docs(str(col.get("description", "")), blocks, where, problems)
                 target.append(
-                    [name, col["name"], description.strip() or NOT_DECLARED, column_tests(col)]
+                    [
+                        name,
+                        col["name"],
+                        description.strip() or NOT_DECLARED,
+                        column_tests(col) or "-",
+                    ]
                 )
     gold_header = ["model", "column", "description", "tests"]
     body += [
@@ -340,7 +341,7 @@ def gen_alerts(repo: Path, out: Path, problems: Problems, tracked: set[str]) -> 
         link = ""
         if url:
             if stage.safe_copy(repo, out, url, tracked):
-                link = f"[{url}](../repo/{url})"
+                link = f"[{Path(url).name}](../repo/{url})"
             else:
                 link = url
                 problems.append(f"alerts.yml: runbook not found: {url}")
@@ -398,6 +399,9 @@ def count_services(repo: Path) -> int:
     return len(compose_services(repo, []))
 
 
+BIND_PREFIX = re.compile(r"^\$\{BIND_IP[^}]*\}:")
+
+
 def image_or_build(svc: dict[str, Any]) -> str:
     if "image" in svc:
         return f"`{str(svc['image']).split('@')[0]}`"
@@ -419,13 +423,14 @@ def gen_compose(repo: Path, problems: Problems) -> str:
                 ", ".join(str(p) for p in svc.get("profiles") or []) or "-",
                 image_or_build(svc),
                 limits.get("memory", "-"),
-                ", ".join(f"`{p}`" for p in svc.get("ports") or []) or "-",
+                ", ".join(f"`{BIND_PREFIX.sub('', str(p))}`" for p in svc.get("ports") or [])
+                or "-",
                 ", ".join(str(d) for d in dep_names) or "-",
             ]
         )
     body = [
-        "Image digests are omitted, ports are shown as written in the file "
-        "(variables are not resolved).",
+        "Image digests are omitted. Ports are shown as written in the file, without the bind "
+        "address prefix `${BIND_IP:?...}:`; other variables are not resolved.",
         "",
         *table(
             ["service", "profiles", "image or build", "memory limit", "ports", "depends on"], rows
@@ -537,7 +542,7 @@ def dag_rows(repo: Path, problems: Problems) -> list[list[object]]:
                     dag_id,
                     schedule_text(kw.get("schedule"), consts),
                     "-" if paused is None else "yes" if paused else "no",
-                    f"`{rel_of(repo, path)}`",
+                    f"`{path.name}`",
                     purpose,
                 ]
             )
@@ -549,9 +554,14 @@ def count_dags(repo: Path) -> int:
 
 
 def gen_dags(repo: Path, problems: Problems) -> str:
-    body = table(
-        ["dag_id", "schedule", "paused on creation", "file", "purpose"], dag_rows(repo, problems)
-    )
+    body = [
+        "Every file is in `airflow/dags/`.",
+        "",
+        *table(
+            ["dag_id", "schedule", "paused on creation", "file", "purpose"],
+            dag_rows(repo, problems),
+        ),
+    ]
     return page("DAGs", ["airflow/dags/*.py"], body)
 
 

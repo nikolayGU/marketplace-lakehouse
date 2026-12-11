@@ -2,9 +2,16 @@ direction: right
 # Content only. Classes come from ../_style/*.d2 (imported by enterprise.d2 and dark.d2).
 # rowa, rowb, rowc and the *_w boxes are invisible layout wrappers (grids); they draw nothing.
 
+# The last title paragraph is non-breaking spaces. The d2 tool measures the title text narrower than
+# a browser draws it and the nested title svg clips the overflow; the blank line sets the width.
 title: |md
   # marketplace-lakehouse: C4 Container view (level 2)
-  Olist marketplace history replayed through PostgreSQL, captured by CDC, landed in an Iceberg lakehouse and served as tested marts.
+
+  Olist marketplace history replayed through PostgreSQL, captured by CDC,
+
+  landed in an Iceberg lakehouse and served as tested marts.
+
+                                                                                                                                                                                                                                               
 | {
   near: top-center
   class: title

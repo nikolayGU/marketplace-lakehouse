@@ -9,24 +9,40 @@ Alerts are delivered nowhere: there is no Alertmanager (ADR-023, `observability/
 In one minute:
 
 1. Open the Prometheus UI and read the alert name and its labels (`dag_id`, `name`, `job`, `cause`).
-2. Find the name in the table: it gives the severity, the runbook and a first step.
+2. Find the name in the table: it gives the severity, the meaning and the runbook; the first step is in the list under the table.
 3. Run the first step, then follow the runbook. A first step reads, it does not change the stand.
 
-| Alert | Severity, threshold, `for` | What it means | Runbook | First step |
-|---|---|---|---|---|
-| `ConnectorNotRunning` | `page`: no running task of `shop-connector`, `for` 1m | No CDC: bronze stops growing | [connector-failed](../../../docs/runbooks/connector-failed.md) | Read the connector status: `make connector-status` |
-| `SlotWalRetainedHigh` | `page`: `shop_slot` over 64 MiB and inactive, or over 512 MiB, `for` 5m | Nobody reads the slot, or the reader cannot keep up; Postgres keeps the WAL and the VM disk fills | [slot-wal-growth](../../../docs/runbooks/slot-wal-growth.md) | Is the connector there: `make connector-status` |
-| `SlotWalHeldIdle` | `warn`: slot active, over 64 MiB for a whole hour, at most 512 MiB, at least 200 samples in the hour, no `for` | The reader is fine and the source did not write: nothing to fix | [slot-wal-growth](../../../docs/runbooks/slot-wal-growth.md) | Confirm the slot state in `make psql` (step 3) |
-| `SparkNoBatch5m` | `page`, two rules: no batch for over 300 s, `for` 1m; metrics series absent, `for` 5m | The bronze query is stuck, or its driver is gone | [spark-stalled](../../../docs/runbooks/spark-stalled.md) | `docker inspect -f '{{.State.Status}} {{.RestartCount}}' lakehouse-spark-bronze-1` |
-| `SparkRestartLoop` | `page`: more than 2 starts of `spark-bronze` in 10 minutes, no `for` | The driver dies before its first batch | [spark-stalled](../../../docs/runbooks/spark-stalled.md) | `make logs S=spark-bronze` |
-| `FreshnessAbove15m` | `warn`, two rules: silver lag over 900 s, no `for`; lag series absent, `for` 15m | Silver is behind bronze, or the lag is not reported | [freshness](../../../docs/runbooks/freshness.md) | Is `silver_upsert` unpaused (Airflow UI, `http://127.0.0.1:8090`) and the scheduler up: `make status` |
-| `DqChecksStale` | `warn`, two rules: last run older than 1800 s, no `for`; stamp series absent, `for` 15m | `dq_checks` has not finished a run, so its gauges stop | [dq-checks](../../../docs/runbooks/dq-checks.md) | Is `dq_checks` unpaused (Airflow UI, `http://127.0.0.1:8090`) and the scheduler up: `make status` |
-| `CdcStalledSourceWrites` | `warn`: the gauge is 1 for 20 minutes, at least 70 samples, no `for` | The source wrote and the slot confirmed nothing for two `dq_checks` runs | [connector-failed](../../../docs/runbooks/connector-failed.md) | `make status`, then `make connector-status` (step 7) |
-| `SilverGoldNotCompared` | `warn`: 24 or more runs without a comparison (6 hours), no `for` | Silver and gold were not compared: a replay with no pause, or gold not rebuilt | [dq-checks](../../../docs/runbooks/dq-checks.md) | Is a replay running without a pause: `make replay-status` |
-| `GoldStaleAtRest` | `warn`: 2 or more runs (30 minutes) with gold older than silver, no `for` | `dbt_build` is paused or red | [dq-checks](../../../docs/runbooks/dq-checks.md) | `airflow dags list-runs dbt_build` in the scheduler container |
-| `ScrapeTargetDown` | `warn`: `up == 0` except the job `spark-orders-per-minute`, `for` 2m | Prometheus cannot scrape a target, so that target's own alerts are silent; with `postgres-exporter` down `SlotWalRetainedHigh` and `SlotWalHeldIdle` are silent and CDC is not affected ([which alerts](../../../docs/runbooks/containers.md#scrapetargetdown)) | [containers](../../../docs/runbooks/containers.md) | Find the target with the `api/v1/targets` command of step 1, then `make status` |
-| `AirflowDagFailed` | `warn`: a failed run in the last 30 minutes, no `for` | A DAG named in the label `dag_id` has a red run | [airflow-dag-failed](../../../docs/runbooks/airflow-dag-failed.md) | Read `dag_id` in `curl -s 127.0.0.1:9090/api/v1/alerts`, then open the red task log |
-| `ContainerRestarting` | `warn`: the start time of a compose container changed in 15 minutes, no `for` | A container restarted, often a planned restart | [containers](../../../docs/runbooks/containers.md) | `docker inspect -f '{{.RestartCount}} {{.State.OOMKilled}}' <name>` |
+| Alert | Severity, threshold, `for` | What it means | Runbook |
+|---|---|---|---|
+| `ConnectorNotRunning` | `page`: no running task of `shop-connector`, `for` 1m | No CDC: bronze stops growing | [connector-failed](../../../docs/runbooks/connector-failed.md) |
+| `SlotWalRetainedHigh` | `page`: `shop_slot` over 64 MiB and inactive, or over 512 MiB, `for` 5m | Nobody reads the slot, or the reader cannot keep up; Postgres keeps the WAL and the VM disk fills | [slot-wal-growth](../../../docs/runbooks/slot-wal-growth.md) |
+| `SlotWalHeldIdle` | `warn`: slot active, over 64 MiB for a whole hour, at most 512 MiB, at least 200 samples in the hour, no `for` | The reader is fine and the source did not write: nothing to fix | [slot-wal-growth](../../../docs/runbooks/slot-wal-growth.md) |
+| `SparkNoBatch5m` | `page`, two rules: no batch for over 300 s, `for` 1m; metrics series absent, `for` 5m | The bronze query is stuck, or its driver is gone | [spark-stalled](../../../docs/runbooks/spark-stalled.md) |
+| `SparkRestartLoop` | `page`: more than 2 starts of `spark-bronze` in 10 minutes, no `for` | The driver dies before its first batch | [spark-stalled](../../../docs/runbooks/spark-stalled.md) |
+| `FreshnessAbove15m` | `warn`, two rules: silver lag over 900 s, no `for`; lag series absent, `for` 15m | Silver is behind bronze, or the lag is not reported | [freshness](../../../docs/runbooks/freshness.md) |
+| `DqChecksStale` | `warn`, two rules: last run older than 1800 s, no `for`; stamp series absent, `for` 15m | `dq_checks` has not finished a run, so its gauges stop | [dq-checks](../../../docs/runbooks/dq-checks.md) |
+| `CdcStalledSourceWrites` | `warn`: the gauge is 1 for 20 minutes, at least 70 samples, no `for` | The source wrote and the slot confirmed nothing for two `dq_checks` runs | [connector-failed](../../../docs/runbooks/connector-failed.md) |
+| `SilverGoldNotCompared` | `warn`: 24 or more runs without a comparison (6 hours), no `for` | Silver and gold were not compared: a replay with no pause, or gold not rebuilt | [dq-checks](../../../docs/runbooks/dq-checks.md) |
+| `GoldStaleAtRest` | `warn`: 2 or more runs (30 minutes) with gold older than silver, no `for` | `dbt_build` is paused or red | [dq-checks](../../../docs/runbooks/dq-checks.md) |
+| `ScrapeTargetDown` | `warn`: `up == 0` except the job `spark-orders-per-minute`, `for` 2m | Prometheus cannot scrape a target, so that target's own alerts are silent; with `postgres-exporter` down `SlotWalRetainedHigh` and `SlotWalHeldIdle` are silent and CDC is not affected ([which alerts](../../../docs/runbooks/containers.md#scrapetargetdown)) | [containers](../../../docs/runbooks/containers.md) |
+| `AirflowDagFailed` | `warn`: a failed run in the last 30 minutes, no `for` | A DAG named in the label `dag_id` has a red run | [airflow-dag-failed](../../../docs/runbooks/airflow-dag-failed.md) |
+| `ContainerRestarting` | `warn`: the start time of a compose container changed in 15 minutes, no `for` | A container restarted, often a planned restart | [containers](../../../docs/runbooks/containers.md) |
+
+First step of each alert:
+
+- `ConnectorNotRunning`: Read the connector status: `make connector-status`
+- `SlotWalRetainedHigh`: Is the connector there: `make connector-status`
+- `SlotWalHeldIdle`: Confirm the slot state in `make psql` (step 3)
+- `SparkNoBatch5m`: `docker inspect -f '{{.State.Status}} {{.RestartCount}}' lakehouse-spark-bronze-1`
+- `SparkRestartLoop`: `make logs S=spark-bronze`
+- `FreshnessAbove15m`: Is `silver_upsert` unpaused (Airflow UI, `http://127.0.0.1:8090`) and the scheduler up: `make status`
+- `DqChecksStale`: Is `dq_checks` unpaused (Airflow UI, `http://127.0.0.1:8090`) and the scheduler up: `make status`
+- `CdcStalledSourceWrites`: `make status`, then `make connector-status` (step 7)
+- `SilverGoldNotCompared`: Is a replay running without a pause: `make replay-status`
+- `GoldStaleAtRest`: `airflow dags list-runs dbt_build` in the scheduler container
+- `ScrapeTargetDown`: Find the target with the `api/v1/targets` command of step 1, then `make status`
+- `AirflowDagFailed`: Read `dag_id` in `curl -s 127.0.0.1:9090/api/v1/alerts`, then open the red task log
+- `ContainerRestarting`: `docker inspect -f '{{.RestartCount}} {{.State.OOMKilled}}' <name>`
 
 No alert watches the disk. Its runbook is [disk-full](../../../docs/runbooks/disk-full.md): the first four steps only read. Not proven live: no full disk was run on this stack.
 
@@ -62,12 +78,10 @@ Severity routes nothing, because there is no Alertmanager. Not proven: who react
 
 There is no backfill by date in Airflow: all five DAGs have `catchup=False` (`airflow/dags/silver_upsert.py:32`, `airflow/dags/dbt_build.py:17`, `airflow/dags/dq_checks.py:73`, `airflow/dags/iceberg_maintenance.py:38`, `airflow/dags/iceberg_orphans.py:32`). Four paths exist. The owner of the data platform approves each of them ([change process](../guides/change-process.md#what-writes-data-and-who-approves)).
 
-| Path | What it does and what it does not | Writes |
-|---|---|---|
-| `make cdc-snapshot`, or `make cdc-snapshot TABLES="shop.orders"` | Asks the running connector for an incremental snapshot: the source is re-read into the topics as `op=r`, the slot and offsets stay put (`connect/snapshot.sh:3`). A key that silver already holds with a streamed LSN is not changed by a snapshot: it catches up with its next streamed change (`OPERATIONS.md:246`, ADR-019) | The source database (a signal row in `cdc.debezium_signal` and watermark rows per chunk, ADR-019), then the Kafka topics, bronze and, at the next `silver_upsert` run, silver |
-| `dbt build ... --select mart_daily_sales --full-refresh`, from silver | Rebuilds the whole mart; `make dbt-build` does not pass the flag. The command is in step 9 of [Add a dbt model, metric or gold column](../guides/add-dbt-model.md). Not proven: no commit adds a column to that mart | `lake.gold` |
-| `airflow dags trigger dbt_build` in the scheduler container (`OPERATIONS.md:449` (`trigger`)) | Rebuilds every other mart. `dbt_build` starts by itself on the silver Asset (`airflow/dags/dbt_build.py:15` (`Asset`)), so a manual run is needed when no silver merge with an event will follow: the event was lost while the DAG was paused (`OPERATIONS.md:598` (`paused`)), or silver does not change because there is no new bronze and `silver_upsert` skips the run without an Asset (`OPERATIONS.md:568` (`skips the run`)). Each run replaces every table model except the incremental `mart_daily_sales` (`dbt/dbt_project.yml:20` (`replace`), `dbt/dbt_project.yml:26` (`table`), `dbt/models/marts/mart_daily_sales.sql:5` (`incremental`)); staging and intermediate are views (`dbt/dbt_project.yml:22` (`view`)). No flag is needed for those tables; the DAG has no run by date and one run takes the silver of the moment. It needs `dbt_build` unpaused, and the owner of the data platform approves it like the paths above. A column filled in the source by an `UPDATE` (step 11 of [Add or change a column](../guides/add-column.md)) reaches the table marts with the next `dbt_build`, which follows the next silver merge; old days of `mart_daily_sales` need the row above | `lake.gold` |
-| Quarantine | Quarantined events are not retried. A key silver never received arrives with its next change or with a snapshot of its table. A quarantined delete needs a hand fix that the owner of the data platform approves (`OPERATIONS.md:248`) | Nothing by itself |
+- `make cdc-snapshot`, or `make cdc-snapshot TABLES="shop.orders"`: Asks the running connector for an incremental snapshot: the source is re-read into the topics as `op=r`, the slot and offsets stay put (`connect/snapshot.sh:3`). A key that silver already holds with a streamed LSN is not changed by a snapshot: it catches up with its next streamed change (`OPERATIONS.md:246`, ADR-019). Writes: the source database (a signal row in `cdc.debezium_signal` and watermark rows per chunk, ADR-019), then the Kafka topics, bronze and, at the next `silver_upsert` run, silver.
+- `dbt build ... --select mart_daily_sales --full-refresh`, from silver: Rebuilds the whole mart; `make dbt-build` does not pass the flag. The command is in step 9 of [Add a dbt model, metric or gold column](../guides/add-dbt-model.md). Not proven: no commit adds a column to that mart. Writes: `lake.gold`.
+- `airflow dags trigger dbt_build` in the scheduler container (`OPERATIONS.md:449` (`trigger`)): Rebuilds every other mart. `dbt_build` starts by itself on the silver Asset (`airflow/dags/dbt_build.py:15` (`Asset`)), so a manual run is needed when no silver merge with an event will follow: the event was lost while the DAG was paused (`OPERATIONS.md:598` (`paused`)), or silver does not change because there is no new bronze and `silver_upsert` skips the run without an Asset (`OPERATIONS.md:568` (`skips the run`)). Each run replaces every table model except the incremental `mart_daily_sales` (`dbt/dbt_project.yml:20` (`replace`), `dbt/dbt_project.yml:26` (`table`), `dbt/models/marts/mart_daily_sales.sql:5` (`incremental`)); staging and intermediate are views (`dbt/dbt_project.yml:22` (`view`)). No flag is needed for those tables; the DAG has no run by date and one run takes the silver of the moment. It needs `dbt_build` unpaused, and the owner of the data platform approves it like the paths above. A column filled in the source by an `UPDATE` (step 11 of [Add or change a column](../guides/add-column.md)) reaches the table marts with the next `dbt_build`, which follows the next silver merge; old days of `mart_daily_sales` need the item above. Writes: `lake.gold`.
+- Quarantine: Quarantined events are not retried. A key silver never received arrives with its next change or with a snapshot of its table. A quarantined delete needs a hand fix that the owner of the data platform approves (`OPERATIONS.md:248`). Writes: nothing by itself.
 
 ## Do not do without approval
 

@@ -6,11 +6,11 @@
 
 Сначала то, что вокруг платформы: кто с ней работает и откуда берутся данные.
 
-![D01, контекст системы](../diagrams/d01-context/enterprise.svg)
+[![D01, контекст системы](../diagrams/d01-context/enterprise.svg)](../diagrams/d01-context/enterprise.svg)
 
 Потом то, что внутри: контейнеры платформы и связи между ними.
 
-![D02, контейнеры платформы](../diagrams/d02-containers/enterprise.svg)
+[![D02, контейнеры платформы](../diagrams/d02-containers/enterprise.svg)](../diagrams/d02-containers/enterprise.svg)
 
 Источники узлов и связей: [схемы справочника](../diagrams/index.md). Схема самого репозитория со стрелками и подписями: [ARCHITECTURE, Diagram](../../../ARCHITECTURE.md#diagram).
 
@@ -48,11 +48,11 @@ Effectively-once в проекте означает конечное состо�
 
 ## Куда дальше
 
-- Все главы arc42: [Architecture (arc42)](../architecture/index.md).
+- Все главы arc42: [Архитектура (arc42)](../architecture/index.md).
 - Ограничения и разрыв с продакшеном: [глава 11, риски](../architecture/risks.md).
 - Первый запуск: [Безопасный первый запуск](first-run.md).
 
-## Sources
+## Источники { #sources }
 
 - [ARCHITECTURE, Diagram](../../../ARCHITECTURE.md#diagram)
 - [ARCHITECTURE, Data flow](../../../ARCHITECTURE.md#data-flow)
@@ -61,4 +61,4 @@ Effectively-once в проекте означает конечное состо�
 - [README, Stack](../../../README.md#stack)
 - [README, What is proven](../../../README.md#what-is-proven)
 - [DECISIONS](../../../DECISIONS.md)
-- [Architecture (arc42)](../architecture/index.md)
+- [Архитектура (arc42)](../architecture/index.md)

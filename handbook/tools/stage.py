@@ -31,6 +31,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import quote, unquote
 
+LINKED_IMAGE = re.compile(r"\[!\[[^\]]*\]\(([^)\s]+)\)\]\(([^)\s]+)\)")
+SPLIT_LINK = re.compile(r"(?<!!)\[([^\]\n]*\n[^\]]*)\]\(([^)\s]+)\)")  # link text over two lines
 MD_LINK = re.compile(r"(!?\[[^\]]*\]\()([^)\s]+)((?:\s+\"[^\"]*\")?\))")
 HTML_ATTR = re.compile(r"""(\b(?:src|href|data-src)=)(["'])([^"']*)\2""")
 BPMN_DIV = re.compile(
@@ -56,7 +58,8 @@ SECRET_WORDS = (
 
 
 # Process documents of the agent workflow: never mirrored into the site or its search.
-# Links to them from mirrored documents stay as written (lychee.toml excludes these paths).
+# Mirrored documents show a link to them, to other files that are not mirrored (.env*) and to
+# targets outside the repo (GitHub Actions pages) as plain text, without a link.
 PROCESS_FILES = {
     "AGENTS.md",
     "CLAUDE.md",
@@ -100,6 +103,24 @@ def map_lines_outside_fences(text: str, fn: Callable[[str], str]) -> str:
         else:
             out.append(line if in_fence else fn(line))
     return "".join(out)
+
+
+def fenced_ranges(text: str) -> list[tuple[int, int]]:
+    """Character ranges of fenced code blocks, fence lines included."""
+    ranges: list[tuple[int, int]] = []
+    offset = 0
+    open_at: int | None = None
+    for line in text.splitlines(keepends=True):
+        if FENCE.match(line):
+            if open_at is None:
+                open_at = offset
+            else:
+                ranges.append((open_at, offset + len(line)))
+                open_at = None
+        offset += len(line)
+    if open_at is not None:
+        ranges.append((open_at, offset))
+    return ranges
 
 
 def sub_outside_code(
@@ -197,6 +218,12 @@ def retarget_links(
     origin is the source directory of the text, from_dir its staged directory (posix, relative
     to the stage root). Links into docs/ (own pages) and links that already resolve to the
     staged copy are kept verbatim.
+
+    In mirrored documents (docs is None) a link to a target outside the site by design becomes
+    plain text: process documents and folders (PROCESS_FILES, PROCESS_DIRS), `.env*` files and
+    anything outside the repo (GitHub Actions pages); a linked image to such a target (the CI
+    badge) is dropped. Links in fenced blocks and inline code are left alone; link text that
+    spans two lines is handled too. Own pages (docs given) keep every link.
     """
 
     def new_target(raw: str) -> str:
@@ -217,17 +244,51 @@ def retarget_links(
             return raw
         return (quote(path) if "%" in raw else path) + suffix
 
+    def off_site(raw: str) -> bool:
+        """Mirrored documents only: the target is outside the site by design."""
+        if docs is not None or not raw or raw.startswith(("#", "/", "//")) or SCHEME.match(raw):
+            return False
+        path, _ = split_target(raw)
+        if not path:
+            return False
+        target = Path(os.path.normpath(origin / unquote(path)))
+        if not target.is_relative_to(repo):
+            return True
+        rel = target.relative_to(repo)
+        # `rel / "x"` makes a process folder (docs/planning) match without a trailing slash.
+        return is_process_path(rel) or is_process_path(rel / "x") or rel.name.startswith(".env")
+
+    def unlink(match: re.Match[str]) -> str:
+        if not off_site(match.group(2)):
+            return match.group(1) + new_target(match.group(2)) + match.group(3)
+        if match.group(1).startswith("!"):
+            return ""
+        return match.group(1)[1:-2]  # the link text without `[` and `](`
+
+    def drop_badge(match: re.Match[str]) -> str:
+        return "" if off_site(match.group(1)) or off_site(match.group(2)) else match.group(0)
+
     def rewrite(line: str) -> str:
-        line = sub_outside_code(
-            MD_LINK, lambda m: m.group(1) + new_target(m.group(2)) + m.group(3), line
-        )
+        line = sub_outside_code(LINKED_IMAGE, drop_badge, line)
+        line = sub_outside_code(MD_LINK, unlink, line)
         return sub_outside_code(
             HTML_ATTR,
             lambda m: f"{m.group(1)}{m.group(2)}{new_target(m.group(3))}{m.group(2)}",
             line,
         )
 
-    return map_lines_outside_fences(text, rewrite)
+    fenced = fenced_ranges(text)
+
+    def unlink_split(match: re.Match[str]) -> str:
+        start = match.start()
+        if any(a <= start < b for a, b in fenced):
+            return match.group(0)
+        line_start = text.rfind("\n", 0, start) + 1
+        if text.count("`", line_start, start) % 2:  # an inline code span is open here
+            return match.group(0)
+        return match.group(1) if off_site(match.group(2)) else match.group(0)
+
+    return map_lines_outside_fences(SPLIT_LINK.sub(unlink_split, text), rewrite)
 
 
 def inline_bpmn(text: str, page_stage_dir: Path, page_rel: Path, stage_dir: Path) -> str:

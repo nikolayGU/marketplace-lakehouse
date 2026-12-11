@@ -4,17 +4,17 @@ Chapter 5 of arc42: the containers of the platform and the internals of the stre
 
 ## Container view (D02)
 
-![D02, containers of the platform](../diagrams/d02-containers/enterprise.svg)
+[![D02, containers of the platform](../diagrams/d02-containers/enterprise.svg)](../diagrams/d02-containers/enterprise.svg)
 
 [Facts behind the diagram](../diagrams/d02-containers/facts.md).
 
 ## Component view of the Spark jobs (D03)
 
-![D03, components of the bronze and silver jobs](../diagrams/d03-components/enterprise.svg)
+[![D03, components of the bronze and silver jobs](../diagrams/d03-components/enterprise.svg)](../diagrams/d03-components/enterprise.svg)
 
 [Facts behind the diagram](../diagrams/d03-components/facts.md).
 
-D03 opens the two Spark containers of D02 down to modules and functions. Both jobs build their Iceberg session through the same catalog module, and the silver job also loads the JSON Schema contracts that type the columns. The Airflow task that starts the merge is drawn as the caller. Not drawn, and listed under Gaps in the facts: the silver job has no Prometheus endpoint (only the bronze job has a listener).
+D03 opens the two Spark containers of D02 down to modules and functions. Both jobs build their Iceberg session through the same catalog module, and the silver job also loads the JSON Schema contracts that type the columns. The Airflow task that starts the merge is drawn as the caller. Not drawn, and listed under [Gaps in the D03 facts](../diagrams/d03-components/facts.md#gaps): the silver job has no Prometheus endpoint (only the bronze job has a listener).
 
 ## How to read the containers
 

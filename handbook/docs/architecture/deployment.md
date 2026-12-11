@@ -4,7 +4,7 @@ Chapter 7 of arc42: compose profiles, memory limits and ports on one laptop. Aud
 
 ## Deployment by compose profile (D04)
 
-![D04, deployment by compose profile](../diagrams/d04-deployment/enterprise.svg)
+[![D04, deployment by compose profile](../diagrams/d04-deployment/enterprise.svg)](../diagrams/d04-deployment/enterprise.svg)
 
 [Facts behind the diagram](../diagrams/d04-deployment/facts.md).
 

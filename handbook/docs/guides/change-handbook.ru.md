@@ -2,7 +2,7 @@
 
 ## Когда применять { #when-to-use }
 
-Вы хотите изменить сайт этого справочника: добавить или поправить одну из его собственных страниц, добавить справочную страницу, которая генерируется из файлов репозитория, или добавить или перерисовать схему. Справочник собирается из файлов в `handbook/`; ему не нужен работающий стенд, и он никогда ничего в стенд не пишет. Изменение самой платформы это другая задача: начните с [Change process](change-process.md).
+Вы хотите изменить сайт этого справочника: добавить или поправить одну из его собственных страниц, добавить справочную страницу, которая генерируется из файлов репозитория, или добавить или перерисовать схему. Справочник собирается из файлов в `handbook/`; ему не нужен работающий стенд, и он никогда ничего в стенд не пишет. Изменение самой платформы это другая задача: начните с [Процесс изменений](change-process.md).
 
 ## Уровень и что нужно знать { #level-and-prerequisites }
 
@@ -10,10 +10,10 @@
 
 Сначала прочитайте:
 
-- [Change process](change-process.md): порядок проверок и что требует согласования.
-- [Architecture, Status labels](../architecture/index.md#status-labels): каждое утверждение о состоянии проекта на странице несёт метку.
-- [Diagram catalog](../diagrams/index.md): какая схема уже есть и где её факты.
-- [Handbook tests](../engineering/tests.md): что проверяют тесты из `handbook/tests/`.
+- [Процесс изменений](change-process.md): порядок проверок и что требует согласования.
+- [Архитектура, Метки статуса](../architecture/index.md#status-labels): каждое утверждение о состоянии проекта на странице несёт метку.
+- [Каталог схем](../diagrams/index.md): какая схема уже есть и где её факты.
+- [Тесты и проверки](../engineering/tests.md): что проверяют тесты из `handbook/tests/`.
 - Разделы «Языки», «Схемы и медиа» и «Проверки» в [README справочника](../../README.md#языки) (README на русском; команды в нём не переводятся).
 
 ## Файлы в порядке правки { #files-in-edit-order }
@@ -22,14 +22,14 @@
 
 1. `handbook/docs/<section>/<name>.md`: страница. Её язык задаёт первый подошедший шаблон из `handbook/languages.toml:17` (`patterns`) для английских разделов и из `handbook/languages.toml:13` (`patterns`) для русских. Откройте [файл](../../languages.toml).
 2. `handbook/docs/<section>/<name>.ru.md` или `<name>.en.md`: перевод, рядом со страницей, на другом языке ([README справочника](../../README.md#языки), `handbook/README.md:38` (`x.ru.md`)). Заголовки сохраняют уровни и несут явный id, равный якорю основной страницы; блоки кода и цели ссылок те же. `handbook/tests/test_translations.py:108` (`pair_problems`) перечисляет каждое расхождение.
-3. `handbook/zensical.toml` и `handbook/zensical.en.toml`: по одной записи `nav` в каждом, на том же месте, подпись на языке конфига. `handbook/tests/test_site_configs.py:54` (`test_nav_shape_matches_in_nesting_and_order`) падает, когда формы двух nav различаются. Откройте [русский конфиг](../../zensical.toml) и [английский конфиг](../../zensical.en.toml).
+3. `handbook/zensical.toml` и `handbook/zensical.en.toml`: по одной записи `nav` в каждом, на том же месте, подпись на языке конфига. `handbook/tests/test_site_configs.py:56` (`test_nav_shape_matches_in_nesting_and_order`) падает, когда формы двух nav различаются. Откройте [русский конфиг](../../zensical.toml) и [английский конфиг](../../zensical.en.toml).
 
 ### Генерируемая справочная страница { #a-generated-reference-page }
 
-1. `handbook/tools/gen_reference.py:335` (`gen_alerts`): функция, которая читает файлы репозитория и возвращает Markdown страницы. Берите её за образец; заголовок, строка «Generated at build time from ...» и помощники для таблиц лежат в том же модуле. Откройте [файл](../../tools/gen_reference.py).
-2. `handbook/tools/gen_reference.py:686` (`gen_alerts`): вызов в `generate`, который пишет страницу по её пути в промежуточную папку.
+1. `handbook/tools/gen_reference.py:336` (`gen_alerts`): функция, которая читает файлы репозитория и возвращает Markdown страницы. Берите её за образец; заголовок, строка «Generated at build time from ...» и помощники для таблиц лежат в том же модуле. Откройте [файл](../../tools/gen_reference.py).
+2. `handbook/tools/gen_reference.py:696` (`gen_alerts`): вызов в `generate`, который пишет страницу по её пути в промежуточную папку.
 3. `handbook/docs/reference/alerts.md:3` (`generated`): страница-заглушка с тем же путём. Сборка кладёт сгенерированную страницу поверх заглушки. Откройте [заглушку](../reference/alerts.md).
-4. `handbook/tests/test_gen_reference.py:18` (`PAGES`): добавьте путь; `handbook/tests/test_gen_reference.py:210` (`test_alerts`) показывает тест одной страницы на тестовом репозитории `handbook/tests/fixtures/gen_reference/`. Откройте [тест](../../tests/test_gen_reference.py).
+4. `handbook/tests/test_gen_reference.py:18` (`PAGES`): добавьте путь; `handbook/tests/test_gen_reference.py:211` (`test_alerts`) показывает тест одной страницы на тестовом репозитории `handbook/tests/fixtures/gen_reference/`. Откройте [тест](../../tests/test_gen_reference.py).
 5. Записи nav в обоих конфигах, как в предыдущем списке.
 
 ### Схема { #a-diagram }
@@ -39,31 +39,31 @@
 3. `handbook/docs/diagrams/<dNN-name>/enterprise.svg`: рисунок, его делает `./build.sh` и коммитит вместе с исходником.
 4. `handbook/docs/diagrams/d18-quality-flow/facts.md:5` (`Green`): `facts.md`, таблица, которая даёт каждому узлу и ребру `file:line` и цитату из репозитория. Откройте [файл](../diagrams/d18-quality-flow/facts.md).
 5. `handbook/docs/diagrams/index.md:13` (`D03`): одна строка в таблице каталога. Откройте [файл](../diagrams/index.md).
-6. Страница, которая показывает схему: тег `<object type="image/svg+xml" data="...">`, как в [Quality](../architecture/quality.md), чтобы ссылки внутри SVG работали.
+6. Страница, которая показывает схему: тег `<object type="image/svg+xml" data="...">`, как в главе [Качество](../architecture/quality.md), чтобы ссылки внутри SVG работали.
 
 ## Шаги { #steps }
 
-Метка каждого шага есть в [Status](change-handbook.md#status) и в [разобранном примере](change-handbook.md#worked-example).
+Метка каждого шага есть в разделе [Статус](change-handbook.md#status) и в [разобранном примере](change-handbook.md#worked-example).
 
 ### Своя страница и её перевод { #an-own-page-and-its-translation-1 }
 
-1. Напишите страницу в разделе того языка, который вам нужен, и до сборки сделайте `git add` для страницы, её перевода и любой заглушки: `handbook/tools/stage.py:140` (`ls-files`) копирует только файлы, которые отслеживает git, поэтому неотслеживаемая страница молча выпадает из сайта (`handbook/README.md:28` (`tools`)). Проверка: путь подходит под шаблон из `handbook/languages.toml:9` (`patterns`) или более поздний; путь без шаблона роняет сборку.
-2. Поставьте метку (Implemented, Verified, Measured, Not proven) на каждое утверждение о состоянии проекта и источник на каждое число. Проверка: прочитайте [Status labels](../architecture/index.md#status-labels). Not proven: ни один тест не читает метки собственных страниц. Проверьте на копии: удалите метку и запустите сборку.
+1. Напишите страницу в разделе того языка, который вам нужен, и до сборки сделайте `git add` для страницы, её перевода и любой заглушки: `handbook/tools/stage.py:161` (`ls-files`) копирует только файлы, которые отслеживает git, поэтому неотслеживаемая страница молча выпадает из сайта (`handbook/README.md:28` (`tools`)). Проверка: путь подходит под шаблон из `handbook/languages.toml:9` (`patterns`) или более поздний; путь без шаблона роняет сборку.
+2. Поставьте метку (Implemented, Verified, Measured, Not proven) на каждое утверждение о состоянии проекта и источник на каждое число. Проверка: прочитайте [Метки статуса](../architecture/index.md#status-labels). Not proven: ни один тест не читает метки собственных страниц. Проверьте на копии: удалите метку и запустите сборку.
 3. Пишите ссылки относительными. Ссылка на раздел той же страницы содержит имя файла, `x.md#id`, и никогда `](#id)` (`handbook/README.md:41` (`Правило`)). Проверка: `make check` запускает `tests/unit/test_docs_hygiene.py:218` (`test_relative_links_and_anchors_resolve`) по отслеживаемым страницам, а `./build.sh --check` запускает офлайн-проверку ссылок на обоих сайтах.
 4. Добавьте перевод рядом со страницей: те же уровни заголовков, явные id, те же блоки кода и цели ссылок. Ссылка ведёт на основной файл, не на перевод. Проверка, из корня репозитория: `uv run --no-project --exclude-newer 2026-11-27 --with pytest==9.1.1 --with pyyaml==6.0.3 python -m pytest -p no:cacheprovider handbook/tests/test_translations.py -q` печатает `<n> passed`; вашу пару читает тест `handbook/tests/test_translations.py:350` (`test_real_pairs_are_consistent`).
-5. Добавьте запись nav в оба конфига. Проверка: `handbook/tests/test_site_configs.py:42` (`test_configs_are_equal_without_language_keys`) и тест формы nav проходят в той же команде с `test_site_configs.py`.
+5. Добавьте запись nav в оба конфига. Проверка: `handbook/tests/test_site_configs.py:44` (`test_configs_are_equal_without_language_keys`) и тест формы nav проходят в той же команде с `test_site_configs.py`.
 6. У страницы раздела guides есть ещё один тест, `handbook/tests/test_guides.py:277` (`guide_problems`): фиксированный набор файлов (имя новой страницы руководства нужно добавить в `handbook/tests/test_guides.py:29` (`GUIDE_NAMES`)), девять разделов шаблона и существующий хеш коммита. Проверка: та же команда pytest с `test_guides.py`. У страницы раздела data свой тест, `handbook/tests/test_data_refs.py`: строка файла репо называется только как `<path>:<N>` со словом-якорем в скобках, и слово стоит на этой строке, но не прозой («строка 70»). Проверка: та же команда с `test_data_refs.py`.
 
 ### Генерируемая справочная страница { #a-generated-reference-page-1 }
 
-1. Напишите функцию-генератор и вызов в `generate` (`handbook/tools/gen_reference.py:678` (`generate`)). Читайте только отслеживаемые файлы, как другие генераторы. Проверка: функция возвращает страницу, первая строка которой `# <Title>`.
+1. Напишите функцию-генератор и вызов в `generate` (`handbook/tools/gen_reference.py:688` (`generate`)). Читайте только отслеживаемые файлы, как другие генераторы. Проверка: функция возвращает страницу, первая строка которой `# <Title>`.
 2. Добавьте страницу-заглушку, тест и строки тестового репозитория. Проверка: `python -m pytest handbook/tests/test_gen_reference.py -q` с командой из шага 4 выше печатает `<n> passed`.
 3. Добавьте записи nav. Проверка: тесты nav, как выше.
 4. Соберите сайт. Проверка: `./build.sh --check`; сгенерированная страница появляется в `site/ru` и `site/en`. Образец `0afa3b3` добавил один генератор (`gen_dbt_docs`) с заглушкой, тестами и записью nav, но только в один конфиг; пара конфигов Not proven. Проверьте на копии: добавьте функцию, которая перечисляет файлы одной папки.
 
 ### Схема { #a-diagram-1 }
 
-1. Нарисуйте модель в `model.d2`, версию для сайта в `enterprise.d2`, тёмную версию в `dark.d2`. Логотипы и ссылки живут только в `icons.d2` и `links.d2`; тёмная версия и PNG для постов не берут ни то, ни другое (`handbook/README.md:47` (`Логотипы`)). Проверка: `handbook/tests/test_icons.py:151` (`test_valid_tree_has_no_problems`) показывает, что принимают тесты.
+1. Нарисуйте модель в `model.d2`, версию для сайта в `enterprise.d2`, тёмную версию в `dark.d2`. Логотипы и ссылки живут только в `icons.d2` и `links.d2`; тёмная версия и PNG для постов не берут ни то, ни другое (`handbook/README.md:47` (`Логотипы`)). Проверка: `handbook/tests/test_icons.py:149` (`test_valid_tree_has_no_problems`) показывает, что принимают тесты.
 2. Используйте логотип только там, где это разрешает владелец марки, и только из `handbook/docs/diagrams/_icons/`, со своей строкой в `LICENSES.md`. Проверка: тот же тест. Not proven: ни один логотип не добавлялся после схемы D18. Проверьте на копии: назовите иконку, для которой нет файла.
 3. Напишите `facts.md`: `file:line` и цитату для каждого узла и ребра, псевдонимы длинных путей, объявленные в файле, разделы D18 о пробелах и «Render». Проверка: `handbook/tests/test_facts_refs.py:228` (`test_the_expected_facts_files_exist`) и тесты ссылок в том же файле проверяют только то, что каждый файл существует и каждая строка в пределах файла (`handbook/tests/test_facts_refs.py:106` (`bad`)); цитату со строкой они не сравнивают, поэтому цитаты проверяйте руками через `sed -n 'Np'`.
 4. Запустите `./build.sh` из `handbook/`. Он рисует `enterprise.svg` и два файла PNG для постов (`handbook/build.sh:80` (`render_diagrams`)). Проверка: `git status` показывает новый SVG; сделайте для него `git add`, а вместе с ним для файлов `.d2` и `facts.md`.
@@ -84,7 +84,7 @@
 
 - Каждый шаг меняет файлы в `handbook/`. `./build.sh` пишет `site/` и `.cache/`, которые не коммитятся, перерисовывает закоммиченный `enterprise.svg` каждой папки схемы и хранит свои инструменты в кэше вне репозитория (`handbook/build.sh:14` (`cache`)). Ничто не пишет в стенд, lake или исходную базу.
 - `./build.sh dbt` это единственная команда, которая обращается к сервису: она читает метаданные dbt из работающего Trino и пишет только в `handbook/.cache/dbt/` (`handbook/README.md:16` (`Trino`)). Для страницы она не нужна.
-- Согласование: владелец платформы данных согласует изменение, которое заявляет новый факт о платформе; две роли определены в [Change process](change-process.md#what-writes-data-and-who-approves). Для логотипа нужно разрешение владельца марки; правила в `handbook/docs/diagrams/_icons/LICENSES.md`.
+- Согласование: владелец платформы данных согласует изменение, которое заявляет новый факт о платформе; две роли определены в разделе [Что пишет данные и кто согласует](change-process.md#what-writes-data-and-who-approves). Для логотипа нужно разрешение владельца марки; правила в `handbook/docs/diagrams/_icons/LICENSES.md`.
 
 ## Откат { #rollback }
 
@@ -141,4 +141,4 @@ Not proven: ни один откат изменения справочника �
 | Последняя строка и время `./build.sh --check` | Not proven: вывод не записан; запустите на копии |
 | Запись nav в обоих конфигах, откат | Not proven: образца нет, проверка дана в шаге |
 
-Метки определены в [Architecture, Status labels](../architecture/index.md#status-labels).
+Метки определены в [Архитектура, Метки статуса](../architecture/index.md#status-labels).

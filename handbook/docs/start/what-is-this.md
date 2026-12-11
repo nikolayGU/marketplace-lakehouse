@@ -50,7 +50,7 @@ Marketplace Lakehouse (mini) это небольшая, но настоящая 
 
 Список всех маршрутов: [роли](../roles/index.md).
 
-## Sources
+## Источники { #sources }
 
 - [README](../../../README.md): описание и список доказанного
 - [ARCHITECTURE, Goal](../../../ARCHITECTURE.md#goal)

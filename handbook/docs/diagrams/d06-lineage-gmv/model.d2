@@ -1,11 +1,22 @@
 direction: down
 # Content only. Classes come from ../_style/*.d2.
 
+# The last title paragraph is non-breaking spaces. The d2 tool measures the title text narrower than
+# a browser draws it and the nested title svg clips the overflow; the blank line sets the width.
 title: |md
   # Column lineage: GMV back to order_items.price
-  Follows one money column from the source table to the GMV metric, with the exact text applied on each hop.
+
+  Follows one money column from the source table to the GMV metric,
+
+  with the exact text applied on each hop.
+
   Key hops only. gmv also exists in mart_seller_performance (per seller, not traced here).
-  Skipped: join to dim_sellers for seller_state, cast to purchase_date, the incremental date filter of mart_daily_sales.
+
+  Skipped: join to dim_sellers for seller_state, cast to purchase_date,
+
+  the incremental date filter of mart_daily_sales.
+
+                                                                                                                                                                                                                                           
 | {near: top-center; class: title}
 
 legend: {

@@ -34,9 +34,9 @@
 
 ## Путь данных с проверками качества (D18) { #data-path-with-quality-gates-d18 }
 
-Схема нарисована в натуральном размере, чтобы текст читался, и прокручивается по обеим осям внутри рамки ниже; путь начинается в середине верхнего края. [Открыть в полном размере](../diagrams/d18-quality-flow/enterprise.svg).
+Схема нарисована в натуральном размере, чтобы текст читался, и прокручивается по обеим осям внутри рамки ниже; рамка открывается на начале пути, в середине верхнего края. [Открыть в полном размере](../diagrams/d18-quality-flow/enterprise.svg).
 
-<div style="overflow:auto; max-height:85vh"><object data="../diagrams/d18-quality-flow/enterprise.svg" type="image/svg+xml" style="width:2607px; height:5852px; max-width:none"><img src="../diagrams/d18-quality-flow/enterprise.svg" alt="D18, путь данных с проверками качества"></object></div>
+<div class="diagram-scroll" style="overflow:auto; max-height:85vh"><object data="../diagrams/d18-quality-flow/enterprise.svg" type="image/svg+xml" style="width:2607px; height:5926px; max-width:none"><img src="../diagrams/d18-quality-flow/enterprise.svg" alt="D18, путь данных с проверками качества"></object></div>
 
 D18 показывает путь данных от PostgreSQL до Superset и Grafana с шестью проверками и шестью из 13 алертов, каждый на своём шаге. Это выборка: не у каждого шага есть проверка, и не каждый сбой поднимает алерт (quarantine не поднимает). Нажмите на проверку или алерт, чтобы открыть его страницу, или на логотип, чтобы открыть сайт проекта.
 

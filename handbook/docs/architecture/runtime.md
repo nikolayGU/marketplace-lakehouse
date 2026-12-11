@@ -4,7 +4,7 @@ Chapter 6 of arc42: how a single change travels from PostgreSQL to silver in tim
 
 ## CDC sequence (D10)
 
-![D10, one order change from Postgres to silver](../diagrams/d10-cdc-sequence/sketch.svg)
+[![D10, one order change from Postgres to silver](../diagrams/d10-cdc-sequence/sketch.svg)](../diagrams/d10-cdc-sequence/sketch.svg)
 
 [Facts behind the diagram](../diagrams/d10-cdc-sequence/facts.md).
 
@@ -20,11 +20,11 @@ Three things decide what a `silver_upsert` run does, and none of them is visible
 
 ## From silver to gold
 
-![D11, a silver_upsert run and the dbt_build run it starts through the Asset](../diagrams/d11-silver-dbt-run/enterprise.svg)
+[![D11, a silver_upsert run and the dbt_build run it starts through the Asset](../diagrams/d11-silver-dbt-run/enterprise.svg)](../diagrams/d11-silver-dbt-run/enterprise.svg)
 
 [Facts behind the diagram](../diagrams/d11-silver-dbt-run/facts.md).
 
-D11 is an activity diagram of one `silver_upsert` run and the `dbt_build` run that its Asset event starts, with the branches: no new snapshot, a failed merge, a paused `dbt_build`, failed tests. The retry is shown in the header of the DAG, not as a loop; a manual `dbt_build` run with variables is not drawn; its timeouts are configured limits, not measured durations (see its Gaps).
+D11 is an activity diagram of one `silver_upsert` run and the `dbt_build` run that its Asset event starts, with the branches: no new snapshot, a failed merge, a paused `dbt_build`, failed tests. The retry is shown in the header of the DAG, not as a loop; a manual `dbt_build` run with variables is not drawn; its timeouts are configured limits, not measured durations (see [Gaps in the D11 facts](../diagrams/d11-silver-dbt-run/facts.md#gaps)).
 
 A successful merge publishes the Asset `lake.silver`, which triggers `dbt_build`. dbt builds the models and runs its tests in the same run ([ARCHITECTURE, Data flow](../../../ARCHITECTURE.md#data-flow), item 6; [ADR-030](../../../DECISIONS.md#adr-030-gold-dbt-on-trino-tables-per-run-one-incremental-mart)). Label: **Implemented** (`airflow/dags/dbt_build.py:15`); the chain is shown by dated manual runs, not by CI ([evidence, CI and smoke](../../../docs/evidence.md#ci-and-smoke)), live runs from 2026-10-29 ([evidence, Status](../../../docs/evidence.md#status)).
 
@@ -34,7 +34,7 @@ Delay from a write in Postgres to a row in gold, end to end: **Not proven**, it 
 
 ## Failure and recovery
 
-![D14, four failure scenarios and how each is recovered](../diagrams/d14-failures/enterprise.svg)
+[![D14, four failure scenarios and how each is recovered](../diagrams/d14-failures/enterprise.svg)](../diagrams/d14-failures/enterprise.svg)
 
 [Facts behind the diagram](../diagrams/d14-failures/facts.md).
 

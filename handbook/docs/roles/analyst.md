@@ -5,7 +5,7 @@
 1. [С чего начать](../start/index.md): общее представление о платформе.
 2. [README, Quick start](../../../README.md#quick-start): адрес Superset, вход и профиль `bi`; для анализа берите каталог `lake_ro` и руководство из шага 7, а не `make trino` из той же таблицы.
 3. [Дашборд Marketplace](../data/dashboard.md): графики, метрики, фильтры и периоды от якорной даты.
-4. [Business metrics](../data/metrics.md): где GMV, AOV и on-time rate и как они считаются.
+4. [Бизнес-метрики](../data/metrics.md): где GMV, AOV и on-time rate и как они считаются.
 5. [Определения метрик в dbt](../../../dbt/models/docs.md): исходные формулировки, включая фильтры отмен и дат покупки.
 6. [README dbt](../../../dbt/README.md): какие витрины есть и как их собирают.
 7. [Запрос к gold](../guides/query-gold.md): подключиться своим клиентом через `lake_ro`, написать запрос и проверить свежесть.

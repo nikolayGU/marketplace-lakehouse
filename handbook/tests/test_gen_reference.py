@@ -56,8 +56,9 @@ def test_no_long_dashes_or_absolute_paths(out: Path) -> None:
 
 def test_columns_silver_and_technical(out: Path) -> None:
     text = read(out, "reference/columns.md")
-    assert "| items | price | decimal(10,2) | number | no | no | shop.items | Unit price |" in text
-    assert "| items | seq | int | integer | yes | yes | shop.items |" in text
+    assert "| items | price | Unit price | decimal(10,2) | number | no | no |" in text
+    assert "| items | seq | - | int | integer | yes | yes |" in text
+    assert "| source table |" not in text
     for col, typ in [
         ("_last_lsn", "bigint"),
         ("_is_deleted", "boolean"),
@@ -211,7 +212,7 @@ def test_alerts(out: Path) -> None:
     text = read(out, "reference/alerts.md")
     assert (
         "| g1 | FirstAlert | 1m | page | First is down | "
-        "[docs/runbooks/first.md](../repo/docs/runbooks/first.md) |" in text
+        "[first.md](../repo/docs/runbooks/first.md) |" in text
     )
     assert "| g1 | SecondAlert | - | ticket | Second |" in text
     assert (out / "repo/docs/runbooks/first.md").read_text() == "# first runbook\n"
@@ -231,7 +232,9 @@ def test_ports_profiles_hides_environment(out: Path) -> None:
     text = read(out, "engineering/ports-profiles.md")
     assert "SUPERSECRET" not in text and "POSTGRES_PASSWORD" not in text
     assert "| db |" in text and "core" in text and "768M" in text
-    assert "${BIND_IP:?set}:5432:5432" in text
+    assert "BIND_IP:?...}:" in text.split("| service")[0]  # named once, above the table
+    assert "| `5432:5432` |" in text.split("| db |")[1].splitlines()[0]
+    assert "${BIND_IP" not in text.split("| service")[1]
     assert "| app | core, bi | build `../app` |" in text
     assert "db" in text.split("| app |")[1]
     assert "sha256:f4c66b820c6f974249089d3d16d86a3698eae11e8746eb6644b2271031e91232" not in text
@@ -240,6 +243,7 @@ def test_ports_profiles_hides_environment(out: Path) -> None:
 def test_dags(out: Path) -> None:
     text = read(out, "engineering/dags.md")
     assert "| one_dag | `*/5 * * * *` |" in text
+    assert "| `one.py` |" in text and "airflow/dags/one.py" not in text.split("| dag_id")[1]
     assert "| second | Asset `lake.silver` |" in text
     assert "one: first paragraph continues here." in text
     assert "Second paragraph" not in text
@@ -301,7 +305,7 @@ def test_real_repo_smoke(tmp_path: Path) -> None:
         assert "Generated at build time from " in text
         assert "\u2014" not in text and str(REAL) not in text
     assert len(list((REAL / "contracts/silver").glob("*.json"))) == 7
-    assert read(tmp_path, "reference/columns.md").count("| shop.") >= 7
+    assert "| source table |" not in read(tmp_path, "reference/columns.md")
     assert g.count_alert_rules(REAL) == 16
     assert g.count_services(REAL) == 27
     assert g.count_dags(REAL) == 5
@@ -578,3 +582,38 @@ def test_gold_internal_name_containing_a_consumer_prefix_stays_internal(tmp_path
     consumer, internal = split_gold(text)
     assert "| stg_dim_x | c1 |" in internal and "stg_dim_x" not in consumer
     assert problems == []
+
+
+def test_generated_line_wraps_every_source_in_code_so_masks_are_not_emphasis(out: Path) -> None:
+    for page in PAGES:
+        line = next(
+            ln for ln in read(out, page).splitlines() if ln.startswith("Generated at build time")
+        )
+        outside_code = re.sub(r"`[^`]*`", "", line)
+        assert "*" not in outside_code, line
+    assert "`contracts/silver/*.json`" in read(out, "reference/columns.md")
+
+
+def test_dag_file_column_holds_a_bare_file_name(out: Path) -> None:
+    dags = read(out, "engineering/dags.md")
+    assert "/" not in "".join(re.findall(r"\| `([^`]*\.py)` \|", dags)), (
+        "file column holds a bare file name"
+    )
+
+
+def test_columns_tables_have_no_wide_unused_column(out: Path) -> None:
+    text = read(out, "reference/columns.md")
+    silver = text.split("## Silver")[1].split("###")[0]
+    header = next(line for line in silver.splitlines() if line.startswith("| table"))
+    cells = [c.strip() for c in header.strip("|").split("|")]
+    assert cells.index("description") == cells.index("column") + 1
+    assert len(cells) <= 7
+
+
+def test_real_contracts_page_names_the_source_table_of_each_silver_table(tmp_path: Path) -> None:
+    g.generate(REAL, tmp_path)
+    text = read(tmp_path, "reference/contracts.md")
+    sections = text.split("\n## silver/")[1:]
+    assert len(sections) == 7
+    for section in sections:
+        assert "Source table: `shop." in section.split("\n## ")[0], section[:40]

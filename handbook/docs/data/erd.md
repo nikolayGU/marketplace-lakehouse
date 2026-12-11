@@ -4,13 +4,13 @@ Entity relationship diagrams: silver with its seven tables, keys and technical c
 
 ## Silver (D08)
 
-![D08, silver ERD](../diagrams/d08-erd-silver/enterprise.svg)
+[![D08, silver ERD](../diagrams/d08-erd-silver/enterprise.svg)](../diagrams/d08-erd-silver/enterprise.svg)
 
 Evidence for every table, key and relation: [facts of D08](../diagrams/d08-erd-silver/facts.md).
 
 ## Gold (D09)
 
-![D09, gold ERD](../diagrams/d09-erd-gold/enterprise.svg)
+[![D09, gold ERD](../diagrams/d09-erd-gold/enterprise.svg)](../diagrams/d09-erd-gold/enterprise.svg)
 
 Evidence for every table and relation: [facts of D09](../diagrams/d09-erd-gold/facts.md).
 

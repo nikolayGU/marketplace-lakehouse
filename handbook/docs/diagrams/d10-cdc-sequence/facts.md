@@ -14,7 +14,7 @@ Purpose: one change of one `shop.orders` row, from the replayer's UPDATE to silv
 | Iceberg bronze | `streaming/spark_jobs/bronze_cdc_ingest.py:18` `TABLE = f"{CATALOG}.bronze.cdc_events"` |
 | silver_upsert, Airflow, AvailableNow | `airflow/dags/silver_upsert.py:30` `schedule="*/5 * * * *"`; `:52-56` `DockerOperator(... command=["silver_upsert"]`; `streaming/spark_jobs/silver_upsert.py:325` `.trigger(availableNow=True)` |
 | Iceberg silver.orders | `streaming/spark_jobs/silver_upsert.py:25` `SILVER = f"{CATALOG}.silver"`; `contracts/silver/orders.json` |
-| make verify, make reconcile (on demand) | `scripts/verify.sh:69` `reconcile \|\| fail ...`, `:84` `echo "verify ok"`; `scripts/chaos/lib.sh:264` `reconcile() {`. Not a pipeline step. `dq_checks` is left out: it runs every 15 min (`airflow/dags/dq_checks.py:71`) and compares source and silver only while nothing is in flight (`airflow/dags/dq_checks.py:3-4`) |
+| make verify, make reconcile (on demand) | `scripts/verify.sh:69` `reconcile || fail ...`, `:84` `echo "verify ok"`; `scripts/chaos/lib.sh:264` `reconcile() {`. Not a pipeline step. `dq_checks` is left out: it runs every 15 min (`airflow/dags/dq_checks.py:71`) and compares source and silver only while nothing is in flight (`airflow/dags/dq_checks.py:3-4`) |
 
 ## Messages and notes
 

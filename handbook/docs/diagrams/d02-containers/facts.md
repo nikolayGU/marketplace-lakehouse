@@ -29,9 +29,9 @@ maps to a file in this repository. Paths are relative to the repository root.
 | trino (Iceberg connector) | `docker/compose.yaml:458`, `docker/trino/etc/catalog/lake.properties:4` | `trino:`, `connector.name=iceberg` |
 | superset (profile bi, Marketplace dashboard) | `docker/compose.yaml:755`, `:762`, `ARCHITECTURE.md:117` | `superset:`, `profiles: [bi]`, "a dashboard `Marketplace`" |
 | superset-mcp (MCP endpoint, profile bi) | `docker/compose.yaml:834`, `:824` | `superset-mcp:`, "MCP endpoint of Superset" |
-| exporters (JMX, postgres, kafka, StatsD, container-exporter, Spark metrics :4041) | `docker/compose.yaml:664`, `:686`, `:710`, `:730`, `docker/connect/Dockerfile:3` | `kafka-exporter:`, `postgres-exporter:`, `statsd-exporter:`, `container-exporter:`, "-javaagent:<jar>=9404", `targets: ["spark-bronze:4041"]` (`observability/prometheus/prometheus.yml:13-18`) |
+| exporters (JMX, postgres, kafka, StatsD, container-exporter, Spark metrics :4041) | `docker/compose.yaml:664`, `:686`, `:710`, `:730`, `docker/connect/Dockerfile:3` | `kafka-exporter:`, `postgres-exporter:`, `statsd-exporter:`, `container-exporter:`, `-javaagent:<jar>=9404`, `targets: ["spark-bronze:4041"]` (`observability/prometheus/prometheus.yml:13-18`) |
 | "scraped from every zone" | `ARCHITECTURE.md:112` | "Prometheus scrapes Kafka, Connect, PostgreSQL ..., the Spark driver ..., Airflow (StatsD) and a small `container-exporter`" |
-| prometheus (16 alert rules) | `docker/compose.yaml:610`, `ARCHITECTURE.md:54` | `prometheus:`, "Prometheus<br/>16 alert rules" (16 `- alert:` keys counted in `observability/prometheus/alerts.yml`) |
+| prometheus (16 alert rules) | `docker/compose.yaml:610`, `ARCHITECTURE.md:54` | `prometheus:`, `Prometheus<br/>16 alert rules` (16 `- alert:` keys counted in `observability/prometheus/alerts.yml`) |
 | grafana (Pipeline health, Infra, Marketplace dashboard) | `docker/compose.yaml:632`, `ARCHITECTURE.md:114`, `dbt/models/marts/_exposures.yml:39-50` | `grafana:`, "Grafana shows \"Pipeline health\" and \"Infra\"" |
 
 ## Edge labels
@@ -53,7 +53,7 @@ maps to a file in this repository. Paths are relative to the repository root.
 | airflow to spark-silver: DockerOperator, every 5 min | `airflow/dags/silver_upsert.py:30`, `:52` | `schedule="*/5 * * * *"`, `merge = DockerOperator(` |
 | airflow to trino: Trino SQL: dbt build, dq_checks, bronze snapshot check (silver_upsert) | `dbt/profiles.yml:6`, `airflow/dags/dq_checks.py:30`, `airflow/dags/silver_upsert.py:43-50` | `type: trino`; `from lakehouse.clients import postgres_rows, postgres_value, trino_rows, trino_value`; `rows = trino_rows(settings, sql.LATEST_BRONZE_SNAPSHOT)` inside `bronze_has_new_snapshot` (the `@task.short_circuit` that decides whether `merge` runs) |
 | superset to trino: Trino SQL (lake_ro) | `docker/superset/dashboards/databases/Lakehouse_Trino_lake_ro.yaml:2` | `sqlalchemy_uri: trino://superset@trino:8080/lake_ro` |
-| grafana to trino: Trino SQL (lake_ro) | `observability/grafana/provisioning/datasources/trino.yml:5-11`, `dbt/models/marts/_exposures.yml:39-50` | `url: http://trino:8080`; "panel queries name lake_ro.gold.<table>"; "read through the lake_ro catalog" |
+| grafana to trino: Trino SQL (lake_ro) | `observability/grafana/provisioning/datasources/trino.yml:5-11`, `dbt/models/marts/_exposures.yml:39-50` | `url: http://trino:8080`; "panel queries name `lake_ro.gold.<table>`"; "read through the lake_ro catalog" |
 | grafana queries prometheus: queries | `observability/grafana/provisioning/datasources/prometheus.yml:8` | `url: http://prometheus:9090` |
 | exporters to prometheus: scrape /metrics | `observability/prometheus/prometheus.yml:2`, `:21-33` | `scrape_interval: 15s`, `targets: ["kafka-connect:9404"]` and the other jobs |
 | superset to superset-mcp (plain link) | `docker/compose.yaml:824` | "MCP endpoint of Superset" |

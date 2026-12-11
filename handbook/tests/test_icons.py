@@ -34,9 +34,7 @@ def licensed(text: str) -> dict[str, str]:
 
 
 def final_folders(root: Path) -> list[Path]:
-    return sorted(
-        d for d in root.iterdir() if d.is_dir() and d.name != "prototypes" and d.name[0] != "_"
-    )
+    return sorted(d for d in root.iterdir() if d.is_dir() and d.name[0] != "_")
 
 
 def node_attrs(folder: Path) -> dict[str, dict[str, list[str]]]:

@@ -6,11 +6,11 @@ One picture and a few paragraphs: what parts the platform consists of and in wha
 
 First what is around the platform: who works with it and where the data comes from.
 
-![D01, system context](../diagrams/d01-context/enterprise.svg)
+[![D01, system context](../diagrams/d01-context/enterprise.svg)](../diagrams/d01-context/enterprise.svg)
 
 Then what is inside: the platform containers and the links between them.
 
-![D02, platform containers](../diagrams/d02-containers/enterprise.svg)
+[![D02, platform containers](../diagrams/d02-containers/enterprise.svg)](../diagrams/d02-containers/enterprise.svg)
 
 Sources of the nodes and links: [handbook diagrams](../diagrams/index.md). The diagram of the repository itself with arrows and labels: [ARCHITECTURE, Diagram](../../../ARCHITECTURE.md#diagram).
 

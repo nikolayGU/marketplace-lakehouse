@@ -7,10 +7,13 @@ Run from the repository root:
 SITE defaults to handbook/site. The site is opened twice: from disk (file://) and through a
 local http server that this script starts on a free 127.0.0.1 port and stops at the end.
 Checks: a click on a node of the quality flow diagram (d18-quality-flow) leaves the object and
-opens a page in the top window;
+opens a page in the top window (http mode: the frame of that diagram opens scrolled to the start
+of the path, with the first text of the SVG inside the frame; in file mode the SVG is not readable
+and the frame opens on the middle of its top edge, so this is not checked there);
 the language switcher keeps the page path; dbt docs and colibri lineage make no request to an
 external host and render their app; with every non-local request blocked, Mermaid and BPMN
-diagrams are drawn and search answers, in both modes. One line per check:
+diagrams are drawn (a BPMN svg fills at least 90% of its block) and search answers, in both
+modes. One line per check:
 `ok|fail|skip <what> <details>`, then a summary line. `skip` is only for the optional dbt docs
 and colibri pages; a missing required page or diagram is `fail`. The exit code is not zero when
 any check failed. Playwright is imported only where a browser starts,
@@ -302,8 +305,60 @@ MERMAID_DRAWN = """() => {
 }"""
 BPMN_DRAWN = """() => {
   const boxes = [...document.querySelectorAll('div.bpmn-diagram')];
-  return boxes.length > 0 && boxes.every(e => e.querySelector('.djs-shape'));
+  return boxes.length > 0 && boxes.every(e => {
+    const svg = e.querySelector('svg');
+    return e.querySelector('.djs-shape') && svg &&
+      svg.getBoundingClientRect().height >= 0.9 * e.getBoundingClientRect().height;
+  });
 }"""
+
+
+BPMN_HEIGHTS = """() => [...document.querySelectorAll('div.bpmn-diagram')].map(e => {
+  const svg = e.querySelector('svg');
+  return [svg ? Math.round(svg.getBoundingClientRect().height) : null,
+          Math.round(e.getBoundingClientRect().height)];
+})"""
+D18_START = """() => {
+  const frame = document.querySelector('div.diagram-scroll');
+  const object = frame && frame.querySelector('object');
+  const doc = object && object.contentDocument;
+  if (!doc) return null;
+  let first = Infinity;
+  doc.querySelectorAll('text').forEach(t => {
+    const box = t.getBoundingClientRect();
+    if (box.width > 0 && box.top < 1500 && box.left < first) first = box.left;
+  });
+  return {scrollLeft: frame.scrollLeft, width: frame.clientWidth, first: first};
+}"""
+
+
+def check_d18_start(browser: Any, site: Path, base: str, what: str) -> Result:
+    if not (site / DIAGRAM_PAGE).is_file():
+        return missing_result(what, required=True)
+    with open_page(browser, []) as page:
+        open_site_page(page, base + DIAGRAM_PAGE)
+        page.wait_for_selector("div.diagram-scroll object", state="attached")
+        state = None
+        for _ in range(50):
+            state = page.evaluate(D18_START)
+            if state and state["first"] != float("inf") and state["scrollLeft"] > 0:
+                break
+            page.wait_for_timeout(100)
+        if not state or state["first"] == float("inf"):
+            return Result("fail", what, "SVG text of the frame is not readable")
+        visible = state["first"] - state["scrollLeft"]
+        if state["scrollLeft"] <= 0 or not 0 <= visible < state["width"]:
+            return Result(
+                "fail",
+                what,
+                f"scrollLeft {state['scrollLeft']}, first text at {state['first']}, "
+                f"frame width {state['width']}",
+            )
+        return Result(
+            "ok",
+            what,
+            f"scrollLeft {state['scrollLeft']:.0f}, first text at {visible:.0f} in frame",
+        )
 
 
 def offline_probe(browser: Any, base: str, what: str, page_path: str, probe: str) -> Result:
@@ -314,7 +369,13 @@ def offline_probe(browser: Any, base: str, what: str, page_path: str, probe: str
             page.wait_for_function(MERMAID_DRAWN)
             detail = f"{page.locator('.mermaid').count()} drawn, no pre.mermaid left"
         elif probe == "bpmn":
-            page.wait_for_function(BPMN_DRAWN)
+            try:
+                page.wait_for_function(BPMN_DRAWN)
+            except Exception as error:
+                heights = page.evaluate(BPMN_HEIGHTS)
+                raise RuntimeError(
+                    f"{first_line(error)} (svg and block heights in px: {heights})"
+                ) from error
             detail = f"{page.locator('div.bpmn-diagram').count()} diagrams with drawn shapes"
         else:
             page.click(".md-search__button")
@@ -355,6 +416,13 @@ def run_mode(browser: Any, site: Path, base: str, mode: str) -> list[Result]:
             functools.partial(check_click, browser, site, base),
         )
     ]
+    if mode == "http":
+        jobs.append(
+            (
+                f"d18-start [{mode}] {DIAGRAM_PAGE}",
+                functools.partial(check_d18_start, browser, site, base),
+            )
+        )
     for ref in SWITCH_PAGES:
         jobs.append(
             (

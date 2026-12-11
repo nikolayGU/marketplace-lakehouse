@@ -1,14 +1,22 @@
 direction: down
 # Content only. Classes come from ../_style/*.d2.
 
+# The last title paragraph is non-breaking spaces. The d2 tool measures the title text narrower than
+# a browser draws it and the nested title svg clips the overflow; the blank line sets the width.
 title: |md
   # Column lineage: purchase date to on-time rate
 
-  Purpose: follows order_purchase_timestamp from the source to purchase_month and on_time_rate, with the text applied on each hop.
+  Purpose: follows order_purchase_timestamp from the source to purchase_month and on_time_rate,
+
+  with the text applied on each hop.
 
   Level: column lineage, key hops only.
 
-  Skipped: quarantine of rows that fail typing, the silver partition by month, the customer_state join. The delivery and estimate dates take the same path and meet the purchase date in fct_orders.
+  Skipped: quarantine of rows that fail typing, the silver partition by month, the customer_state join.
+
+  The delivery and estimate dates take the same path and meet the purchase date in fct_orders.
+
+                                                                                                                                                                                                                                                           
 | {near: top-center; class: title}
 
 legend: {

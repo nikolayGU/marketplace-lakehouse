@@ -4,18 +4,8 @@ no_progress = true
 include_fragments = "anchor-only"
 # The root for the root-relative links Zensical writes (canonical, 404 page) is the site of the
 # language being checked: build.sh passes --root-dir site/<lang> for each language.
-# GitHub-relative CI links (../../actions/...) from mirrored documents resolve to
-# handbook/site/actions/ and exist only on github.com.
-# Mirrored documents link to process files that are deliberately not in the site
-# (PROCESS_FILES and PROCESS_DIRS in tools/stage.py) and to .env.example. Exact paths only.
-exclude = [
-  '/handbook/site/actions/(runs|workflows)/',
-  '/site/(ru|en)/repo/(AGENTS|CLAUDE)\.html',
-  '/site/(ru|en)/repo/docs/(HANDOFF|NEXT_SESSION|agent-rules)\.html',
-  '/site/(ru|en)/repo/docs/planning/',
-  '/site/(ru|en)/repo/\.claude/',
-  '/site/(ru|en)/repo/\.env\.example',
-]
+# Mirrored documents show links to process files, .env.example and GitHub Actions as text
+# (tools/stage.py), so nothing is excluded for them.
 # The dbt docs and colibri pages are generated single-file apps: skip them as input files
 # (`exclude` only filters link targets, not the files that are scanned).
 exclude_path = [

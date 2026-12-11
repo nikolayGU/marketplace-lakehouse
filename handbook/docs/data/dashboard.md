@@ -10,7 +10,16 @@ Address and login are in the [README quick start](../../../README.md#quick-start
 
 ## The Grafana dashboard with the same name
 
-Grafana has its own dashboard called `Marketplace` (`observability/grafana/dashboards/marketplace.json:3` (`Marketplace`)). It is a different dashboard from the one on this page. It has four panels: `Daily sales`, `GMV by category, top 10`, `Delivery SLA by state` and `Cancellations` (`observability/grafana/dashboards/marketplace.json:22` (`Daily sales`), `observability/grafana/dashboards/marketplace.json:96` (`GMV by category`), `observability/grafana/dashboards/marketplace.json:161` (`Delivery SLA`), `observability/grafana/dashboards/marketplace.json:217` (`Cancellations`)). No query has a date condition (`observability/grafana/dashboards/marketplace.json:75` (`rawSQL`), `observability/grafana/dashboards/marketplace.json:133` (`rawSQL`), `observability/grafana/dashboards/marketplace.json:210` (`rawSQL`), `observability/grafana/dashboards/marketplace.json:270` (`rawSQL`)), and the dashboard time starts at 2024-08-01 (`observability/grafana/dashboards/marketplace.json:9` (`from`)), so every panel counts the whole history, not a period or the anchor. The source of GMV depends on the panel. `Daily sales` and `Cancellations` take GMV from `lake_ro.gold.mart_daily_sales` summed over seller states (`observability/grafana/dashboards/marketplace.json:28` (`mart_daily_sales`), `observability/grafana/dashboards/marketplace.json:270` (`mart_daily_sales`)). `GMV by category, top 10` sums `price` in `lake_ro.gold.fct_order_items` (`observability/grafana/dashboards/marketplace.json:133` (`fct_order_items`)). `Delivery SLA by state` reads `fct_orders` (`observability/grafana/dashboards/marketplace.json:210` (`fct_orders`)). The Superset tiles take GMV from `fct_orders`. Do not compare the numbers of the two dashboards.
+Grafana has its own dashboard called `Marketplace`. It is a different dashboard from the one on this page, with four panels: `Daily sales`, `GMV by category, top 10`, `Delivery SLA by state` and `Cancellations`. No query has a date condition and the dashboard time starts at 2024-08-01, so every panel counts the whole history, not a period or the anchor. The source of GMV depends on the panel. The Superset tiles take GMV from `fct_orders`. Do not compare the numbers of the two dashboards.
+
+Where each fact is written:
+
+- Name: `observability/grafana/dashboards/marketplace.json:3` (`Marketplace`).
+- Panels: `observability/grafana/dashboards/marketplace.json:22` (`Daily sales`), `observability/grafana/dashboards/marketplace.json:96` (`GMV by category`), `observability/grafana/dashboards/marketplace.json:161` (`Delivery SLA`), `observability/grafana/dashboards/marketplace.json:217` (`Cancellations`).
+- No date condition in the queries: `observability/grafana/dashboards/marketplace.json:75` (`rawSQL`), `observability/grafana/dashboards/marketplace.json:133` (`rawSQL`), `observability/grafana/dashboards/marketplace.json:210` (`rawSQL`), `observability/grafana/dashboards/marketplace.json:270` (`rawSQL`). Dashboard time starts at 2024-08-01: `observability/grafana/dashboards/marketplace.json:9` (`from`).
+- `Daily sales` and `Cancellations` take GMV from `lake_ro.gold.mart_daily_sales` summed over seller states: `observability/grafana/dashboards/marketplace.json:28` (`mart_daily_sales`), `observability/grafana/dashboards/marketplace.json:270` (`mart_daily_sales`).
+- `GMV by category, top 10` sums `price` in `lake_ro.gold.fct_order_items`: `observability/grafana/dashboards/marketplace.json:133` (`fct_order_items`).
+- `Delivery SLA by state` reads `fct_orders`: `observability/grafana/dashboards/marketplace.json:210` (`fct_orders`).
 
 ## Periods
 
@@ -118,21 +127,61 @@ Picking `No filter` in Period breaks the KPI tiles; pick a period ([OPERATIONS, 
 
 13 charts, counted in `docker/superset/dashboards/charts/`. Chart titles are as on the dashboard. "Chart filter" is the chart's own filter, on top of the two dashboard filters. The paid-order status filter lives inside the metric expression: `NOT IN ('canceled', 'unavailable')`.
 
-| Chart | Shows | Dataset (gold) | Metric: name and expression | Chart filter | File |
-|---|---|---|---|---|---|
-| Data through | The latest purchase date in gold (2026-07-18 on 2026-12-08, [Query 1](caveats.md#query-1-history-range)). The periods are not counted from it but from the anchor, see [Periods](dashboard.md#periods) | `fct_orders` | `data_through`: `to_unixtime(with_timezone(CAST(MAX(purchase_date) AS TIMESTAMP), 'UTC')) * 1000` | `No filter` | [`data_through.yaml`](../../../docker/superset/dashboards/charts/data_through.yaml) |
-| GMV | GMV of the period against the previous period | `fct_orders` | `gmv`: `SUM(CASE WHEN order_status NOT IN ('canceled', 'unavailable') THEN items_value END)` | `Last quarter` | [`kpi_gmv.yaml`](../../../docker/superset/dashboards/charts/kpi_gmv.yaml) |
-| Orders | Orders placed in every status | `fct_orders` | `orders`: `COUNT(*)` | `Last quarter` | [`kpi_orders.yaml`](../../../docker/superset/dashboards/charts/kpi_orders.yaml) |
-| Average order value | GMV per paid order | `fct_orders` | `aov`: `SUM(CASE WHEN order_status NOT IN ('canceled', 'unavailable') THEN items_value END) / NULLIF(COUNT_IF(order_status NOT IN ('canceled', 'unavailable') AND items_count > 0), 0)` | `Last quarter` | [`kpi_aov.yaml`](../../../docker/superset/dashboards/charts/kpi_aov.yaml) |
-| Freight share | Freight of paid orders as a share of GMV | `fct_orders` | `freight_share`: `SUM(CASE WHEN order_status NOT IN ('canceled', 'unavailable') THEN freight_value END) / NULLIF(SUM(CASE WHEN order_status NOT IN ('canceled', 'unavailable') THEN items_value END), 0)` | `Last quarter` | [`kpi_freight_share.yaml`](../../../docker/superset/dashboards/charts/kpi_freight_share.yaml) |
-| On-time delivery | Share of delivered orders that arrived by the estimated date | `fct_orders` | `on_time_rate`: `1.0 * COUNT_IF(is_delivered AND NOT is_late) / NULLIF(COUNT_IF(is_delivered), 0)` | `Last quarter` | [`kpi_on_time.yaml`](../../../docker/superset/dashboards/charts/kpi_on_time.yaml) |
-| Cancellation rate | Canceled orders as a share of orders placed. `unavailable` is not a cancellation: it is not in the numerator, but it is in the denominator (`docker/superset/dashboards/datasets/Lakehouse_Trino_lake_ro/fct_orders.yaml:78-81` (`cancellation_rate`)) | `fct_orders` | `cancellation_rate`: `1.0 * COUNT_IF(order_status = 'canceled') / NULLIF(COUNT(*), 0)` | `Last quarter` | [`kpi_cancellation_rate.yaml`](../../../docker/superset/dashboards/charts/kpi_cancellation_rate.yaml) |
-| GMV by month, R$ | GMV per purchase month for the last year, with the same months one year earlier | `fct_orders` | `gmv`, same expression as the GMV tile | `Last year`, monthly, compared with `1 year ago`. The axis shows the months 2025-07 to 2026-06 (`docker/superset/dashboards/charts/daily_sales.yaml:26` (`Last year`), `docker/superset/dashboards/charts/daily_sales.yaml:10` (`P1M`)). On the points 2025-07 to 2025-12 the line `1 year ago` (`docker/superset/dashboards/charts/daily_sales.yaml:49` (`1 year ago`)) shows the almost empty months of 2024, see the orders by month under [Periods](dashboard.md#periods). Compare with it only from 2026-01 ([caveats](caveats.md#data-boundaries)) | [`daily_sales.yaml`](../../../docker/superset/dashboards/charts/daily_sales.yaml) |
-| Top 10 categories by GMV | The ten largest product categories by GMV, bar chart | `fct_order_items` | `gmv`: `SUM(CASE WHEN NOT is_deleted AND order_status NOT IN ('canceled', 'unavailable') THEN price END)`, by `category_label` | `Last quarter`, top 10 | [`gmv_by_category.yaml`](../../../docker/superset/dashboards/charts/gmv_by_category.yaml) |
-| On-time delivery by month | On-time share per purchase month, with a dashed 95% target line | `mart_delivery_sla` | `on_time_rate`: `1.0 * SUM(on_time_orders) / NULLIF(SUM(delivered_orders), 0)` | `Last year`, on `purchase_month` | [`on_time_by_month.yaml`](../../../docker/superset/dashboards/charts/on_time_by_month.yaml) |
-| States with the lowest on-time share | Customer states, lowest on-time share first; share under 95% is highlighted | `fct_orders` | `delivered_orders`, `late_orders`, `on_time_rate`, `avg_delivery_days`, by `customer_state` | `Last quarter`; only states with `COUNT_IF(is_delivered) >= 50`; 8 rows. `late_orders` (column `Late orders`): [glossary](../start/glossary.md) | [`delivery_sla.yaml`](../../../docker/superset/dashboards/charts/delivery_sla.yaml) |
-| Cancellation rate by month | Canceled share of orders per purchase month | `fct_orders` | `cancellation_rate`, same expression as the tile | `Last year`, monthly | [`cancellations.yaml`](../../../docker/superset/dashboards/charts/cancellations.yaml) |
-| Orders by current status | Orders placed in the period, by their status today | `fct_orders` | `orders`: `COUNT(*)`, by `order_status` | `Last quarter`, up to 10 bars | [`orders_by_status.yaml`](../../../docker/superset/dashboards/charts/orders_by_status.yaml) |
+| Chart (file) | Shows | Metric | Chart filter |
+|---|---|---|---|
+| [Data through](../../../docker/superset/dashboards/charts/data_through.yaml) | The latest purchase date in gold (2026-07-18 on 2026-12-08, [Query 1](caveats.md#query-1-history-range)). The periods are not counted from it but from the anchor, see [Periods](dashboard.md#periods) | `data_through` | `No filter` |
+| [GMV](../../../docker/superset/dashboards/charts/kpi_gmv.yaml) | GMV of the period against the previous period | `gmv` | `Last quarter` |
+| [Orders](../../../docker/superset/dashboards/charts/kpi_orders.yaml) | Orders placed in every status | `orders` | `Last quarter` |
+| [Average order value](../../../docker/superset/dashboards/charts/kpi_aov.yaml) | GMV per paid order | `aov` | `Last quarter` |
+| [Freight share](../../../docker/superset/dashboards/charts/kpi_freight_share.yaml) | Freight of paid orders as a share of GMV | `freight_share` | `Last quarter` |
+| [On-time delivery](../../../docker/superset/dashboards/charts/kpi_on_time.yaml) | Share of delivered orders that arrived by the estimated date | `on_time_rate` | `Last quarter` |
+| [Cancellation rate](../../../docker/superset/dashboards/charts/kpi_cancellation_rate.yaml) | Canceled orders as a share of orders placed. `unavailable` is not a cancellation, see the notes under the table | `cancellation_rate` | `Last quarter` |
+| [GMV by month, R$](../../../docker/superset/dashboards/charts/daily_sales.yaml) | GMV per purchase month for the last year, with the same months one year earlier | `gmv`, same expression as the GMV tile | `Last year`, monthly, compared with `1 year ago`; see the notes under the table |
+| [Top 10 categories by GMV](../../../docker/superset/dashboards/charts/gmv_by_category.yaml) | The ten largest product categories by GMV, bar chart | `gmv`, by `category_label` | `Last quarter`, top 10 |
+| [On-time delivery by month](../../../docker/superset/dashboards/charts/on_time_by_month.yaml) | On-time share per purchase month, with a dashed 95% target line | `on_time_rate` | `Last year`, on `purchase_month` |
+| [States with the lowest on-time share](../../../docker/superset/dashboards/charts/delivery_sla.yaml) | Customer states, lowest on-time share first; share under 95% is highlighted | `delivered_orders`, `late_orders`, `on_time_rate`, `avg_delivery_days`, by `customer_state` | `Last quarter`; only states with `COUNT_IF(is_delivered) >= 50`; 8 rows. `late_orders` (column `Late orders`): [glossary](../start/glossary.md) |
+| [Cancellation rate by month](../../../docker/superset/dashboards/charts/cancellations.yaml) | Canceled share of orders per purchase month | `cancellation_rate`, same expression as the tile | `Last year`, monthly |
+| [Orders by current status](../../../docker/superset/dashboards/charts/orders_by_status.yaml) | Orders placed in the period, by their status today | `orders`, by `order_status` | `Last quarter`, up to 10 bars |
+
+Notes on two charts.
+
+- `Cancellation rate`: `unavailable` is not a cancellation. It is not in the numerator, but it is in the denominator (`docker/superset/dashboards/datasets/Lakehouse_Trino_lake_ro/fct_orders.yaml:78-81` (`cancellation_rate`)).
+- `GMV by month, R$`: the axis shows the months 2025-07 to 2026-06 (`docker/superset/dashboards/charts/daily_sales.yaml:26` (`Last year`), `docker/superset/dashboards/charts/daily_sales.yaml:10` (`P1M`)). On the points 2025-07 to 2025-12 the line `1 year ago` (`docker/superset/dashboards/charts/daily_sales.yaml:49` (`1 year ago`)) shows the almost empty months of 2024, see the orders by month under [Periods](dashboard.md#periods). Compare with it only from 2026-01 ([caveats](caveats.md#data-boundaries)).
+
+Dataset of each chart: `fct_orders`, except `Top 10 categories by GMV` (`fct_order_items`) and `On-time delivery by month` (`mart_delivery_sla`).
+
+### Metric expressions { #metric-expressions }
+
+The paid-order filter is part of the expression. The same expression serves every chart that names the metric, except where a line says otherwise.
+
+```text
+-- Data through
+data_through: to_unixtime(with_timezone(CAST(MAX(purchase_date) AS TIMESTAMP), 'UTC')) * 1000
+
+-- GMV
+gmv: SUM(CASE WHEN order_status NOT IN ('canceled', 'unavailable') THEN items_value END)
+
+-- Orders
+orders: COUNT(*)
+
+-- Average order value
+aov: SUM(CASE WHEN order_status NOT IN ('canceled', 'unavailable') THEN items_value END) / NULLIF(COUNT_IF(order_status NOT IN ('canceled', 'unavailable') AND items_count > 0), 0)
+
+-- Freight share
+freight_share: SUM(CASE WHEN order_status NOT IN ('canceled', 'unavailable') THEN freight_value END) / NULLIF(SUM(CASE WHEN order_status NOT IN ('canceled', 'unavailable') THEN items_value END), 0)
+
+-- On-time delivery
+on_time_rate: 1.0 * COUNT_IF(is_delivered AND NOT is_late) / NULLIF(COUNT_IF(is_delivered), 0)
+
+-- Cancellation rate
+cancellation_rate: 1.0 * COUNT_IF(order_status = 'canceled') / NULLIF(COUNT(*), 0)
+
+-- Top 10 categories by GMV
+gmv: SUM(CASE WHEN NOT is_deleted AND order_status NOT IN ('canceled', 'unavailable') THEN price END)
+
+-- On-time delivery by month
+on_time_rate: 1.0 * SUM(on_time_orders) / NULLIF(SUM(delivered_orders), 0)
+```
 
 The charts read `fct_orders`, `fct_order_items` and `mart_delivery_sla`. `mart_daily_sales` is a dataset of the bundle but no chart uses it. Metric definitions are on [Business metrics](metrics.md) (the three cancellation rates are explained under its table) and in [`dbt/models/docs.md`](../../../dbt/models/docs.md); this page does not repeat them.
 

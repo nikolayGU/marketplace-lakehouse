@@ -25,7 +25,7 @@
 
 ## Схема
 
-![D14, сценарии отказов и восстановления](../diagrams/d14-failures/enterprise.svg)
+[![D14, сценарии отказов и восстановления](../diagrams/d14-failures/enterprise.svg)](../diagrams/d14-failures/enterprise.svg)
 
 Схема [D14](../diagrams/d14-failures/enterprise.svg) рисует четыре сценария, по колонке на каждый: симптом, алерт и runbook, диагностика, действие, проверка, измеренный результат и отдельная рамка для шага, который решает человек. Это сценарии 1, 6, 7 и 10b. Сценария 2b на схеме нет (`handbook/docs/diagrams/d14-failures/facts.md:67` (`2b`)). Читайте колонку сценария 1 как образец: тот же порядок шагов (симптом, диагностика, действие, проверка) проходит и 2b. Отличие в алерте: остановка короче `for: 1m` у `ConnectorNotRunning` его не вызывает (`docs/failure-scenarios.md:122` (`ConnectorNotRunning`)); документ сценария ждёт `ContainerRestarting` для `kafka-connect`, проверено это на Postgres и Kafka в сценариях 5 и 8 (`docs/failure-scenarios.md:123` (`ContainerRestarting`)).
 
@@ -135,16 +135,18 @@ sellers      postgres     3095  silver     3095  rows ok   keys ok   sums -  val
 
 До `make connector-status` предскажите состояние коннектора и задачи после нормальной работы: `RUNNING` у обоих. Если после `docker kill` посмотреть сразу, REST Connect может быть недоступен: контейнер не поднимет политика перезапуска, ручная остановка её не запускает (`docs/failure-scenarios.md:122` (`restarted`)).
 
+Ответ проекта на вопрос 5 из раздела «Вопросы»: нет. Ни один компонент не даёт exactly-once: Debezium и Kafka at-least-once, Spark может перезапустить пакет. Конечное состояние верно, потому что приёмники идемпотентны. Условия: Kafka retention и слот переживают любой простой потребителя, у источника один писатель на ключ, восстановленный checkpoint согласован с таблицей. Это effectively-once, а не транзакционный exactly-once.
+
 ## Вопросы
 
 1. После жёсткой остановки Connect в bronze появились записи с тем же LSN и новым Kafka offset. Откуда они и почему это не потеря и не ошибка?
 2. Чем silver отличает повтор от нового изменения? Что произойдёт, если сравнивать не LSN, а время обработки?
-3. Почему при `docker restart` (сценарий 2a, [failure scenarios](../../../docs/failure-scenarios.md#2a-kafka-connect-restart)) повторов обычно нет, а при `docker kill` есть? При нарушении какого из двух условий (остановка в пределах 10 с, финальный сброс в пределах `offset.flush.timeout.ms`, `docs/failure-scenarios.md:105` (`stop`)) SIGTERM-рестарт тоже даст повторы?
+3. Почему при `docker restart` (сценарий 2a, [сценарии отказов](../../../docs/failure-scenarios.md#2a-kafka-connect-restart)) повторов обычно нет, а при `docker kill` есть? При нарушении какого из двух условий (остановка в пределах 10 с, финальный сброс в пределах `offset.flush.timeout.ms`, `docs/failure-scenarios.md:105` (`stop`)) SIGTERM-рестарт тоже даст повторы?
 4. Какие условия Spark 3.5.9 называет для end-to-end exactly-once, и почему проект не заявляет его, хотя silver и совпадает с источником?
-5. Вопрос 15 из [interview notes](../../../docs/interview-notes.md) (раздел «Idempotency and exactly-once»): «Is the pipeline exactly-once?» Ответ проекта: нет. Ни один компонент не даёт exactly-once: Debezium и Kafka at-least-once, Spark может перезапустить пакет. Конечное состояние верно, потому что приёмники идемпотентны. Условия: Kafka retention и слот переживают любой простой потребителя, у источника один писатель на ключ, восстановленный checkpoint согласован с таблицей. Это effectively-once, а не транзакционный exactly-once.
+5. Вопрос 15 из [interview notes](../../../docs/interview-notes.md) (раздел «Idempotency and exactly-once»): «Is the pipeline exactly-once?»
 
 ## Ссылки
 
-- Справочник: [runtime](../architecture/runtime.md), [тесты](../engineering/tests.md)
+- Справочник: [Выполнение](../architecture/runtime.md), [Тесты и проверки](../engineering/tests.md)
 - Уроки: [3. CDC](03-cdc.md), [4. Kafka](04-kafka.md), [5. Spark и bronze](05-spark-bronze.md), [7. Silver](07-silver.md), [8. Проверки](08-checks.md)
-- Документы репозитория: [failure-scenarios](../../../docs/failure-scenarios.md), [evidence, ADR-007](../../../docs/evidence.md#adr-007-duplicates-across-restarts), [ARCHITECTURE, Delivery guarantees](../../../ARCHITECTURE.md#delivery-guarantees-effectively-once), [OPERATIONS](../../../OPERATIONS.md), [DECISIONS](../../../DECISIONS.md), [interview notes](../../../docs/interview-notes.md)
+- Документы репозитория: [Сценарии отказов](../../../docs/failure-scenarios.md), [evidence, ADR-007](../../../docs/evidence.md#adr-007-duplicates-across-restarts), [ARCHITECTURE, Delivery guarantees](../../../ARCHITECTURE.md#delivery-guarantees-effectively-once), [OPERATIONS](../../../OPERATIONS.md), [DECISIONS](../../../DECISIONS.md), [interview notes](../../../docs/interview-notes.md)

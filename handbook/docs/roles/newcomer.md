@@ -11,12 +11,13 @@
 5. 10 минут: по три строки на слой. Команды из корня репозитория, нужны поднятый профиль `query` и файл `.env`; каталог `lake_ro` только читает:
 
     ```
-    docker compose --env-file .env -f docker/compose.yaml exec -T trino trino --catalog lake_ro --output-format ALIGNED --execute "select source_table, count(*) as events from bronze.cdc_events group by 1 order by 1"
-    docker compose --env-file .env -f docker/compose.yaml exec -T trino trino --catalog lake_ro --output-format ALIGNED --execute "select _is_deleted, count(*) as orders from silver.orders group by 1"
-    docker compose --env-file .env -f docker/compose.yaml exec -T trino trino --catalog lake_ro --output-format ALIGNED --execute "select purchase_date, sum(gmv) as gmv from gold.mart_daily_sales group by 1 order by 1 desc limit 3"
+    q() { docker compose --env-file .env -f docker/compose.yaml exec -T trino trino --catalog lake_ro --output-format ALIGNED --execute "$1"; }
+    q "select source_table, count(*) as events from bronze.cdc_events group by 1 order by 1"
+    q "select _is_deleted, count(*) as orders from silver.orders group by 1"
+    q "select purchase_date, sum(gmv) as gmv from gold.mart_daily_sales group by 1 order by 1 desc limit 3"
     ```
 
-    Прогон 11.12.2026: в bronze семь строк (по таблице источника), в silver `false | 96358`, в gold три последних дня, самый свежий `2026-07-18`. Пока реплей не идёт, данные стоят. Больше примеров по слоям: [урок 7, команды на чтение](../learn/07-silver.md#команды-на-чтение).
+    Прогон 11.12.2026: в bronze семь строк (по таблице источника), в silver 96358 заказов с `_is_deleted = false`, удалённых нет, в gold три последних дня, самый свежий `2026-07-18`. Пока реплей не идёт, данные стоят. Больше примеров по слоям: [урок 7, команды на чтение](../learn/07-silver.md#команды-на-чтение).
 
 6. 5 минут: [дашборд Marketplace](../data/dashboard.md) в Superset, если профиль `bi` поднят.
 

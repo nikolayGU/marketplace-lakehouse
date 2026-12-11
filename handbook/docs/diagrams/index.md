@@ -1,6 +1,6 @@
-# Каталог схем
+# Каталог схем { #diagram-catalog }
 
-Все диаграммы справочника: что показывает каждая, для кого, в какой нотации и где лежит исходник. Одна схема отвечает на один вопрос одного уровня детализации. Читатель: любая роль, которая ищет картинку; черновые варианты стилей смотрите на странице [Прототипы диаграмм](../prototypes.md).
+Все диаграммы справочника: что показывает каждая, для кого, в какой нотации и где лежит исходник. Одна схема отвечает на один вопрос одного уровня детализации. Читатель: любая роль, которая ищет картинку.
 
 Исходник ведёт на `facts.md` схемы: узлы, подписи и источники. Генерация: `./build.sh` (в `handbook/`) рисует SVG из `enterprise.d2` и тёмный PNG из `dark.d2` в `.cache/media`; BPMN (D12) рисуется в браузере.
 
@@ -31,23 +31,23 @@
 | D21 | [Таблица Iceberg изнутри: каталог, метаданные, снимки, манифесты, файлы в MinIO](d21-iceberg-table/enterprise.svg) | structure | ученик, инженер данных | [`d21-iceberg-table/`](d21-iceberg-table/facts.md) | готова |
 
 
-## Где схемы используются
+## Где схемы используются { #where-the-diagrams-are-used }
 
 - [Архитектура за 5 минут](../start/architecture-in-5-minutes.md): D01, D02
-- [Context and scope](../architecture/context.md): D01, D12, D13
-- [Building blocks](../architecture/building-blocks.md): D02, D03
-- [Runtime](../architecture/runtime.md): D10, D11, D14
-- [Quality](../architecture/quality.md): D18
+- [Контекст и границы](../architecture/context.md): D01, D12, D13
+- [Строительные блоки](../architecture/building-blocks.md): D02, D03
+- [Выполнение](../architecture/runtime.md): D10, D11, D14
+- [Качество](../architecture/quality.md): D18
 - [ERD](../data/erd.md): D08, D09
 - [Lineage](../data/lineage.md): D05, D06, D07
-- [Deployment](../architecture/deployment.md): D04
-- [Business metrics](../data/metrics.md): ссылка на D13
-- [Operations](../operations/index.md): ссылка на D14 в [Runtime](../architecture/runtime.md#failure-and-recovery)
+- [Развёртывание](../architecture/deployment.md): D04
+- [Бизнес-метрики](../data/metrics.md): ссылка на D13
+- [Эксплуатация](../operations/index.md): ссылка на D14 в [Выполнении](../architecture/runtime.md#failure-and-recovery)
 - [Урок 3, CDC](../learn/03-cdc.md): D19, D10
 - [Урок 4, Kafka](../learn/04-kafka.md) и [урок 5, Spark и bronze](../learn/05-spark-bronze.md): D20
 - [Урок 6, Iceberg](../learn/06-iceberg.md) и [урок 7, silver](../learn/07-silver.md): D21
 
-## Sources
+## Источники { #sources }
 
 - [ARCHITECTURE, Diagram](../../../ARCHITECTURE.md#diagram)
 - [ARCHITECTURE, Data flow](../../../ARCHITECTURE.md#data-flow)

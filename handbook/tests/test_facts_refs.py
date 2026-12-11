@@ -195,7 +195,7 @@ def test_host_port_and_fenced_code_are_not_references(repo: Path) -> None:
 
 
 def facts_files() -> list[Path]:
-    return sorted(p for p in DIAGRAMS.glob("*/facts.md") if p.parent.name != "prototypes")
+    return sorted(DIAGRAMS.glob("*/facts.md"))
 
 
 @pytest.mark.parametrize("facts", facts_files(), ids=lambda p: p.parent.name)

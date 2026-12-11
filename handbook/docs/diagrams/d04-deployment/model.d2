@@ -3,9 +3,18 @@ direction: down
 # rowc and the wrap boxes are invisible layout wrappers (grids); they draw nothing.
 # Node text: name, memory limit from docker/compose.yaml, host port on 127.0.0.1.
 
+# The last title paragraph is non-breaking spaces. The d2 tool measures the title text narrower than
+# a browser draws it and the nested title svg clips the overflow; the blank line sets the width.
 title: |md
   # marketplace-lakehouse: Deployment view, one host
-  Which Docker Compose profile starts which container, its memory limit and its published port. Level: one host, profiles as groups, containers inside.
+
+  Which Docker Compose profile starts which container,
+
+  its memory limit and its published port.
+
+  Level: one host, profiles as groups, containers inside.
+
+                                                                                                                                                                                                                                                  
 | {
   near: top-center
   class: title

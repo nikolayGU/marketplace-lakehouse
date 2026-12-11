@@ -8,13 +8,13 @@
 
 ## Уровень и что нужно знать { #level-and-prerequisites }
 
-Уровень: продвинутый. Вы читаете compose, Dockerfile и вывод `docker image inspect`. Проверка «на копии» ниже означает копию стенда, см. [Change process, Where to check](change-process.md#where-to-check-a-copy-of-the-stand).
+Уровень: продвинутый. Вы читаете compose, Dockerfile и вывод `docker image inspect`. Проверка «на копии» ниже означает копию стенда, см. [Процесс изменений, Где проверять: копия стенда](change-process.md#where-to-check-a-copy-of-the-stand).
 
 Сначала прочитайте:
 
-- [Change process](change-process.md): порядок проверок и когда нужна запись решения.
+- [Процесс изменений](change-process.md): порядок проверок и когда нужна запись решения.
 - [Supply chain](../../../docs/supply-chain.md): что отвергают тесты закрепления и как прочитать digest.
-- [Deployment](../architecture/deployment.md): профили, потому что контейнер для пересоздания зависит от профиля.
+- [Развёртывание](../architecture/deployment.md): профили, потому что контейнер для пересоздания зависит от профиля.
 - [Make commands](../engineering/make-commands.md): `make start` и `make up`.
 
 ## Файлы в порядке правки { #files-in-edit-order }
@@ -31,7 +31,7 @@
 
 ## Шаги { #steps }
 
-Метка каждого шага есть в [Status](upgrade-component.md#status) и в [worked example](upgrade-component.md#worked-example).
+Метка каждого шага есть в разделе [Статус](upgrade-component.md#status) и в разделе [Разобранный пример](upgrade-component.md#worked-example).
 
 1. Решите, что меняется, и прочитайте, что связывает это с другими компонентами (шаг 5). Проверка: старая версия находится командой `git grep -n '<old version>' -- ':!docs/planning'`, и вы знаете каждое совпадение. Implemented: файлы в списке выше.
 2. Запустите тест закрепления до правки: `uv run pytest tests/unit/test_pinning.py -q`. Он должен пройти. Затем поменяйте только тег, без digest, и запустите снова: он должен упасть на этой строке (`tests/unit/test_pinning.py:77` (`test_every_compose_image_is_pinned_by_digest`)). Это тест руководства, а не место для правки. Verified: в файле 14 тестовых функций, и он отвергает тег без digest ([supply chain](../../../docs/supply-chain.md#pinned-images-and-actions)). Not proven: красный запуск на поднятом теге, ни один коммит его не показывает. Проверка на копии: поменяйте один тег, запустите тест, прочитайте отказ.
@@ -53,9 +53,9 @@
 
     Проверка: `git grep` по старой версии находит только датированную историю. Not proven: совместная смена двух связанных компонентов, ни один коммит её не показывает.
 
-6. Запустите проверки слоя, который изменили, см. [Checks](upgrade-component.md#checks). Начните с `make check`. `make test-spark` и `make dags-check` ничего не собирают: они запускают уже существующий образ (`Makefile:163` (`SPARK_IMAGE`), `Makefile:173` (`AIRFLOW_IMAGE`)), поэтому без сборки проверяют старую версию. Соберите новый образ под своим тегом, как делает CI (`.github/workflows/ci.yml:127` (`lakehouse/spark:ci`), `.github/workflows/ci.yml:144` (`lakehouse/airflow:ci`)), на копии стенда или в CI: `docker buildx build --build-context contracts=contracts -t lakehouse/spark:upgrade --load streaming`, затем `make test-spark SPARK_IMAGE=lakehouse/spark:upgrade`; для Airflow `docker build -t lakehouse/airflow:upgrade airflow`, затем `make dags-check AIRFLOW_IMAGE=lakehouse/airflow:upgrade`. Эти команды это сборка CI, записанная руками; для руководства они не запускались. Не собирайте `lakehouse/spark:dev` на хосте стенда до шага 8: он заменяет образ, который возьмёт следующий merge `silver_upsert` (`docs/supply-chain.md:39` (`silver_upsert`)). Это меняет работающий стенд: поставьте DAG на паузу и согласуйте с владельцем платформы данных. Проверка: каждая команда завершается без отказа.
+6. Запустите проверки слоя, который изменили, см. [Проверки](upgrade-component.md#checks). Начните с `make check`. `make test-spark` и `make dags-check` ничего не собирают: они запускают уже существующий образ (`Makefile:163` (`SPARK_IMAGE`), `Makefile:173` (`AIRFLOW_IMAGE`)), поэтому без сборки проверяют старую версию. Соберите новый образ под своим тегом, как делает CI (`.github/workflows/ci.yml:127` (`lakehouse/spark:ci`), `.github/workflows/ci.yml:144` (`lakehouse/airflow:ci`)), на копии стенда или в CI: `docker buildx build --build-context contracts=contracts -t lakehouse/spark:upgrade --load streaming`, затем `make test-spark SPARK_IMAGE=lakehouse/spark:upgrade`; для Airflow `docker build -t lakehouse/airflow:upgrade airflow`, затем `make dags-check AIRFLOW_IMAGE=lakehouse/airflow:upgrade`. Эти команды это сборка CI, записанная руками; для руководства они не запускались. Не собирайте `lakehouse/spark:dev` на хосте стенда до шага 8: он заменяет образ, который возьмёт следующий merge `silver_upsert` (`docs/supply-chain.md:39` (`silver_upsert`)). Это меняет работающий стенд: поставьте DAG на паузу и согласуйте с владельцем платформы данных. Проверка: каждая команда завершается без отказа.
 7. Дайте отработать CI: он проверяет compose (`.github/workflows/ci.yml:72` (`compose config`)), проверяет все Dockerfile линтером hadolint (`.github/workflows/ci.yml:84` (`dockerfile`)), собирает четыре образа, Spark, Airflow, MinIO и mc (`.github/workflows/ci.yml:127` (`lakehouse/spark:ci`)), запускает тесты Spark (`.github/workflows/ci.yml:131` (`test-spark`)) и проверку импорта DAG (`.github/workflows/ci.yml:155` (`dags-check`)). Smoke собирает с нуля, запускает `make bootstrap`, реплей на 60 секунд и `make verify` (`.github/workflows/smoke.yml:48` (`bootstrap`)), вручную или по cron (`.github/workflows/smoke.yml:10` (`cron`)). Образы Superset, Connect, replayer и container-exporter `ci.yml` не собирает: Connect собирает smoke, а Superset не собирает ни один workflow, поэтому соберите его сами на копии (`docker compose --env-file .env -f docker/compose.yaml --profile bi build superset`, для руководства не запускалось). Запустите smoke для ветки до того, как тронете стенд. Not proven: ни один запуск smoke для обновления не записан.
-8. Пересоздайте контейнер на стенде. `make start` собирает и запускает `spark-bronze`, `kafka-connect` и `trino` с `--build` (`Makefile:37` (`spark-bronze`)); `kafka` в этом списке нет, но от него зависят `kafka-connect` и `spark-bronze` (`docker/compose.yaml:130` (`kafka`), `docker/compose.yaml:313` (`kafka`)), поэтому изменившийся образ Kafka пересоздаётся как их зависимость (поведение Docker Compose, на стенде не запускалось; проверка на копии); профили кроме core поднимает `make up PROFILE=<profile>` (`Makefile:39` (`up`)). Команда, которая создаёт контейнеры, читает compose-файл рабочего дерева и пересоздаёт контейнер с изменившимся образом ([supply chain](../../../docs/supply-chain.md#minio-and-mc-images)). Это меняет работающий стенд: см. [What writes data and who approves](upgrade-component.md#what-writes-data-and-who-approves). Not proven: ни один коммит не записывает пересоздание после смены тега. Проверка на копии: поднимите тег на копии стенда, выполните команду, прочитайте `docker image ls --tree` и `docker inspect -f '{{json .ImageManifestDescriptor}}'` ([OPERATIONS, Pinned images and actions](../../../OPERATIONS.md#pinned-images-and-actions)), потому что при хранилище образов containerd `.Image` контейнера ненадёжный свидетель (`OPERATIONS.md:881` (`containerd`)).
+8. Пересоздайте контейнер на стенде. `make start` собирает и запускает `spark-bronze`, `kafka-connect` и `trino` с `--build` (`Makefile:37` (`spark-bronze`)); `kafka` в этом списке нет, но от него зависят `kafka-connect` и `spark-bronze` (`docker/compose.yaml:130` (`kafka`), `docker/compose.yaml:313` (`kafka`)), поэтому изменившийся образ Kafka пересоздаётся как их зависимость (поведение Docker Compose, на стенде не запускалось; проверка на копии); профили кроме core поднимает `make up PROFILE=<profile>` (`Makefile:39` (`up`)). Команда, которая создаёт контейнеры, читает compose-файл рабочего дерева и пересоздаёт контейнер с изменившимся образом ([supply chain](../../../docs/supply-chain.md#minio-and-mc-images)). Это меняет работающий стенд: см. [Что пишет данные и кто согласует](upgrade-component.md#what-writes-data-and-who-approves). Not proven: ни один коммит не записывает пересоздание после смены тега. Проверка на копии: поднимите тег на копии стенда, выполните команду, прочитайте `docker image ls --tree` и `docker inspect -f '{{json .ImageManifestDescriptor}}'` ([OPERATIONS, Pinned images and actions](../../../OPERATIONS.md#pinned-images-and-actions)), потому что при хранилище образов containerd `.Image` контейнера ненадёжный свидетель (`OPERATIONS.md:881` (`containerd`)).
 9. Проверьте данные после пересоздания: `make verify-fast` (только чтение, `Makefile:65` (`verify-fast`)) заканчивается `verify ok`. От него `make verify` отличается слиянием silver (`Makefile:65` (`merge`)), а это запись. Проверка: последняя строка `verify ok`. Not proven после обновления: ни один запуск после смены версии не записан.
 
 ### Особые случаи { #special-cases }
@@ -69,12 +69,12 @@
 | Команда | Ожидаемая последняя строка | Что доказывает |
 |---|---|---|
 | `uv run pytest tests/unit/test_pinning.py -q` | `<n> passed in <t>s` | каждый образ, `FROM`, пакет pip и action закреплены; promtool берётся из образа Prometheus compose |
-| `make check` `Makefile:157` (`check`) | код выхода 0 | `make lint` и все unit-тесты |
-| `make test-spark` `Makefile:167` (`test-spark`) | код выхода 0, без пропусков | unit-тесты Spark внутри образа Spark; после смены Spark, jar или pip в `streaming/`, с `SPARK_IMAGE=<new image>` из шага 6 |
-| `make dags-check` `Makefile:175` (`dags-check`) | код выхода 0 | каждый DAG импортируется в образе Airflow; после смены `airflow/Dockerfile`, с `AIRFLOW_IMAGE=<new image>` из шага 6 |
-| `make dbt-parse` `Makefile:205` (`dbt-parse`) | код выхода 0 | dbt разбирается без хранилища; после смены dbt или dbt-trino |
-| `make alerts-test` `Makefile:150` (`alerts-test`) | `SUCCESS` | правила алертов проходят promtool закреплённого образа Prometheus |
-| `make verify-fast` `Makefile:65` (`verify-fast`) | `verify ok` | после пересоздания: bronze, offsets и reconcile читаются чисто; нужен работающий стенд |
+| `make check` | код выхода 0 | `make lint` и все unit-тесты. Цель: `Makefile:157` (`check`) |
+| `make test-spark` | код выхода 0, без пропусков | unit-тесты Spark внутри образа Spark; после смены Spark, jar или pip в `streaming/`, с `SPARK_IMAGE=<new image>` из шага 6. Цель: `Makefile:167` (`test-spark`) |
+| `make dags-check` | код выхода 0 | каждый DAG импортируется в образе Airflow; после смены `airflow/Dockerfile`, с `AIRFLOW_IMAGE=<new image>` из шага 6. Цель: `Makefile:175` (`dags-check`) |
+| `make dbt-parse` | код выхода 0 | dbt разбирается без хранилища; после смены dbt или dbt-trino. Цель: `Makefile:205` (`dbt-parse`) |
+| `make alerts-test` | `SUCCESS` | правила алертов проходят promtool закреплённого образа Prometheus. Цель: `Makefile:150` (`alerts-test`) |
+| `make verify-fast` | `verify ok` | после пересоздания: bronze, offsets и reconcile читаются чисто; нужен работающий стенд. Цель: `Makefile:65` (`verify-fast`) |
 
 Ни одна из этих команд для руководства не запускалась. `make verify-fast` нужен стенд, и только он доказывает сторону данных.
 
@@ -118,4 +118,4 @@
 | Тег и digest образа реестра (шаги 3 и 4), связанные версии (шаг 5), CI и smoke после обновления (шаг 7) | Not proven: образца нет, проверка дана в шаге |
 | Пересоздание на стенде, `make verify-fast` после него, откат (шаги 8, 9 и Откат) | Not proven: нет ни коммита, ни записи запуска, проверка дана в шаге |
 
-Руководство Implemented для файлов и теста закрепления, Verified для формы закрепления и Not proven для каждого реального обновления образа. Метки определены в [Architecture, Status labels](../architecture/index.md#status-labels).
+Руководство Implemented для файлов и теста закрепления, Verified для формы закрепления и Not proven для каждого реального обновления образа. Метки определены в [Архитектура, Метки статуса](../architecture/index.md#status-labels).

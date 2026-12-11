@@ -1,9 +1,16 @@
 direction: right
 # Content only. Classes come from ../_style/*.d2 (imported by enterprise.d2 and dark.d2).
 
+# The last title paragraph is non-breaking spaces. The d2 tool measures the title text narrower than
+# a browser draws it and the nested title svg clips the overflow; the blank line sets the width.
 title: |md
   # C4 Component view (level 3): streaming jobs
-  Modules and functions of the two Spark jobs, bronze streaming and silver_upsert, and what each talks to.
+
+  Modules and functions of the two Spark jobs, bronze streaming and silver_upsert,
+
+  and what each talks to.
+
+                                                                                                                                                                                                                       
 | {
   near: top-center
   class: title

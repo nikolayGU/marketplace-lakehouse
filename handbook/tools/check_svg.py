@@ -2,7 +2,7 @@
 
 Usage: python handbook/tools/check_svg.py --repo <repo root> [--diagrams <folder>]
 
-For every final diagram folder (not `prototypes`, not `_*`), each `<name>.svg` must have a
+For every final diagram folder (not `_*`), each `<name>.svg` must have a
 `<name>.d2` or `<name>.bpmn` source, be known to git (committed or staged) and match the
 tracked content.
 """
@@ -20,9 +20,7 @@ import stage
 def check(repo: Path, diagrams: Path) -> list[str]:
     tracked = stage.tracked_files(repo)
     problems: list[str] = []
-    folders = sorted(
-        d for d in diagrams.iterdir() if d.is_dir() and d.name != "prototypes" and d.name[0] != "_"
-    )
+    folders = sorted(d for d in diagrams.iterdir() if d.is_dir() and d.name[0] != "_")
     for folder in folders:
         for svg in sorted(folder.glob("*.svg")):
             rel = svg.relative_to(repo).as_posix()

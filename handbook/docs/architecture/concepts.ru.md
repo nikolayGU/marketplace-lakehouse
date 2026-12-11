@@ -40,7 +40,7 @@ Bronze хранит payload как JSON-текст, поэтому смена с
 - **Время бизнеса** это `order_purchase_timestamp`. Каждая дата в витринах это дата покупки. Реплей сдвигает все даты на одну константу, так что последняя покупка полной истории попадает на день начальной загрузки; данные кончаются раньше, потому что реплей проиграл не всё ([определения метрик dbt](../../../dbt/models/docs.md), `purchase_date`; [ADR-001](../../../DECISIONS.md#adr-001-real-data-via-olist-replay)).
 - **Время обработки** это `_updated_at` в silver (`updated_at` в staging): когда silver слил строку, а не когда что-то случилось в магазине ([dbt/README.md](../../../dbt/README.md)).
 
-Наивные метки времени источника сохраняют локальный смысл: silver хранит их как `timestamp_ntz` и не выдумывает часовой пояс ([ADR-020](../../../DECISIONS.md#adr-020-silver-contracts-and-timestamp-types)). `mart_daily_sales` инкрементальна по дате покупки и использует водяной знак времени обработки только для поиска дат, которые нужно пересчитать ([ADR-030](../../../DECISIONS.md#adr-030-gold-dbt-on-trino-tables-per-run-one-incremental-mart)). Определения GMV, AOV и других метрик в [Business metrics](../data/metrics.md).
+Наивные метки времени источника сохраняют локальный смысл: silver хранит их как `timestamp_ntz` и не выдумывает часовой пояс ([ADR-020](../../../DECISIONS.md#adr-020-silver-contracts-and-timestamp-types)). `mart_daily_sales` инкрементальна по дате покупки и использует водяной знак времени обработки только для поиска дат, которые нужно пересчитать ([ADR-030](../../../DECISIONS.md#adr-030-gold-dbt-on-trino-tables-per-run-one-incremental-mart)). Определения GMV, AOV и других метрик в странице [Бизнес-метрики](../data/metrics.md).
 
 ## Идемпотентность { #idempotency }
 

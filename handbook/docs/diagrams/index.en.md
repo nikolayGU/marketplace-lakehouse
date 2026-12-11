@@ -1,6 +1,6 @@
-# Diagram catalog { #каталог-схем }
+# Diagram catalog { #diagram-catalog }
 
-All diagrams of the handbook: what each one shows, for whom, in which notation, and where the source lives. One diagram answers one question at one level of detail. Reader: any role looking for a picture; for draft style variants see the page [Diagram prototypes](../prototypes.md).
+All diagrams of the handbook: what each one shows, for whom, in which notation, and where the source lives. One diagram answers one question at one level of detail. Reader: any role looking for a picture.
 
 The source link leads to the `facts.md` of the diagram: nodes, labels, and sources. Generation: `./build.sh` (in `handbook/`) draws the SVG from `enterprise.d2` and the dark PNG from `dark.d2` into `.cache/media`; BPMN (D12) is drawn in the browser.
 
@@ -31,7 +31,7 @@ Statuses: `готова` (ready: final folder with the source and the SVG; D13 h
 | D21 | [An Iceberg table from the inside: catalog, metadata, snapshots, manifests, files in MinIO](d21-iceberg-table/enterprise.svg) | structure | student, data engineer | [`d21-iceberg-table/`](d21-iceberg-table/facts.md) | ready |
 
 
-## Where the diagrams are used { #где-схемы-используются }
+## Where the diagrams are used { #where-the-diagrams-are-used }
 
 - [Architecture in 5 minutes](../start/architecture-in-5-minutes.md): D01, D02
 - [Context and scope](../architecture/context.md): D01, D12, D13

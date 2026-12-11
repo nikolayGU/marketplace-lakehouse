@@ -75,12 +75,12 @@ The label of each step is in [Status](add-quality-check.md#status) and in the [w
 
 | Command | Expected last line | What it proves |
 |---|---|---|
-| `make lint` `Makefile:138` (`lint`) | exit 0; includes `sqlfluff lint models macros tests` in `dbt/` | style of the SQL and Python |
-| `make check` `Makefile:157` (`check`) | exit 0, the pytest summary `<n> passed`; the exact line is not recorded, `Not proven` | `lint` and all unit tests, among them the tests of the sample commits |
-| `make dags-check` `Makefile:175` (`dags-check`) | exit 0; the last line is `<n> dags import, timeouts, retry budget, force removal and the maintenance switch checked: [...]` (`Makefile:197` (`checked`)) | every DAG file imports offline and every task has a timeout that fits its retries |
-| `make dbt-parse` `Makefile:205` (`dbt-parse`) | exit 0, no `ERROR` line, `Not proven` for the exact line | the dbt project, the new test and its YAML parse |
-| `make dbt-build` `Makefile:208` (`dbt-build`) | `Done. PASS=<n> WARN=<n> ERROR=0 ...`; the run of 2026-11-20 had 0 errors and 4 warnings ([evidence](../../../docs/evidence.md)) | the new test passes on live data; needs `make start` |
-| `make reconcile` `Makefile:68` (`reconcile`) | one line per table, `rows ok keys ok ... values ok`, as in the [evidence](../../../docs/evidence.md) of 2026-10-30; exit 0 | Postgres and silver agree on rows, keys, sums and the fingerprint of every column |
+| `make lint` | exit 0; includes `sqlfluff lint models macros tests` in `dbt/`. Target: `Makefile:138` (`lint`) | style of the SQL and Python |
+| `make check` | exit 0, the pytest summary `<n> passed`; the exact line is not recorded, `Not proven`. Target: `Makefile:157` (`check`) | `lint` and all unit tests, among them the tests of the sample commits |
+| `make dags-check` | exit 0; the last line is `<n> dags import, timeouts, retry budget, force removal and the maintenance switch checked: [...]` (`Makefile:197` (`checked`)). Target: `Makefile:175` (`dags-check`) | every DAG file imports offline and every task has a timeout that fits its retries |
+| `make dbt-parse` | exit 0, no `ERROR` line, `Not proven` for the exact line. Target: `Makefile:205` (`dbt-parse`) | the dbt project, the new test and its YAML parse |
+| `make dbt-build` | `Done. PASS=<n> WARN=<n> ERROR=0 ...`; the run of 2026-11-20 had 0 errors and 4 warnings ([evidence](../../../docs/evidence.md)). Target: `Makefile:208` (`dbt-build`) | the new test passes on live data; needs `make start` |
+| `make reconcile` | one line per table, `rows ok keys ok ... values ok`, as in the [evidence](../../../docs/evidence.md) of 2026-10-30; exit 0. Target: `Makefile:68` (`reconcile`) | Postgres and silver agree on rows, keys, sums and the fingerprint of every column |
 
 `make lint`, `make check`, `make dags-check` and `make dbt-parse` run without the stand. `make dbt-build` and `make reconcile` need it.
 

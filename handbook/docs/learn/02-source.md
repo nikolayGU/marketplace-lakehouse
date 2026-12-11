@@ -22,9 +22,9 @@
 
 ## Схема
 
-D12 показывает процесс заказа как BPMN: создан, одобрен, отправлен, доставлен, отменён. Интерактивный вид и пояснение: [Order process (D12)](../architecture/context.md#order-process-d12), статичная картинка: [order-process.svg](../diagrams/d12-order-process/order-process.svg).
+D12 показывает процесс заказа как BPMN: создан, одобрен, отправлен, доставлен, отменён. Интерактивный вид и пояснение: [Процесс заказа (D12)](../architecture/context.md#order-process-d12), статичная картинка: [схема D12 целиком](../diagrams/d12-order-process/order-process.svg).
 
-D13 показывает состояния заказа и переходы, которые реплеер проиграл на 20% истории. Остальные 80% загружены сразу с итоговым статусом, переходов у них нет. Диаграмма и пояснение: [Order states (D13)](../architecture/context.md#order-states-d13).
+D13 показывает состояния заказа и переходы, которые реплеер проиграл на 20% истории. Остальные 80% загружены сразу с итоговым статусом, переходов у них нет. Диаграмма и пояснение: [Состояния заказа (D13)](../architecture/context.md#order-states-d13).
 
 Читайте обе так: D12 это бизнес-процесс, D13 это то, что реально лежит в колонке `order_status` источника, и именно эти изменения уходят дальше по цепочке.
 
@@ -90,7 +90,7 @@ select table_name from information_schema.tables where table_schema = 'replay' o
 ## Ссылки
 
 - [Урок 1](01-platform.md), [Глоссарий](../start/glossary.md)
-- [Context and scope](../architecture/context.md), [Business metrics](../data/metrics.md)
+- [Контекст и границы](../architecture/context.md), [Бизнес-метрики](../data/metrics.md)
 - [ARCHITECTURE, Data flow](../../../ARCHITECTURE.md#data-flow)
 - [ADR-001](../../../DECISIONS.md#adr-001-real-data-via-olist-replay), [ADR-016](../../../DECISIONS.md#adr-016-compose-profiles-the-replayer-container-only-on-request)
 - [001_schema.sql](../../../oltp/migrations/001_schema.sql), [dbt/models/docs.md](../../../dbt/models/docs.md)

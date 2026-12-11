@@ -3,17 +3,23 @@ direction: down
 # Green path top to bottom, checks hang beside the step they guard, red branches end in an alert or in quarantine.
 # Facts: every node and edge is listed in facts.md.
 
+# The last title paragraph is non-breaking spaces. The d2 tool measures the title text narrower than
+# a browser draws it and the nested title svg clips the overflow; the blank line sets the width.
 title: |md
   # Data path with quality gates
   marketplace-lakehouse, level: operations.
 
   The data path from PostgreSQL to Superset and Grafana,
 
-  the checks that guard it, and six alerts with the failures that raise them.
+  the checks that guard it,
+
+  and six alerts with the failures that raise them.
 
   Not every step has a check and not every failure raises an alert.
 
   Alerts are read in Prometheus and Grafana, nothing is delivered.
+
+                                                                                                                                                            
 | {
   class: title
 }

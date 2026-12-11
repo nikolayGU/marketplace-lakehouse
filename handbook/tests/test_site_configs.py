@@ -36,6 +36,8 @@ def without_language_keys(config: dict[str, Any]) -> dict[str, Any]:
     for key in ("site_dir", "docs_dir", "site_name", "nav"):
         project.pop(key)
     project["theme"].pop("language")
+    for palette in project["theme"]["palette"]:
+        palette["toggle"].pop("name")  # the toggle labels are language keys
     return stripped
 
 
@@ -131,3 +133,28 @@ def test_home_pages_link_to_every_top_level_section() -> None:
     for lang, page in HOME_PAGES.items():
         text = (HANDBOOK / page).read_text(encoding="utf-8")
         assert missing_entries(load(lang)["project"]["nav"], text) == [], page
+
+
+THEME_TOGGLE_NAMES = {
+    "ru": ["Светлая тема", "Тёмная тема", "Как в системе"],
+    "en": [
+        "Switch to light mode",
+        "Switch to dark mode",
+        "Switch to system preference",
+    ],
+}
+
+
+def test_theme_toggle_labels_are_in_the_page_language() -> None:
+    for lang in CONFIGS:
+        palette = load(lang)["project"]["theme"]["palette"]
+        assert [entry["toggle"]["name"] for entry in palette] == THEME_TOGGLE_NAMES[lang]
+
+
+def test_extra_css_and_diagram_scroll_script_in_both() -> None:
+    for lang in CONFIGS:
+        project = load(lang)["project"]
+        assert project["extra_css"] == ["assets/css/extra.css"]
+        assert "assets/js/diagram-scroll.js" in project["extra_javascript"]
+    for name in ("css/extra.css", "js/diagram-scroll.js"):
+        assert (HANDBOOK / "docs/assets" / name).is_file()

@@ -1,10 +1,18 @@
 direction: right
 # Content only. Classes come from ../_style/*.d2 (imported by enterprise.d2 and dark.d2).
 
+# The last title paragraph is non-breaking spaces. The d2 tool measures the title text narrower than
+# a browser draws it and the nested title svg clips the overflow; the blank line sets the width.
 title: |md
   # Who remembers what: Kafka topic, Connect offsets, Spark checkpoint
-  Kafka keeps the records and their offsets. Connect remembers how far it has read the source. Spark remembers how far it has read Kafka, in its own checkpoint, not in a consumer group.
+
+  Kafka keeps the records and their offsets. Connect remembers how far it has read the source.
+
+  Spark remembers how far it has read Kafka, in its own checkpoint, not in a consumer group.
+
   Level: state and positions in the CDC path (bronze side).
+
+                                                                                                                                                                                                                                                                                                                                     
 | {
   near: top-center
   class: title
