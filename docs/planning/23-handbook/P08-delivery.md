@@ -217,7 +217,8 @@ License: MIT, see `LICENSE.md`.
    `test_guides.py:266`, лишнее равенство в `test_empty_folder_reports_every_file`
    (`test_guides.py:421`), сообщение assert в тесте правила доступа
    (`test_gen_reference.py:561`). Из 11.12: пример в docstring `test_data_refs.py:13-14`, нет
-   теста на правила закрытия fence в `plain_rows` (`test_guides.py:85`). Затем `make check` и
+   теста на правила закрытия fence в `plain_rows` (`test_guides.py:85`). Четыре низких к
+   `test_list_indent.py` («Итог» P09, третий круг) по желанию. Затем `make check` и
    `./build.sh --check`.
 2. Свежий `auditor` по всей ветке `origin/main..study/handbook` до push. Предмет: правила публичных
    документов (имена, пути домашнего каталога, упоминания агентов вне разрешённых мест) и секреты.

@@ -88,7 +88,7 @@
 - change-handbook: `handbook/tests/test_guides.py:277` это `def guide_problems`; описание правила
   `test_data_refs.py` совпадает с его docstring (`handbook/tests/test_data_refs.py:2-15`).
 - Длинного тире в добавленных строках моих файлов нет: `git diff --cached -U0 -- <файлы> | grep '^+' |
-  grep -c '—'` → `0`. `git diff --cached --check` по `docs/runbooks`, `handbook/docs/{guides,operations,engineering}` ничего не выводит.
+  grep -cP '\x{2014}'` → `0`. `git diff --cached --check` по `docs/runbooks`, `handbook/docs/{guides,operations,engineering}` ничего не выводит.
 - Тесты ссылок справочника: `uv run --offline pytest -p no:cacheprovider handbook/tests/test_guides.py
   handbook/tests/test_facts_refs.py -q` → `78 passed in 4.04s`.
 - Опасные шаги в новом тексте согласуются: пауза и смена расписания (`add-dag.md:59`), `docker

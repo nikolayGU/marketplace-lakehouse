@@ -57,7 +57,7 @@ HEAD `2d35742`.
   `OPERATIONS.md:519`. `README.md:130` ведёт на GitHub, локально не проверяется. Новые якоря:
   `OPERATIONS.md#maintenance` (`:780`), `docs/evidence.md#ci-and-smoke` (`:325`), оба якоря ADR в
   `DECISIONS.md` (`:60`, `:454`).
-- Длинных тире в добавленных строках нет: `grep "^+" rootdocs.diff | grep "—\|–"` ничего не
+- Длинных тире в добавленных строках нет: `grep "^+" rootdocs.diff | grep -P "\x{2013}|\x{2014}"` ничего не
   находит. Слов про агентов и истории плана (`W4` и подобных) тоже нет.
 - Счёт правил `severity`: 16 правил, у всех есть метка, 5 `page` и 11 `warn` (`grep -n
   "severity:" alerts.yml`). Ни один документ вне `docs/planning` не задаёт критерия
