@@ -47,6 +47,7 @@ Parent side is one, child side is many. Only relations with a `relationships` te
 Why "optional" for the three item relations: `fct_order_items.sql:2-3` says "The left join keeps an item whose order is missing; a live one fails the relationships test (the test skips deleted items ...)". For category_translation the join is a `left join` and no test exists, so "optional" there means only the left join.
 
 Many side, as D2 `cf-many` draws it (checked on a probe render, d2 v0.9.0: crow's foot with a circle, "zero or many"):
+
 - fct_orders to dim_customers uses `cf-many-required` (one or many): `dim_customers` holds only people with an order, "Only customers with an order in silver" (`dbt/models/marts/dim_customers.sql:1-2`, `inner join` at `:38`), so every row has at least one `fct_orders` row (both models read only live orders: `dim_customers.sql:11,22`, `dbt/models/intermediate/int_orders_enriched.sql:16-17`).
 - fct_orders to fct_order_items has a circle: "793 orders have no live item: 751 never had one, 42 lost all of them" (`dbt/models/marts/_core.yml:4-5`).
 - dim_products, dim_sellers and category_translation to their children also have a circle: the repo does not say that every product, seller or category has a child row, so the diagram does not claim it (legend: "circle: zero children not excluded").

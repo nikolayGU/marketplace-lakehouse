@@ -82,13 +82,14 @@ played by the replayer at the time of the query is not part of this result.
 - Allowed by the code: the extra event takes any status of the dataset, not only the four named in the comment. It fires when the dataset status differs from the timeline status (`oltp/replayer/load.py:84-92`, `where order_status <> case when t3 is not null then 'delivered' ... else 'created' end`). The targets that appear in the measured result are approved to canceled, created to canceled, approved to invoiced, approved to unavailable and approved to processing. A delivered order without a delivery date also gets its `delivered` from this event, with the same status as the main line, so it looks like a normal path in the table (see the next item).
 - Delivered orders without a delivery date: 6 in the replayed part, and on the diagram they are indistinguishable from the main path. The timeline step `t3` needs `order_delivered_customer_date` (`oltp/replayer/load.py:66-67`, `:82`), so the status `delivered` comes from the extra event (`:86-92`); the query reads only `detail`, so the path looks like a normal one. Measured 2026-11-27, read-only select:
 
-  ```sql
-  select count(*) from replay.orders o
-  where o.order_status = 'delivered' and o.order_delivered_customer_date is null
-    and exists (select 1 from replay.schedule s where s.order_id = o.order_id and s.kind = 'order_insert')
-  ```
+    ```sql
+    select count(*) from replay.orders o
+    where o.order_status = 'delivered' and o.order_delivered_customer_date is null
+      and exists (select 1 from replay.schedule s where s.order_id = o.order_id and s.kind = 'order_insert')
+    ```
 
-  Result: 6. The dbt definition counts such an order as delivered and not on time (`dbt/models/docs.md:25-26`).
+    Result: 6. The dbt definition counts such an order as delivered and not on time (`dbt/models/docs.md:25-26`).
+
 - Late and duplicate injection do not change states: a delivered update can be postponed (`oltp/replayer/replay.py:196-205`, `replay_late_ratio`, default 0.0 at `oltp/replayer/settings.py:34`) and a status UPDATE can be repeated (`replay.py:169-176`), both leaving the status as it is. Not drawn.
 - A soft delete of the order (`_is_deleted`, silver) is not an order status and is not drawn.
 

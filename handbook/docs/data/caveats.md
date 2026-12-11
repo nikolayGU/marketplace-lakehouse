@@ -63,9 +63,9 @@ Send these points to the owner of the data platform. Each one saves a question b
 
 ## Can past months change
 
-Only the months from the cutoff on, and only while the replay runs. The initial load inserted every order bought on or before the cutoff with its final status (`oltp/replayer/load.py:5` (`initial load`), `oltp/replayer/load.py:179` (`order_purchase_timestamp <= %s`)), and those orders are not in the replay schedule. So the months before the month of the cutoff do not change from the replay, and their open orders carry the final status of the source, they are not orders still on the way. On this stand the cutoff is 2026-04-28 18:08:52 (the field `cutoff` of `make replay-status`, `oltp/replayer/__main__.py:37` (`cutoff`), read on 2026-12-11), so the months from 2026-04 can move; 2026-04 holds both parts. A new initial load of the stand changes all of this: the dates are shifted again and the cutoff moves with them. The replay writes status changes to orders bought after the cutoff, so a month that looked final can move. Three things move. GMV of a month falls when one of its orders is canceled, because GMV leaves out `canceled`. The on-time share of a month changes when a delivery arrives for an order that was `shipped`. The status counts change as orders move on. Every gold build recreates `fct_orders` whole, because the marts are tables (`dbt/dbt_project.yml:26` (`+materialized: table`)). `mart_daily_sales` is incremental: it recomputes every purchase date that has an order changed since its last run, all seller states of that date at once (`dbt/models/marts/mart_daily_sales.sql:30` (`updated_at`)).
+Only the months from the cutoff on, and only while the replay runs. The initial load inserted every order bought on or before the cutoff with its final status (`oltp/replayer/load.py:5` (`initial load`), `oltp/replayer/load.py:179` (`order_purchase_timestamp <= %s`)), and those orders are not in the replay schedule. So the months before the month of the cutoff do not change from the replay, and their open orders carry the final status of the source, they are not orders still on the way. On this stand the cutoff is `2026-04-28 18:08:52.898404` (the field `cutoff` of `make replay-status`, `oltp/replayer/__main__.py:37` (`cutoff`), read on 2026-12-11; the date shift gives every time a fraction of a second, and the last of the 79553 orders of the initial load was bought at `2026-04-28 18:08:52.898`, so write the cutoff whole in a query), so the months from 2026-04 can move; 2026-04 holds both parts. A new initial load of the stand changes all of this: the dates are shifted again and the cutoff moves with them. The replay writes status changes to orders bought after the cutoff, so a month that looked final can move. Three things move. GMV of a month falls when one of its orders is canceled, because GMV leaves out `canceled`. The on-time share of a month changes when a delivery arrives for an order that was `shipped`. The status counts change as orders move on. Every gold build recreates `fct_orders` whole, because the marts are tables (`dbt/dbt_project.yml:26` (`+materialized: table`)). `mart_daily_sales` is incremental: it recomputes every purchase date that has an order changed since its last run, all seller states of that date at once (`dbt/models/marts/mart_daily_sales.sql:30` (`updated_at`)).
 
-How much can still move is at most the number of open orders after the cutoff, those in `created`, `approved`, `invoiced`, `processing` or `shipped` ([Query 10](caveats.md#query-10-open-orders-by-purchase-month), by month, and the split at the cutoff under it). On 2026-12-11 there are 4337 open orders: 2802 bought after the cutoff, which can still move, and 1535 bought on or before it, which keep the status of the source. 2555 of the 4337 were bought in 2026-07. The replay is not running now, so the data stands until it starts again.
+Two kinds of order can still move. The open orders after the cutoff, those in `created`, `approved`, `invoiced`, `processing` or `shipped` ([Query 10](caveats.md#query-10-open-orders-by-purchase-month), by month, and the split at the cutoff under it), can change status. The orders the replay has not inserted yet are not in the lake at all and will add to GMV and counts ([Query 11](caveats.md#query-11-orders-the-replay-has-not-inserted-yet)). On 2026-12-11 there are 4337 open orders: 2802 bought after the cutoff, which can still move, and 1535 bought on or before it, which keep the status of the source. 2555 of the 4337 were bought in 2026-07. 3083 customers have no order in silver yet: their orders are still to come, all bought after the clock of the replay (2026-07-18 06:02:03 on 2026-12-11), so 2026-07 will grow and the months after it will appear. The replay is not running now, so the data stands until it starts again.
 
 ## What gold does not have
 
@@ -82,7 +82,7 @@ The user `superset` reads only `fct_*`, `dim_*` and `mart_*` of `lake_ro.gold`, 
 
 ## Queries behind the numbers
 
-Run on 2026-12-08, between 11:06 and 11:28 UTC (Query 10: 2026-12-11, 11:09 UTC), as the Trino user `superset`, catalog `lake_ro`, schema `gold`, read only. Last gold build: Query 5.
+Run on 2026-12-08, between 11:06 and 11:28 UTC (Query 10: 2026-12-11, 11:09 UTC; its split at the cutoff: 12:32 UTC; Query 11: 2026-12-11, 12:06 UTC, without `--user`, schema `silver`), as the Trino user `superset`, catalog `lake_ro`, schema `gold`, read only. Last gold build: Query 5.
 
 ### Query 1, history range
 
@@ -282,10 +282,10 @@ group by 1 order by 1
 
 Run on 2026-12-11, 11:09 UTC, as the user `superset`. The replay was not running, so the data stands. The sum is 4337: 114 `created`, 916 `approved`, 313 `invoiced`, 301 `processing`, 2693 `shipped` ([Query 8](caveats.md#query-8-orders-by-status)).
 
-The same open orders split at the cutoff of this stand, 2026-04-28 18:08:52 (the field `cutoff` of `make replay-status`). Run on 2026-12-11 as the user `superset`, the replay was not running.
+The same open orders split at the cutoff of this stand, `2026-04-28 18:08:52.898404` (the field `cutoff` of `make replay-status`), compared with `<=` as the initial load does (`oltp/replayer/load.py:179` (`order_purchase_timestamp <= %s`)). Run on 2026-12-11, 12:32 UTC, as the user `superset`, the replay was not running.
 
 ```
-select order_purchase_timestamp <= timestamp '2026-04-28 18:08:52' as before_cutoff, count(*) as open_orders
+select order_purchase_timestamp <= timestamp '2026-04-28 18:08:52.898404' as before_cutoff, count(*) as open_orders
 from fct_orders
 where order_status in ('created', 'approved', 'invoiced', 'processing', 'shipped')
 group by 1 order by 1
@@ -297,9 +297,30 @@ group by 1 order by 1
 "true","1535"
 ```
 
+### Query 11, orders the replay has not inserted yet
+
+Every order of the data set has its own `customer_id` and the customers are loaded whole, so a customer without an order is an order the replay has not inserted yet.
+
+```
+select
+  (select count(*) from silver.customers where not _is_deleted) as customers,
+  (select count(*) from silver.orders where not _is_deleted) as orders,
+  (select count(*) from silver.customers c
+   where not c._is_deleted
+     and not exists (select 1 from silver.orders o
+                     where o.customer_id = c.customer_id and not o._is_deleted)) as customers_without_order
+```
+
+```
+"customers","orders","customers_without_order"
+"99441","96358","3083"
+```
+
+Run on 2026-12-11, 12:06 UTC, through `lake_ro` without `--user` (this one reads silver, as at level 1 of [First run](../start/first-run.md)). The replay was not running, so the data stands. The 3083 orders are bought after the clock of the replay, so they will add orders to 2026-07 and create the months after it.
+
 ## Status
 
-Measured: every count on this page, 2026-12-08 UTC, on the stand, except Query 10 with its split at the cutoff, the cutoff itself and the shift of 2896 days (all read on 2026-12-11 UTC, the last two with `make replay-status`) and the 154 orders, which were measured on 2026-11-27 in the source. Not proven: whether those 154 orders are among the 2693 in `shipped` and the 300 s lag of a chart, which comes from [`OPERATIONS.md`](../../../OPERATIONS.md#superset-profile-bi) and was not timed.
+Measured: every count on this page, 2026-12-08 UTC, on the stand, except Query 10 with its split at the cutoff, Query 11, the cutoff itself and the shift of 2896 days (all read on 2026-12-11 UTC, the last two with `make replay-status`) and the 154 orders, which were measured on 2026-11-27 in the source. Not proven: whether those 154 orders are among the 2693 in `shipped` and the 300 s lag of a chart, which comes from [`OPERATIONS.md`](../../../OPERATIONS.md#superset-profile-bi) and was not timed.
 
 Next click: [Business metrics](metrics.md).
 

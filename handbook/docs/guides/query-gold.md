@@ -39,42 +39,47 @@ Use `lake_ro`, not `lake`. Both names point at the same Iceberg tables in the sa
 
 1. Connect to `lake_ro`. Trino has no authentication and the user name is only a label (`OPERATIONS.md:72` (`label`)). Use the name `superset`: the rules give it `select` on the gold tables and nothing else. Run the command from the repository root: it reads `.env` and `docker/compose.yaml`, so `.env` must exist.
 
-   ```
-   docker compose --env-file .env -f docker/compose.yaml exec trino trino --user superset --catalog lake_ro --schema gold
-   ```
+    ```
+    docker compose --env-file .env -f docker/compose.yaml exec trino trino --user superset --catalog lake_ro --schema gold
+    ```
 
-   Check: an interactive prompt opens (its exact text is not recorded, `Not proven`). At the prompt each query ends with `;` (Trino CLI). For one query without the prompt, add `-T` after `exec` and `--execute "<select>"` at the end; the output is quoted CSV.
+    Check: an interactive prompt opens (its exact text is not recorded, `Not proven`). At the prompt each query ends with `;` (Trino CLI). For one query without the prompt, add `-T` after `exec` and `--execute "<select>"` at the end; the output is quoted CSV.
+
 2. List the gold tables.
 
-   ```
-   select table_name from lake_ro.information_schema.tables where table_schema = 'gold' order by 1
-   ```
+    ```
+    select table_name from lake_ro.information_schema.tables where table_schema = 'gold' order by 1
+    ```
 
-   Check: 8 gold tables visible to the user `superset`, see [Query 0](query-gold.md#query-0-the-gold-tables).
+    Check: 8 gold tables visible to the user `superset`, see [Query 0](query-gold.md#query-0-the-gold-tables).
+
 3. Read the sales of the latest days from the mart.
 
-   ```
-   select purchase_date, seller_state, orders_count, canceled_orders, gmv
-   from mart_daily_sales order by purchase_date desc, gmv desc limit 5
-   ```
+    ```
+    select purchase_date, seller_state, orders_count, canceled_orders, gmv
+    from mart_daily_sales order by purchase_date desc, gmv desc limit 5
+    ```
 
-   Check: 5 rows, see [Query 1](query-gold.md#query-1-sales-per-day-and-seller-state). The newest date is the replay date, not today.
+    Check: 5 rows, see [Query 1](query-gold.md#query-1-sales-per-day-and-seller-state). The newest date is the replay date, not today.
+
 4. Read the newest orders.
 
-   ```
-   select order_id, order_status, order_purchase_timestamp, customer_state, items_value, payment_value
-   from fct_orders order by order_purchase_timestamp desc limit 5
-   ```
+    ```
+    select order_id, order_status, order_purchase_timestamp, customer_state, items_value, payment_value
+    from fct_orders order by order_purchase_timestamp desc limit 5
+    ```
 
-   Check: 5 rows, see [Query 2](query-gold.md#query-2-the-newest-orders). `fct_orders` has one row per live order (`dbt/models/marts/_core.yml:4` (`live`)).
+    Check: 5 rows, see [Query 2](query-gold.md#query-2-the-newest-orders). `fct_orders` has one row per live order (`dbt/models/marts/_core.yml:4` (`live`)).
+
 5. Read the items and drop the soft deleted ones.
 
-   ```
-   select order_id, order_item_id, product_category, seller_state, price, freight_value, is_deleted
-   from fct_order_items where not is_deleted order by order_id, order_item_id limit 5
-   ```
+    ```
+    select order_id, order_item_id, product_category, seller_state, price, freight_value, is_deleted
+    from fct_order_items where not is_deleted order by order_id, order_item_id limit 5
+    ```
 
-   Check: 5 rows, `is_deleted` is `false` in each, see [Query 3](query-gold.md#query-3-live-items). Deletes are soft: `fct_order_items` keeps the deleted items, "kept for canceled GMV; live metrics filter it" (`dbt/models/marts/_core.yml:115` (`filter`)). Without `where not is_deleted` a sum over `price` counts deleted items too. This is not GMV yet. GMV also drops orders whose `order_status` is `canceled` or `unavailable` ([Business metrics, Filters](../data/metrics.md#filters)): for a sum over `price` write `where not is_deleted and order_status not in ('canceled', 'unavailable')`, or read `gmv` from `mart_daily_sales`. In `mart_daily_sales`, `gmv` and `freight_value` count live items of orders that are neither canceled nor unavailable (`dbt/models/docs.md:9` (`GMV`), `dbt/models/marts/_marts.yml:39` (`Freight`)); `canceled_gmv` counts every item of canceled orders, deleted ones included (`dbt/models/docs.md:19` (`Canceled`)). Its `orders_count` counts live orders of every status, canceled included, and puts an order in the state of each of its sellers, deleted items too (`dbt/models/marts/_marts.yml:32` (`deleted`)); an order with sellers in two states lands in both rows. So `orders_count` summed over states exceeds the orders of the day; count orders with `count(*)` on `fct_orders`.
+    Check: 5 rows, `is_deleted` is `false` in each, see [Query 3](query-gold.md#query-3-live-items). Deletes are soft: `fct_order_items` keeps the deleted items, "kept for canceled GMV; live metrics filter it" (`dbt/models/marts/_core.yml:115` (`filter`)). Without `where not is_deleted` a sum over `price` counts deleted items too. This is not GMV yet. GMV also drops orders whose `order_status` is `canceled` or `unavailable` ([Business metrics, Filters](../data/metrics.md#filters)): for a sum over `price` write `where not is_deleted and order_status not in ('canceled', 'unavailable')`, or read `gmv` from `mart_daily_sales`. In `mart_daily_sales`, `gmv` and `freight_value` count live items of orders that are neither canceled nor unavailable (`dbt/models/docs.md:9` (`GMV`), `dbt/models/marts/_marts.yml:39` (`Freight`)); `canceled_gmv` counts every item of canceled orders, deleted ones included (`dbt/models/docs.md:19` (`Canceled`)). Its `orders_count` counts live orders of every status, canceled included, and puts an order in the state of each of its sellers, deleted items too (`dbt/models/marts/_marts.yml:32` (`deleted`)); an order with sellers in two states lands in both rows. So `orders_count` summed over states exceeds the orders of the day; count orders with `count(*)` on `fct_orders`.
+
 6. Always add `limit` or a `where` on a date. A query with no limit returns every row of the table. Superset caps a result at 10000 rows for the same reason, see below. In SQL Lab write the table as `gold.fct_orders` or pick the schema `gold` in the editor; the CLI session of step 1 already has the schema.
 
 ### Superset SQL Lab
@@ -129,49 +134,51 @@ Three read-only queries answer "how old is this number". Run on 2026-12-08 at 11
 
 1. When dbt last wrote the table, from the Iceberg metadata table of `fct_orders`. The rules let `superset` read it, because its name matches `fct_.*` (`docker/trino/etc/rules.json:12` (`fct`)).
 
-   ```
-   select max(committed_at) from "fct_orders$snapshots"
-   ```
+    ```
+    select max(committed_at) from "fct_orders$snapshots"
+    ```
 
-   ```
-   "2026-11-20 20:28:20.248 UTC"
-   ```
+    ```
+    "2026-11-20 20:28:20.248 UTC"
+    ```
 
-   It is the commit time of the newest snapshot: the last gold build that wrote `fct_orders`.
+    It is the commit time of the newest snapshot: the last gold build that wrote `fct_orders`.
 
-   The same query on the incremental `mart_daily_sales` can show an old date although the mart is current: a run writes a snapshot only when at least one date changed. For this mart compare its watermark `source_updated_at` (`dbt/models/marts/_marts.yml:44` (`source_updated_at`)) with `updated_at` of `fct_orders` (`dbt/models/marts/mart_daily_sales.sql:30` (`updated_at`)). Run on 2026-12-11 as the user `superset`; the data stand still while the replay is not running:
+    The same query on the incremental `mart_daily_sales` can show an old date although the mart is current: a run writes a snapshot only when at least one date changed. For this mart compare its watermark `source_updated_at` (`dbt/models/marts/_marts.yml:44` (`source_updated_at`)) with `updated_at` of `fct_orders` (`dbt/models/marts/mart_daily_sales.sql:30` (`updated_at`)). Run on 2026-12-11 as the user `superset`; the data stand still while the replay is not running:
 
-   ```
-   select (select max(source_updated_at) from mart_daily_sales) as mart_watermark, (select max(updated_at) from fct_orders) as orders_updated
-   ```
+    ```
+    select (select max(source_updated_at) from mart_daily_sales) as mart_watermark, (select max(updated_at) from fct_orders) as orders_updated
+    ```
 
-   ```
-   "2026-11-06 16:20:25.939239 UTC","2026-11-06 16:20:25.939239 UTC"
-   ```
+    ```
+    "2026-11-06 16:20:25.939239 UTC","2026-11-06 16:20:25.939239 UTC"
+    ```
 
-   The two are equal, so the mart has caught up, although `select max(committed_at) from "mart_daily_sales$snapshots"` answers `"2026-11-06 16:20:50.759 UTC"`, two weeks before the `fct_orders` snapshot. A watermark older than `updated_at` means the mart is behind; this is the rule "mart caught up" of the GMV comparison (`docs/runbooks/dq-checks.md:110` (`caught`)).
+    The two are equal, so the mart has caught up, although `select max(committed_at) from "mart_daily_sales$snapshots"` answers `"2026-11-06 16:20:50.759 UTC"`, two weeks before the `fct_orders` snapshot. A watermark older than `updated_at` means the mart is behind; this is the rule "mart caught up" of the GMV comparison (`docs/runbooks/dq-checks.md:110` (`caught`)).
+
 2. How new the rows are.
 
-   ```
-   select max(updated_at) from fct_orders
-   ```
+    ```
+    select max(updated_at) from fct_orders
+    ```
 
-   ```
-   "2026-11-06 16:20:25.939239 UTC"
-   ```
+    ```
+    "2026-11-06 16:20:25.939239 UTC"
+    ```
 
-   `updated_at` is the newest change time of an order, its items or its payments (`dbt/models/marts/fct_orders.sql:36` (`greatest`)). It is processing time, not business time (`dbt/models/marts/fct_orders.sql:2` (`processing`)). It is read from gold, so it is the last change that already reached gold: if `dbt_build` is paused or red, it stands although silver is newer.
+    `updated_at` is the newest change time of an order, its items or its payments (`dbt/models/marts/fct_orders.sql:36` (`greatest`)). It is processing time, not business time (`dbt/models/marts/fct_orders.sql:2` (`processing`)). It is read from gold, so it is the last change that already reached gold: if `dbt_build` is paused or red, it stands although silver is newer.
+
 3. Where the data ends in business time.
 
-   ```
-   select max(purchase_date) from fct_orders
-   ```
+    ```
+    select max(purchase_date) from fct_orders
+    ```
 
-   ```
-   "2026-07-18"
-   ```
+    ```
+    "2026-07-18"
+    ```
 
-   The newest purchase date, the replay date, not today.
+    The newest purchase date, the replay date, not today.
 
 The three differ and that is normal: here gold was built on 2026-11-20, the newest row change is from 2026-11-06 and the newest purchase is from 2026-07-18. The first answers "when was gold last written", the second "when did the data that is already in gold change", the third "what period do the numbers cover". Whether gold lags behind silver these queries do not show: the alert `GoldStaleAtRest` (`observability/prometheus/alerts.yml:172` (`GoldStaleAtRest`), metric `lakehouse_dq_gold_stale_runs` at `observability/prometheus/alerts.yml:173` (`lakehouse_dq_gold_stale_runs`)) shows it, or ask the owner of the data platform.
 
@@ -194,9 +201,9 @@ The limits are enforced twice, by the access rules and by the read-only connecto
 
 - Every step of this guide is a `select`. It writes nothing: no table, no file, no checkpoint.
 - What an analyst must not do:
-  - open `make trino` and run table procedures on `lake` (`expire_snapshots`, `remove_orphan_files`, `optimize`). The first two delete files, and the lake has no regular backup ([OPERATIONS, Access control](../../../OPERATIONS.md#access-control));
-  - pass `--user dbt` or another name with rights on `lake`. Trino has no authentication, so any client that reaches port 8080 can do it, and the rules do not stop it (`OPERATIONS.md:341` (`Residual`)). This is a known residual risk, not a permission;
-  - change a gold table by hand. Gold is written by dbt only, see [Add a dbt model, metric or gold column](add-dbt-model.md#what-writes-data-and-who-approves).
+    - open `make trino` and run table procedures on `lake` (`expire_snapshots`, `remove_orphan_files`, `optimize`). The first two delete files, and the lake has no regular backup ([OPERATIONS, Access control](../../../OPERATIONS.md#access-control));
+    - pass `--user dbt` or another name with rights on `lake`. Trino has no authentication, so any client that reaches port 8080 can do it, and the rules do not stop it (`OPERATIONS.md:341` (`Residual`)). This is a known residual risk, not a permission;
+    - change a gold table by hand. Gold is written by dbt only, see [Add a dbt model, metric or gold column](add-dbt-model.md#what-writes-data-and-who-approves).
 - Approval: the owner of the data platform approves any write to `lake`, and any change of the access rules (they are read at the start of Trino and need a restart). The owner of the data approves a changed metric definition. Reading with `lake_ro` needs no approval.
 
 ## Rollback

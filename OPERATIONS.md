@@ -573,11 +573,27 @@ DAGs live in `airflow/dags/`; their shared code is `airflow/dags/lakehouse/`, wh
 
 One silver writer. While `silver_upsert` is unpaused, `make silver` and `make verify` must not
 run: two processes on one checkpoint (both refuse while the scheduler runs). Out of schedule, use
-`airflow dags trigger silver_upsert`. A manual merge: `airflow dags pause silver_upsert`, wait until
-its `merge` ends, `docker compose --env-file .env -f docker/compose.yaml stop airflow-scheduler`,
-`make silver`, the same command with `start`, `airflow dags unpause silver_upsert`. The `airflow`
-commands run in the scheduler container (the compose form above). It writes silver: ask first. The
-first Airflow run continues from the last `make silver` checkpoint.
+`airflow dags trigger silver_upsert`. Manual merge: pause the DAGs below and wait until none of
+them has a running run, stop the scheduler, `make silver`, start the scheduler, unpause, then
+trigger `dbt_build` once. Tasks run inside the scheduler container (LocalExecutor, ADR-011), so
+the stop breaks a running `dbt_build`, which has no retries. A merge by `make silver` publishes no
+Asset event and leaves the Variable `silver_upsert_last_bronze_snapshot` behind, so the next
+`silver_upsert` run merges again before gold is rebuilt; the trigger rebuilds it at once. It writes
+silver: ask first.
+
+```
+COMPOSE="docker compose --env-file .env -f docker/compose.yaml"
+af() { $COMPOSE exec -T airflow-scheduler airflow "$@"; }
+for d in silver_upsert dbt_build dq_checks; do af dags pause "$d"; done
+for d in silver_upsert dbt_build dq_checks iceberg_maintenance; do af dags list-runs "$d" --state running; done  # empty
+$COMPOSE stop airflow-scheduler
+make silver
+$COMPOSE start airflow-scheduler
+for d in dbt_build dq_checks silver_upsert; do af dags unpause "$d"; done
+af dags trigger dbt_build
+```
+
+The first Airflow run continues from the last `make silver` checkpoint.
 
 A paused `dbt_build` loses Asset events. Airflow 3.3 queues no Asset event for a DAG that is paused
 (`airflow/assets/manager.py:354` in the Airflow image) and does not replay it on unpause: on

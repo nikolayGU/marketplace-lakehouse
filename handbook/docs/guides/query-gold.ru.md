@@ -39,42 +39,47 @@
 
 1. Подключитесь к `lake_ro`. В Trino нет аутентификации, имя пользователя это только метка (`OPERATIONS.md:72` (`label`)). Берите имя `superset`: правила дают ему `select` на таблицы gold и больше ничего. Запускайте команду из корня репозитория: она читает `.env` и `docker/compose.yaml`, поэтому `.env` должен существовать.
 
-   ```
-   docker compose --env-file .env -f docker/compose.yaml exec trino trino --user superset --catalog lake_ro --schema gold
-   ```
+    ```
+    docker compose --env-file .env -f docker/compose.yaml exec trino trino --user superset --catalog lake_ro --schema gold
+    ```
 
-   Проверка: открывается интерактивное приглашение (его точный текст не записан, `Not proven`). В приглашении каждый запрос заканчивается `;` (Trino CLI). Для одного запроса без приглашения добавьте `-T` после `exec` и `--execute "<select>"` в конец; вывод это CSV в кавычках.
+    Проверка: открывается интерактивное приглашение (его точный текст не записан, `Not proven`). В приглашении каждый запрос заканчивается `;` (Trino CLI). Для одного запроса без приглашения добавьте `-T` после `exec` и `--execute "<select>"` в конец; вывод это CSV в кавычках.
+
 2. Покажите таблицы gold.
 
-   ```
-   select table_name from lake_ro.information_schema.tables where table_schema = 'gold' order by 1
-   ```
+    ```
+    select table_name from lake_ro.information_schema.tables where table_schema = 'gold' order by 1
+    ```
 
-   Проверка: 8 таблиц gold видны пользователю `superset`, см. [Запрос 0](query-gold.md#query-0-the-gold-tables).
+    Проверка: 8 таблиц gold видны пользователю `superset`, см. [Запрос 0](query-gold.md#query-0-the-gold-tables).
+
 3. Прочитайте продажи последних дней из витрины.
 
-   ```
-   select purchase_date, seller_state, orders_count, canceled_orders, gmv
-   from mart_daily_sales order by purchase_date desc, gmv desc limit 5
-   ```
+    ```
+    select purchase_date, seller_state, orders_count, canceled_orders, gmv
+    from mart_daily_sales order by purchase_date desc, gmv desc limit 5
+    ```
 
-   Проверка: 5 строк, см. [Запрос 1](query-gold.md#query-1-sales-per-day-and-seller-state). Самая новая дата это дата реплея, а не сегодняшняя.
+    Проверка: 5 строк, см. [Запрос 1](query-gold.md#query-1-sales-per-day-and-seller-state). Самая новая дата это дата реплея, а не сегодняшняя.
+
 4. Прочитайте самые новые заказы.
 
-   ```
-   select order_id, order_status, order_purchase_timestamp, customer_state, items_value, payment_value
-   from fct_orders order by order_purchase_timestamp desc limit 5
-   ```
+    ```
+    select order_id, order_status, order_purchase_timestamp, customer_state, items_value, payment_value
+    from fct_orders order by order_purchase_timestamp desc limit 5
+    ```
 
-   Проверка: 5 строк, см. [Запрос 2](query-gold.md#query-2-the-newest-orders). В `fct_orders` одна строка на живой заказ (`dbt/models/marts/_core.yml:4` (`live`)).
+    Проверка: 5 строк, см. [Запрос 2](query-gold.md#query-2-the-newest-orders). В `fct_orders` одна строка на живой заказ (`dbt/models/marts/_core.yml:4` (`live`)).
+
 5. Прочитайте позиции и отбросьте мягко удалённые.
 
-   ```
-   select order_id, order_item_id, product_category, seller_state, price, freight_value, is_deleted
-   from fct_order_items where not is_deleted order by order_id, order_item_id limit 5
-   ```
+    ```
+    select order_id, order_item_id, product_category, seller_state, price, freight_value, is_deleted
+    from fct_order_items where not is_deleted order by order_id, order_item_id limit 5
+    ```
 
-   Проверка: 5 строк, в каждой `is_deleted` равно `false`, см. [Запрос 3](query-gold.md#query-3-live-items). Удаления мягкие: `fct_order_items` хранит удалённые позиции, «kept for canceled GMV; live metrics filter it» (`dbt/models/marts/_core.yml:115` (`filter`)). Без `where not is_deleted` сумма по `price` считает и удалённые позиции. Это ещё не GMV. GMV также отбрасывает заказы со статусом `canceled` или `unavailable` ([Бизнес-метрики, Фильтры](../data/metrics.md#filters)): для суммы по `price` пишите `where not is_deleted and order_status not in ('canceled', 'unavailable')` или читайте `gmv` из `mart_daily_sales`. В `mart_daily_sales` `gmv` и `freight_value` считают живые позиции заказов, которые не `canceled` и не `unavailable` (`dbt/models/docs.md:9` (`GMV`), `dbt/models/marts/_marts.yml:39` (`Freight`)); `canceled_gmv` считает все позиции отменённых заказов, удалённые тоже (`dbt/models/docs.md:19` (`Canceled`)). `orders_count` там считает живые заказы всех статусов, отменённые тоже, и относит заказ к штату каждого его продавца, по удалённым позициям тоже (`dbt/models/marts/_marts.yml:32` (`deleted`)); заказ с продавцами в двух штатах попадает в обе строки. Поэтому сумма `orders_count` по штатам больше числа заказов дня; число заказов считайте как `count(*)` по `fct_orders`.
+    Проверка: 5 строк, в каждой `is_deleted` равно `false`, см. [Запрос 3](query-gold.md#query-3-live-items). Удаления мягкие: `fct_order_items` хранит удалённые позиции, «kept for canceled GMV; live metrics filter it» (`dbt/models/marts/_core.yml:115` (`filter`)). Без `where not is_deleted` сумма по `price` считает и удалённые позиции. Это ещё не GMV. GMV также отбрасывает заказы со статусом `canceled` или `unavailable` ([Бизнес-метрики, Фильтры](../data/metrics.md#filters)): для суммы по `price` пишите `where not is_deleted and order_status not in ('canceled', 'unavailable')` или читайте `gmv` из `mart_daily_sales`. В `mart_daily_sales` `gmv` и `freight_value` считают живые позиции заказов, которые не `canceled` и не `unavailable` (`dbt/models/docs.md:9` (`GMV`), `dbt/models/marts/_marts.yml:39` (`Freight`)); `canceled_gmv` считает все позиции отменённых заказов, удалённые тоже (`dbt/models/docs.md:19` (`Canceled`)). `orders_count` там считает живые заказы всех статусов, отменённые тоже, и относит заказ к штату каждого его продавца, по удалённым позициям тоже (`dbt/models/marts/_marts.yml:32` (`deleted`)); заказ с продавцами в двух штатах попадает в обе строки. Поэтому сумма `orders_count` по штатам больше числа заказов дня; число заказов считайте как `count(*)` по `fct_orders`.
+
 6. Всегда добавляйте `limit` или `where` по дате. Запрос без лимита вернёт все строки таблицы. По той же причине Superset ограничивает результат 10000 строками, см. ниже. В SQL Lab пишите таблицу как `gold.fct_orders` или выберите схему `gold` в редакторе; в сессии CLI из шага 1 схема уже задана.
 
 ### Superset SQL Lab { #superset-sql-lab }
@@ -129,49 +134,51 @@ print(run("select count(*) from fct_orders"))
 
 1. Когда dbt последний раз писал таблицу, из метатаблицы Iceberg у `fct_orders`. Правила разрешают `superset` её читать, потому что имя подходит под `fct_.*` (`docker/trino/etc/rules.json:12` (`fct`)).
 
-   ```
-   select max(committed_at) from "fct_orders$snapshots"
-   ```
+    ```
+    select max(committed_at) from "fct_orders$snapshots"
+    ```
 
-   ```
-   "2026-11-20 20:28:20.248 UTC"
-   ```
+    ```
+    "2026-11-20 20:28:20.248 UTC"
+    ```
 
-   Это время коммита самого нового снимка: последняя сборка gold, записавшая `fct_orders`.
+    Это время коммита самого нового снимка: последняя сборка gold, записавшая `fct_orders`.
 
-   Тот же запрос к инкрементной `mart_daily_sales` может показать старую дату, хотя витрина актуальна: прогон пишет снимок, только когда изменилась хотя бы одна дата. Для этой витрины сравните её отметку `source_updated_at` (`dbt/models/marts/_marts.yml:44` (`source_updated_at`)) с `updated_at` у `fct_orders` (`dbt/models/marts/mart_daily_sales.sql:30` (`updated_at`)). Запущено 2026-12-11 от пользователя `superset`; данные стоят, пока реплей не идёт:
+    Тот же запрос к инкрементной `mart_daily_sales` может показать старую дату, хотя витрина актуальна: прогон пишет снимок, только когда изменилась хотя бы одна дата. Для этой витрины сравните её отметку `source_updated_at` (`dbt/models/marts/_marts.yml:44` (`source_updated_at`)) с `updated_at` у `fct_orders` (`dbt/models/marts/mart_daily_sales.sql:30` (`updated_at`)). Запущено 2026-12-11 от пользователя `superset`; данные стоят, пока реплей не идёт:
 
-   ```
-   select (select max(source_updated_at) from mart_daily_sales) as mart_watermark, (select max(updated_at) from fct_orders) as orders_updated
-   ```
+    ```
+    select (select max(source_updated_at) from mart_daily_sales) as mart_watermark, (select max(updated_at) from fct_orders) as orders_updated
+    ```
 
-   ```
-   "2026-11-06 16:20:25.939239 UTC","2026-11-06 16:20:25.939239 UTC"
-   ```
+    ```
+    "2026-11-06 16:20:25.939239 UTC","2026-11-06 16:20:25.939239 UTC"
+    ```
 
-   Значения равны, значит витрина догнала `fct_orders`, хотя `select max(committed_at) from "mart_daily_sales$snapshots"` отвечает `"2026-11-06 16:20:50.759 UTC"`, на две недели раньше снимка `fct_orders`. Отметка старше `updated_at` значит, что витрина отстаёт; это правило «mart caught up» сверки GMV (`docs/runbooks/dq-checks.md:110` (`caught`)).
+    Значения равны, значит витрина догнала `fct_orders`, хотя `select max(committed_at) from "mart_daily_sales$snapshots"` отвечает `"2026-11-06 16:20:50.759 UTC"`, на две недели раньше снимка `fct_orders`. Отметка старше `updated_at` значит, что витрина отстаёт; это правило «mart caught up» сверки GMV (`docs/runbooks/dq-checks.md:110` (`caught`)).
+
 2. Насколько новые строки.
 
-   ```
-   select max(updated_at) from fct_orders
-   ```
+    ```
+    select max(updated_at) from fct_orders
+    ```
 
-   ```
-   "2026-11-06 16:20:25.939239 UTC"
-   ```
+    ```
+    "2026-11-06 16:20:25.939239 UTC"
+    ```
 
-   `updated_at` это самое позднее время изменения заказа, его позиций или платежей (`dbt/models/marts/fct_orders.sql:36` (`greatest`)). Это время обработки, не бизнес-время (`dbt/models/marts/fct_orders.sql:2` (`processing`)). Оно читается из gold, поэтому это последнее изменение, уже попавшее в gold: если `dbt_build` на паузе или красный, значение стоит, хотя silver новее.
+    `updated_at` это самое позднее время изменения заказа, его позиций или платежей (`dbt/models/marts/fct_orders.sql:36` (`greatest`)). Это время обработки, не бизнес-время (`dbt/models/marts/fct_orders.sql:2` (`processing`)). Оно читается из gold, поэтому это последнее изменение, уже попавшее в gold: если `dbt_build` на паузе или красный, значение стоит, хотя silver новее.
+
 3. Где данные кончаются по бизнес-времени.
 
-   ```
-   select max(purchase_date) from fct_orders
-   ```
+    ```
+    select max(purchase_date) from fct_orders
+    ```
 
-   ```
-   "2026-07-18"
-   ```
+    ```
+    "2026-07-18"
+    ```
 
-   Самая новая дата покупки, дата реплея, не сегодняшний день.
+    Самая новая дата покупки, дата реплея, не сегодняшний день.
 
 Три значения различаются, и это нормально: здесь gold собран 2026-11-20, последнее изменение строки от 2026-11-06, а последняя покупка от 2026-07-18. Первое отвечает «когда gold писали в последний раз», второе «когда менялись данные, которые уже есть в gold», третье «какой период покрывают цифры». Отстаёт ли gold от silver, этими запросами не видно: это показывает алерт `GoldStaleAtRest` (`observability/prometheus/alerts.yml:172` (`GoldStaleAtRest`), метрика `lakehouse_dq_gold_stale_runs` в `observability/prometheus/alerts.yml:173` (`lakehouse_dq_gold_stale_runs`)) или вопрос владельцу платформы данных.
 
@@ -194,9 +201,9 @@ print(run("select count(*) from fct_orders"))
 
 - Каждый шаг этого руководства это `select`. Он ничего не пишет: ни таблицу, ни файл, ни checkpoint.
 - Что аналитику делать нельзя:
-  - открывать `make trino` и запускать процедуры таблиц в `lake` (`expire_snapshots`, `remove_orphan_files`, `optimize`). Первые две удаляют файлы, а регулярного бэкапа у lake нет ([OPERATIONS, Access control](../../../OPERATIONS.md#access-control));
-  - подставлять `--user dbt` или другое имя с правами на `lake`. В Trino нет аутентификации, поэтому так может сделать любой клиент, дошедший до порта 8080, и правила этому не мешают (`OPERATIONS.md:341` (`Residual`)). Это известный остаточный риск, а не разрешение;
-  - менять таблицу gold руками. Gold пишет только dbt, см. [Добавить модель dbt, метрику или колонку gold](add-dbt-model.md#what-writes-data-and-who-approves).
+    - открывать `make trino` и запускать процедуры таблиц в `lake` (`expire_snapshots`, `remove_orphan_files`, `optimize`). Первые две удаляют файлы, а регулярного бэкапа у lake нет ([OPERATIONS, Access control](../../../OPERATIONS.md#access-control));
+    - подставлять `--user dbt` или другое имя с правами на `lake`. В Trino нет аутентификации, поэтому так может сделать любой клиент, дошедший до порта 8080, и правила этому не мешают (`OPERATIONS.md:341` (`Residual`)). Это известный остаточный риск, а не разрешение;
+    - менять таблицу gold руками. Gold пишет только dbt, см. [Добавить модель dbt, метрику или колонку gold](add-dbt-model.md#what-writes-data-and-who-approves).
 - Одобрение: владелец платформы данных одобряет любую запись в `lake` и любое изменение правил доступа (их читают при старте Trino, нужен перезапуск). Владелец данных одобряет изменённое определение метрики. Чтение через `lake_ro` одобрения не требует.
 
 ## Откат { #rollback }
