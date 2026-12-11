@@ -20,7 +20,7 @@ These commands write nothing to Postgres, Kafka, bronze, silver or gold. Start w
 | `make reconcile` | compare Postgres with silver on 7 tables; read only | [evidence, Reconciliation](../../../docs/evidence.md#reconciliation-source-against-silver), [OPERATIONS, Daily commands](../../../OPERATIONS.md#daily-commands) |
 | `make report` | facts about the state of the stack, including containers that fell over after the laptop slept | [OPERATIONS, Alerts](../../../OPERATIONS.md#alerts) |
 | `make status`, `make logs S=<service>`, `make kafka-topics`, `make connector-status`, `make replay-status` | look at containers, logs, topics, the connector, the replayer position | [OPERATIONS, Daily commands](../../../OPERATIONS.md#daily-commands) |
-| `make trino` (catalog `lake`, writes are possible) and `select` only | read tables of all layers; gold only and without write access: the catalog `lake_ro`, [Query gold](../guides/query-gold.md) | [OPERATIONS, Query](../../../OPERATIONS.md#query) |
+| `docker compose --env-file .env -f docker/compose.yaml exec -T trino trino --catalog lake_ro --execute "<select>"` (catalog `lake_ro`, no `--user`) | read tables of all layers, bronze, silver and gold; the connector only reads. With `--user superset` only the gold marts are visible. `make trino` is not needed for reading: it opens the writable catalog `lake` | [Read commands](../learn/07-silver.md#команды-на-чтение), [Query gold](../guides/query-gold.md), [OPERATIONS, Access control](../../../OPERATIONS.md#access-control) |
 | Interfaces: Grafana, Superset, Airflow, Lakekeeper UI | look at dashboards, DAGs and catalog tables | [OPERATIONS, Ports](../../../OPERATIONS.md#ports-all-on-127001) |
 
 What to know about these commands:
@@ -68,8 +68,8 @@ About recovery, honestly: there is no regular backup, RPO and RTO are not define
 1. Read [what this platform is](what-is-this.md) and [architecture in 5 minutes](architecture-in-5-minutes.md).
 2. Make sure the stack is up: `make status`.
 3. `make verify-fast`: it must end with `verify ok` ([evidence, Reconciliation](../../../docs/evidence.md#reconciliation-source-against-silver)).
-4. Read the data through the catalog `lake_ro`, as in [Query gold](../guides/query-gold.md#query-steps): a few `select` queries on the gold marts. Do not open `make trino` for analysis: it connects the catalog `lake`, which can write.
-5. Open Superset (the marts and the business numbers, the [Marketplace dashboard](../data/dashboard.md)) and Grafana (the pipeline health and the same GMV from `mart_daily_sales`) if their profiles are up.
+4. Read the data through the catalog `lake_ro`: the command from level 1, examples by layer in [lesson 7, read commands](../learn/07-silver.md#команды-на-чтение), the gold marts in [Query gold](../guides/query-gold.md#query-steps). Do not open `make trino` for analysis: it connects the catalog `lake`, which can write.
+5. Open Superset (the marts and the business numbers, the [Marketplace dashboard](../data/dashboard.md)) and Grafana (the pipeline health and its own dashboard `Marketplace` over the whole history, do not compare its numbers with Superset, see [the Grafana dashboard with the same name](../data/dashboard.md#the-grafana-dashboard-with-the-same-name)) if their profiles are up.
 6. Only then decide whether a write is needed, and go through level 2 one command at a time.
 
 Look up an unfamiliar term in the [Glossary](glossary.md).

@@ -8,7 +8,7 @@
 
 Уровень: средний. Вы пишете SQL и читаете YAML; Spark не нужен.
 
-Обе цели dbt, `dev` и `ci`, смотрят в `lake.gold` (`dbt/profiles.yml:12` (`schema`), `dbt/profiles.yml:22` (`schema`)); песочницы нет. Любой `dbt build` на стенде пишет в gold, который читают Superset и Grafana. Ничего не пишет только `make dbt-parse` (`Makefile:205` (`dbt-parse`)): он проверяет синтаксис и `ref`, а не данные.
+Обе цели dbt, `dev` и `ci`, смотрят в `lake.gold` (`dbt/profiles.yml:12` (`schema`), `dbt/profiles.yml:22` (`schema`)); песочницы нет. Любой `dbt build` на стенде пишет в gold, который читают Superset и Grafana. Ничего не пишет `make dbt-parse` (`Makefile:205` (`dbt-parse`)): он проверяет синтаксис и `ref`, а не данные. Чтобы увидеть строки ничего не материализуя, выполните `cd dbt && uv run dbt show --profiles-dir . --target dev --select <model> --limit 20`: команда компилирует запрос модели, выполняет его в Trino и печатает строки; dbt не читает из построенной таблицы и ничего не пишет (документация dbt, [dbt show](https://docs.getdbt.com/reference/commands/show)). Модели, на которые она ссылается через `ref`, уже должны быть в gold. Not proven: на стенде не запускалось.
 Проверка «на копии» в этом руководстве означает копию стенда: см. [Процесс изменений, Где проверять](change-process.md#where-to-check-a-copy-of-the-stand).
 
 Сначала прочитайте:

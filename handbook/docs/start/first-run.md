@@ -20,7 +20,7 @@
 | `make reconcile` | сверить Postgres с silver по 7 таблицам; только читает | [evidence, Reconciliation](../../../docs/evidence.md#reconciliation-source-against-silver), [OPERATIONS, Daily commands](../../../OPERATIONS.md#daily-commands) |
 | `make report` | факты о состоянии стенда, в том числе контейнеры, которые упали после сна ноутбука | [OPERATIONS, Alerts](../../../OPERATIONS.md#alerts) |
 | `make status`, `make logs S=<service>`, `make kafka-topics`, `make connector-status`, `make replay-status` | посмотреть контейнеры, логи, топики, коннектор, позицию реплеера | [OPERATIONS, Daily commands](../../../OPERATIONS.md#daily-commands) |
-| `make trino` (каталог `lake`, запись возможна) и только `select` | читать таблицы всех слоёв; только gold и без права записи: каталог `lake_ro`, [Запрос к gold](../guides/query-gold.md) | [OPERATIONS, Query](../../../OPERATIONS.md#query) |
+| `docker compose --env-file .env -f docker/compose.yaml exec -T trino trino --catalog lake_ro --execute "<select>"` (каталог `lake_ro`, без `--user`) | читать таблицы всех слоёв bronze, silver, gold; коннектор только читает. С `--user superset` видны только витрины gold. `make trino` для чтения не нужен: он открывает записываемый каталог `lake` | [Команды на чтение](../learn/07-silver.md#команды-на-чтение), [Запрос к gold](../guides/query-gold.md), [OPERATIONS, Access control](../../../OPERATIONS.md#access-control) |
 | Интерфейсы: Grafana, Superset, Airflow, Lakekeeper UI | смотреть дашборды, DAG и таблицы каталога | [OPERATIONS, Ports](../../../OPERATIONS.md#ports-all-on-127001) |
 
 Что нужно знать про эти команды:
@@ -68,8 +68,8 @@
 1. Прочитать [что это за платформа](what-is-this.md) и [архитектуру за 5 минут](architecture-in-5-minutes.md).
 2. Убедиться, что стенд поднят: `make status`.
 3. `make verify-fast`: должен закончиться `verify ok` ([evidence, Reconciliation](../../../docs/evidence.md#reconciliation-source-against-silver)).
-4. Прочитать данные через каталог `lake_ro`, как в [Запрос к gold](../guides/query-gold.md#query-steps): несколько `select` по витринам gold. `make trino` для анализа не открывайте: он подключает каталог `lake` с правом записи.
-5. Открыть Superset (витрины и бизнес-цифры, [дашборд Marketplace](../data/dashboard.md)) и Grafana (здоровье конвейера и тот же GMV из `mart_daily_sales`), если их профили подняты.
+4. Прочитать данные через каталог `lake_ro`: команда из уровня 1, примеры по слоям в [уроке 7, команды на чтение](../learn/07-silver.md#команды-на-чтение), витрины gold в [Запрос к gold](../guides/query-gold.md#query-steps). `make trino` для анализа не открывайте: он подключает каталог `lake` с правом записи.
+5. Открыть Superset (витрины и бизнес-цифры, [дашборд Marketplace](../data/dashboard.md)) и Grafana (здоровье конвейера и свой дашборд `Marketplace` за всю историю, его числа с Superset не сравнивать, см. [дашборд Grafana с тем же именем](../data/dashboard.md#the-grafana-dashboard-with-the-same-name)), если их профили подняты.
 6. Только потом решать, нужна ли запись, и идти по уровню 2 по одной команде.
 
 Незнакомый термин ищите в [Glossary](glossary.md).

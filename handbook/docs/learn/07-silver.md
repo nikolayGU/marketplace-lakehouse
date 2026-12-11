@@ -17,7 +17,7 @@ Bronze хранит все события как они пришли, с пов�
 3. Оставляет по ключу одно, самое новое событие: старший LSN. Kafka offset только разрешает ничью между точными дубликатами.
 4. Делает `MERGE INTO`: строка меняется только если событие новее того, что уже лежит в silver. Ветки: мягкое удаление, обновление, вставка.
 
-Отсюда конечное состояние: повтор того же пакета, дубликат после падения Connect и опоздавшее событие не меняют silver. Это effectively-once для конечного состояния, а не сквозной exactly-once: доставка остаётся at-least-once, а повтор безвреден, потому что слияние по LSN идемпотентно. Условия: retention Kafka и слот репликации переживают простой читателя, у ключа один писатель, checkpoint соответствует своей таблице ([ARCHITECTURE, Delivery guarantees](../../../ARCHITECTURE.md#delivery-guarantees-effectively-once)).
+Отсюда конечное состояние: повтор того же пакета, дубликат после падения Connect и опоздавшее событие не меняют silver. Это effectively-once для конечного состояния, а не сквозной exactly-once: доставка остаётся at-least-once, а повтор безвреден, потому что слияние по LSN идемпотентно. Условия: retention Kafka и слот репликации переживают простой читателя, у ключа в источнике один писатель, checkpoint соответствует своей таблице ([ARCHITECTURE, Delivery guarantees](../../../ARCHITECTURE.md#delivery-guarantees-effectively-once)).
 
 ## Схема
 
@@ -147,7 +147,7 @@ Quarantine (`select source_table, reason, count(*) from silver.quarantine group 
 (1 row)
 ```
 
-Режимы записи `orders` (`select key, value from silver."orders$properties" where key like 'write.%.mode' order by key`):
+Режимы записи `orders` (`select key, value from silver."orders$properties" where key like 'write.%.mode' order by key`; в шаблоне выше одинарные кавычки литерала пишутся как `'"'"'write.%.mode'"'"'`, как в уроке 5):
 
 ```
 04.12.2026 17:30 UTC

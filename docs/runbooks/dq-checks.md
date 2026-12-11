@@ -12,8 +12,8 @@ Symptom: alert `DqChecksStale` (warn). `cause="stale"`: the last
 absent for 15 minutes. The stamp is sent by the task `report`, so a failing `report` stops
 it even when the other tasks are green.
 
-1. Is `dq_checks` unpaused and is the scheduler up? In Airflow (`http://127.0.0.1:8090`) or
-   `docker compose ps airflow-scheduler`. A paused DAG or a stopped scheduler is the usual cause.
+1. Is `dq_checks` unpaused and is the scheduler up? In Airflow (`http://127.0.0.1:8090`) or `docker compose ps airflow-scheduler`.
+   A paused DAG or a stopped scheduler is the usual cause. DAG not in the list or stale: see [containers.md, After a host restart](containers.md#after-a-host-or-docker-desktop-restart).
 2. `airflow dags list-runs dq_checks`. A run in flight when the host slept fails on wake:
    [`airflow-dag-failed.md`](airflow-dag-failed.md), step 2.
 3. `report` red: its log has the query that failed. The task only reads Trino, so check `trino`

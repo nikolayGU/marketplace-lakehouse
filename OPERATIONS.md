@@ -472,9 +472,9 @@ docker compose --env-file .env -f docker/compose.yaml --profile bi up -d --force
 ```
 
 Relative time: `superset_config.py` sets the relative start and end from `SUPERSET_DATA_ANCHOR`
-(default `2026-07-01`, the first day of the month of the latest order), so "Last quarter" counts
-from the data, not from today. After a replay moves the data end into a later month, set it in
-`.env` and recreate `superset` and `superset-mcp`; this changes the stand, so ask first.
+(default `2026-07-01`, the first day of the month of the latest order on this stand), so "Last
+quarter" counts from the data, not from today. After a new load (it shifts every date) or a replay
+moves the data end to a later month, set `.env`, recreate `superset` and `superset-mcp`; ask first.
 
 Restart `superset` after editing `superset_config.py` (`make up` does not recreate it).
 
@@ -572,10 +572,12 @@ DAGs live in `airflow/dags/`; their shared code is `airflow/dags/lakehouse/`, wh
 | `iceberg_orphans` | weekly; each task 60 min, the run 4 h | `remove_orphan_files` of silver, gold and bronze metadata; a dry run unless the run has `{"dry_run": false}` |
 
 One silver writer. While `silver_upsert` is unpaused, `make silver` and `make verify` must not
-run: two processes on one checkpoint (`make verify` refuses while the scheduler runs). For a
-manual merge: `airflow dags pause silver_upsert` in the scheduler container, wait until its
-running `merge` ends, `make silver`, then `airflow dags unpause silver_upsert`. The first run from
-Airflow continues from the checkpoint of the last `make silver`.
+run: two processes on one checkpoint (both refuse while the scheduler runs). Out of schedule, use
+`airflow dags trigger silver_upsert`. A manual merge: `airflow dags pause silver_upsert`, wait until
+its `merge` ends, `docker compose --env-file .env -f docker/compose.yaml stop airflow-scheduler`,
+`make silver`, the same command with `start`, `airflow dags unpause silver_upsert`. The `airflow`
+commands run in the scheduler container (the compose form above). It writes silver: ask first. The
+first Airflow run continues from the last `make silver` checkpoint.
 
 A paused `dbt_build` loses Asset events. Airflow 3.3 queues no Asset event for a DAG that is paused
 (`airflow/assets/manager.py:354` in the Airflow image) and does not replay it on unpause: on

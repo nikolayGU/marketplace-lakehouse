@@ -8,7 +8,7 @@ You need a new column in a gold table, a new metric definition, or a new dbt mod
 
 Level: intermediate. You write SQL and read YAML; you do not need Spark.
 
-Both dbt targets, `dev` and `ci`, point at `lake.gold` (`dbt/profiles.yml:12` (`schema`), `dbt/profiles.yml:22` (`schema`)); there is no sandbox. Any `dbt build` on the stand writes to gold, which Superset and Grafana read. Only `make dbt-parse` (`Makefile:205` (`dbt-parse`)) writes nothing: it checks syntax and `ref`, not data.
+Both dbt targets, `dev` and `ci`, point at `lake.gold` (`dbt/profiles.yml:12` (`schema`), `dbt/profiles.yml:22` (`schema`)); there is no sandbox. Any `dbt build` on the stand writes to gold, which Superset and Grafana read. `make dbt-parse` (`Makefile:205` (`dbt-parse`)) writes nothing: it checks syntax and `ref`, not data. To see rows without materializing anything, run `cd dbt && uv run dbt show --profiles-dir . --target dev --select <model> --limit 20`: it compiles the model query, runs it in Trino and prints the rows; dbt does not select from the built table and does not write it (dbt documentation, [dbt show](https://docs.getdbt.com/reference/commands/show)). The models it reads through `ref` must already exist in gold. Not proven: not run on the stand.
 A check "on a copy" in this guide means a copy of the stand: see [Change process, Where to check](change-process.md#where-to-check-a-copy-of-the-stand).
 
 Read first:

@@ -85,3 +85,35 @@ def test_problem_message_names_model(tmp_path: Path, name: str) -> None:
     model["columns"][-1]["description"] = ""
     yml.write_text(yaml.safe_dump(data), encoding="utf-8")
     assert any(p.startswith(f"{name}: no description: ") for p in gold_column_problems(repo))
+
+
+def test_column_in_yml_but_not_in_sql_fails(tmp_path: Path) -> None:
+    repo = copy_marts(tmp_path)
+    yml = repo / MARTS / "_marts.yml"
+    text = yml.read_text(encoding="utf-8")
+    assert "      - name: late_rate\n" in text
+    yml.write_text(
+        text.replace("      - name: late_rate\n", "      - name: late_ratio\n", 1), encoding="utf-8"
+    )
+    problems = gold_column_problems(repo)
+    assert any(p.endswith("in yml but not in SQL: late_ratio") for p in problems)
+    assert any("not declared in yml: late_rate" in p for p in problems)
+
+
+def test_missing_model_fails_on_model_count(tmp_path: Path) -> None:
+    repo = copy_marts(tmp_path)
+    yml = repo / MARTS / "_core.yml"
+    data = yaml.safe_load(yml.read_text(encoding="utf-8"))
+    data["models"] = data["models"][:-1]
+    yml.write_text(yaml.safe_dump(data), encoding="utf-8")
+    assert "expected 8 gold models in yml, found 7" in gold_column_problems(repo)
+
+
+def test_extra_model_fails_on_model_count(tmp_path: Path) -> None:
+    repo = copy_marts(tmp_path)
+    yml = repo / MARTS / "_core.yml"
+    data = yaml.safe_load(yml.read_text(encoding="utf-8"))
+    extra = dict(data["models"][0])
+    data["models"].append(extra)
+    yml.write_text(yaml.safe_dump(data), encoding="utf-8")
+    assert "expected 8 gold models in yml, found 9" in gold_column_problems(repo)

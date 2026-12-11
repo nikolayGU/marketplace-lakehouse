@@ -138,6 +138,18 @@ print(run("select count(*) from fct_orders"))
    ```
 
    Это время коммита самого нового снимка: последняя сборка gold, записавшая `fct_orders`.
+
+   Тот же запрос к инкрементной `mart_daily_sales` может показать старую дату, хотя витрина актуальна: прогон пишет снимок, только когда изменилась хотя бы одна дата. Для этой витрины сравните её отметку `source_updated_at` (`dbt/models/marts/_marts.yml:44` (`source_updated_at`)) с `updated_at` у `fct_orders` (`dbt/models/marts/mart_daily_sales.sql:30` (`updated_at`)). Запущено 2026-12-11 от пользователя `superset`; данные стоят, пока реплей не идёт:
+
+   ```
+   select (select max(source_updated_at) from mart_daily_sales) as mart_watermark, (select max(updated_at) from fct_orders) as orders_updated
+   ```
+
+   ```
+   "2026-11-06 16:20:25.939239 UTC","2026-11-06 16:20:25.939239 UTC"
+   ```
+
+   Значения равны, значит витрина догнала `fct_orders`, хотя `select max(committed_at) from "mart_daily_sales$snapshots"` отвечает `"2026-11-06 16:20:50.759 UTC"`, на две недели раньше снимка `fct_orders`. Отметка старше `updated_at` значит, что витрина отстаёт; это правило «mart caught up» сверки GMV (`docs/runbooks/dq-checks.md:110` (`caught`)).
 2. Насколько новые строки.
 
    ```
@@ -148,7 +160,7 @@ print(run("select count(*) from fct_orders"))
    "2026-11-06 16:20:25.939239 UTC"
    ```
 
-   `updated_at` это самое позднее время изменения заказа, его позиций или платежей (`dbt/models/marts/fct_orders.sql:36` (`greatest`)). Это время обработки, не бизнес-время (`dbt/models/marts/fct_orders.sql:2` (`processing`)).
+   `updated_at` это самое позднее время изменения заказа, его позиций или платежей (`dbt/models/marts/fct_orders.sql:36` (`greatest`)). Это время обработки, не бизнес-время (`dbt/models/marts/fct_orders.sql:2` (`processing`)). Оно читается из gold, поэтому это последнее изменение, уже попавшее в gold: если `dbt_build` на паузе или красный, значение стоит, хотя silver новее.
 3. Где данные кончаются по бизнес-времени.
 
    ```
@@ -161,7 +173,7 @@ print(run("select count(*) from fct_orders"))
 
    Самая новая дата покупки, дата реплея, не сегодняшний день.
 
-Три значения различаются, и это нормально: здесь gold собран 2026-11-20, последнее изменение строки от 2026-11-06, а последняя покупка от 2026-07-18. Первое отвечает «когда gold писали в последний раз», второе «когда данные менялись в последний раз», третье «какой период покрывают цифры».
+Три значения различаются, и это нормально: здесь gold собран 2026-11-20, последнее изменение строки от 2026-11-06, а последняя покупка от 2026-07-18. Первое отвечает «когда gold писали в последний раз», второе «когда менялись данные, которые уже есть в gold», третье «какой период покрывают цифры». Отстаёт ли gold от silver, этими запросами не видно: это показывает алерт `GoldStaleAtRest` (`observability/prometheus/alerts.yml:172` (`GoldStaleAtRest`), метрика `lakehouse_dq_gold_stale_runs` в `observability/prometheus/alerts.yml:173` (`lakehouse_dq_gold_stale_runs`)) или вопрос владельцу платформы данных.
 
 ### Учётные записи и правки в Superset { #accounts-and-edits-in-superset }
 

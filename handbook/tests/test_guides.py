@@ -82,11 +82,11 @@ class Section:
         self.body: list[str] = []
 
 
-def plain_lines(text: str) -> list[str]:
-    """Lines outside fenced blocks, the fence lines themselves left out."""
-    kept: list[str] = []
+def plain_rows(text: str) -> list[tuple[int, str]]:
+    """(row of the text counted from 1, line) outside fenced blocks, fence lines left out."""
+    kept: list[tuple[int, str]] = []
     fence = ""
-    for line in text.splitlines():
+    for row, line in enumerate(text.splitlines(), 1):
         match = FENCE.match(line)
         if fence:
             if match and match.group(1)[0] == fence[0] and len(match.group(1)) >= len(fence):
@@ -94,8 +94,13 @@ def plain_lines(text: str) -> list[str]:
         elif match:
             fence = match.group(1)
         else:
-            kept.append(line)
+            kept.append((row, line))
     return kept
+
+
+def plain_lines(text: str) -> list[str]:
+    """Lines outside fenced blocks, the fence lines themselves left out."""
+    return [line for _, line in plain_rows(text)]
 
 
 def sections(text: str) -> list[Section]:

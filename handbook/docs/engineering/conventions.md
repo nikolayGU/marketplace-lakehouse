@@ -56,7 +56,7 @@ Five invariants hold for every change: a rerun changes nothing, silver equals th
 
 ## Pinned versions
 
-Every image compose takes from a registry and every base image in a `FROM` is `name:tag@sha256:<digest>`; the `lakehouse/*` images are built here and carry no digest (`docker/compose.yaml:9`). Every every third-party action is `owner/repo@<commit sha> # vX.Y.Z`. `tests/unit/test_pinning.py` fails on a tag alone. How to change a pin: [`docs/supply-chain.md`](../../../docs/supply-chain.md).
+Every image compose takes from a registry and every base image in a `FROM` is `name:tag@sha256:<digest>`; the `lakehouse/*` images are built here and carry no digest (`docker/compose.yaml:9`). Every third-party action is `owner/repo@<commit sha> # vX.Y.Z`. `tests/unit/test_pinning.py` fails on a tag alone. How to change a pin: [`docs/supply-chain.md`](../../../docs/supply-chain.md).
 
 ## Secrets
 

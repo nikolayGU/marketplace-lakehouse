@@ -6,7 +6,8 @@ Known quirks of the gold data and the order of checks when your number differs f
 
 | Boundary | What it means for a number | Source |
 |---|---|---|
-| History range | Purchases run from 2024-08-09 to 2026-07-18, 96358 live orders ([Query 1](caveats.md#query-1-history-range)). The dates are shifted by a constant so that the last purchase of the full source history falls on the day of the initial load. The replay has not played all of it, so the data ends at 2026-07-18. The first months are nearly empty: 4 orders in 2024-08, none in 2024-10, 1 in 2024-11 ([Query 7](caveats.md#query-7-first-months)). Before 2025-01 the line `1 year ago` of the chart `GMV by month, R$` is not a baseline, see [Dashboard](dashboard.md#charts). | [`purchase_date` block](../../../dbt/models/docs.md) |
+| History range | Purchases run from 2024-08-09 to 2026-07-18, 96358 live orders ([Query 1](caveats.md#query-1-history-range)). The dates are shifted by a constant so that the last purchase of the full source history falls on the day of the initial load. The replay has not played all of it, so the data ends at 2026-07-18. The first months are nearly empty: 4 orders in 2024-08, none in 2024-10, 1 in 2024-11 ([Query 7](caveats.md#query-7-first-months)). The chart `GMV by month, R$` shows the months 2025-07 to 2026-06, and its line `1 year ago` shows the same months one year earlier (`docker/superset/dashboards/charts/daily_sales.yaml:49` (`1 year ago`)). For the points 2025-07 to 2025-12 that line shows the nearly empty months of 2024, so it is not a baseline there. For the points 2026-01 to 2026-06 it shows 2025: compare from 2026-01. See [Dashboard](dashboard.md#charts). | [`purchase_date` block](../../../dbt/models/docs.md) |
+| Date shift | The dates are moved by one constant interval: `now()` at the load minus the last purchase of the source history (`oltp/replayer/load.py:225` (`max(order_purchase_timestamp)`)). It is constant for one load and different for each load. On this stand it is 2896 whole days, the field `shift_days` of the output of `make replay-status` (`oltp/replayer/__main__.py:40` (`shift_days`), read on 2026-12-11). Another stand has its own value; the same command shows it. | [Order process](../architecture/context.md#order-process-d12) |
 | Bulk part and replayed part | 80% of the history was loaded at once with the final status of each order. The other 20% was replayed as real changes. Only the replayed part has status transitions. | [Order process](../architecture/context.md#order-process-d12), [ARCHITECTURE, Data flow](../../../ARCHITECTURE.md#data-flow) |
 | Time without a time zone | Source timestamps are naive: Debezium sends epoch milliseconds of the naive value and no time zone is invented. In gold, `order_purchase_timestamp` has the type `timestamp(6)`. A zone is only on the processing-time columns, `updated_at` and `mart_daily_sales.source_updated_at` ([Query 6](caveats.md#query-6-column-types)). | [`contracts/README.md`](../../../contracts/README.md) |
 | Dates of the marts | A date in a mart is a purchase date, never the time the row was processed. | [`purchase_date` block](../../../dbt/models/docs.md) |
@@ -40,13 +41,31 @@ None of these order counts leaves `canceled` and `unavailable` out. GMV does, an
 
 Check in this order. Stop at the first step that explains the gap.
 
-1. Period. Compare the same dates. A dashboard has its own period filter, see the [dashboard page](dashboard.md#periods). A mart date is a purchase date, and data ends at 2026-07-18.
+1. Which dashboard: Superset or Grafana. Grafana has a dashboard `Marketplace` with the same name, and its panels count the whole history, with no Period filter, and take GMV from different tables. See [the Grafana dashboard with the same name](dashboard.md#the-grafana-dashboard-with-the-same-name). Then the period. Compare the same dates. A dashboard has its own period filter, see the [dashboard page](dashboard.md#periods). A mart date is a purchase date, and data ends at 2026-07-18.
 2. Filters. A GMV filter is `not is_deleted and order_status not in ('canceled', 'unavailable')`, see [Filters](metrics.md#filters) and [Connect and query gold](../guides/query-gold.md). `fct_orders` has no `is_deleted` column; for a count of orders add only the status filter, if you want one.
 3. Grain. A mart row is a group (seller state and date, seller and month, customer state and month), not an order. Sums of `orders_count` over states or sellers exceed the orders, see the table above. Count orders with `count(*)` on `fct_orders`. A rate in a mart row is the rate of that row: the mean of `cancellation_rate` over seller-month rows is not the rate of the company, see the three cancellation rates on [Business metrics](metrics.md).
 4. Freshness. A chart can lag 300 s behind gold ([OPERATIONS, Superset](../../../OPERATIONS.md#superset-profile-bi)). The time of the last gold build is [Query 5](caveats.md#query-5-last-gold-build). How to run these reads: [Connect and query gold, How fresh is the data](../guides/query-gold.md).
-5. Source against silver. If gold is right but the number from the source differs, run `make reconcile`: it compares the source with silver on seven tables, see [Reconciliation: source against silver](../../../docs/evidence.md#reconciliation-source-against-silver) and [OPERATIONS, Daily commands](../../../OPERATIONS.md#daily-commands).
+5. Source against silver. If gold is right but the number from the source differs, an engineer runs `make reconcile` on the stand. An analyst passes the case to an engineer or to the owner of the data platform with the report below. The command compares the source with silver on seven tables, see [Reconciliation: source against silver](../../../docs/evidence.md#reconciliation-source-against-silver) and [OPERATIONS, Daily commands](../../../OPERATIONS.md#daily-commands).
 6. A known quirk. Look the order up in [Known quirks](caveats.md#known-quirks).
 7. Nothing above explains it. Ask the owner of the data when the question is what a metric means, and the owner of the data platform when the data differs. Who approves what: [Change process](../guides/change-process.md#what-writes-data-and-who-approves).
+
+### What to write in a discrepancy report
+
+Send these points to the owner of the data platform. Each one saves a question back.
+
+- The dashboard and the chart or tile by name, and which tool: Superset or Grafana.
+- The values of the filters Period and Customer state, or "none".
+- The number you see and the time you looked at it.
+- The number you expected and where it comes from: a report, a query, the source.
+- The time of the last gold build, from [Query 5](caveats.md#query-5-last-gold-build).
+- Which steps above you passed and what each gave.
+- For a month from the cutoff on, say so: it can change, see [Can past months change](caveats.md#can-past-months-change).
+
+## Can past months change
+
+Only the months from the cutoff on, and only while the replay runs. The initial load inserted every order bought on or before the cutoff with its final status (`oltp/replayer/load.py:5` (`initial load`), `oltp/replayer/load.py:179` (`order_purchase_timestamp <= %s`)), and those orders are not in the replay schedule. So the months before the month of the cutoff do not change from the replay, and their open orders carry the final status of the source, they are not orders still on the way. On this stand the cutoff is 2026-04-28 18:08:52 (the field `cutoff` of `make replay-status`, `oltp/replayer/__main__.py:37` (`cutoff`), read on 2026-12-11), so the months from 2026-04 can move; 2026-04 holds both parts. A new initial load of the stand changes all of this: the dates are shifted again and the cutoff moves with them. The replay writes status changes to orders bought after the cutoff, so a month that looked final can move. Three things move. GMV of a month falls when one of its orders is canceled, because GMV leaves out `canceled`. The on-time share of a month changes when a delivery arrives for an order that was `shipped`. The status counts change as orders move on. Every gold build recreates `fct_orders` whole, because the marts are tables (`dbt/dbt_project.yml:26` (`+materialized: table`)). `mart_daily_sales` is incremental: it recomputes every purchase date that has an order changed since its last run, all seller states of that date at once (`dbt/models/marts/mart_daily_sales.sql:30` (`updated_at`)).
+
+How much can still move is at most the number of open orders after the cutoff, those in `created`, `approved`, `invoiced`, `processing` or `shipped` ([Query 10](caveats.md#query-10-open-orders-by-purchase-month), by month, and the split at the cutoff under it). On 2026-12-11 there are 4337 open orders: 2802 bought after the cutoff, which can still move, and 1535 bought on or before it, which keep the status of the source. 2555 of the 4337 were bought in 2026-07. The replay is not running now, so the data stands until it starts again.
 
 ## What gold does not have
 
@@ -63,7 +82,7 @@ The user `superset` reads only `fct_*`, `dim_*` and `mart_*` of `lake_ro.gold`, 
 
 ## Queries behind the numbers
 
-Run on 2026-12-08, between 11:06 and 11:28 UTC, as the Trino user `superset`, catalog `lake_ro`, schema `gold`, read only. Last gold build: Query 5.
+Run on 2026-12-08, between 11:06 and 11:28 UTC (Query 10: 2026-12-11, 11:09 UTC), as the Trino user `superset`, catalog `lake_ro`, schema `gold`, read only. Last gold build: Query 5.
 
 ### Query 1, history range
 
@@ -226,9 +245,61 @@ Run on 2026-12-08, 11:28 UTC.
 
 Not covered here: the figure of 154 orders on the path created, approved, shipped comes from the [D13 facts](../diagrams/d13-order-states/facts.md), measured on 2026-11-27 on the replay schedule of the source database. That table is outside gold, so the figure was not repeated.
 
+### Query 10, open orders by purchase month
+
+```
+select date_trunc('month', purchase_date) as month, count(*) as open_orders
+from fct_orders
+where order_status in ('created', 'approved', 'invoiced', 'processing', 'shipped')
+group by 1 order by 1
+```
+
+```
+"month","open_orders"
+"2024-08-01","1"
+"2024-09-01","28"
+"2024-12-01","25"
+"2025-01-01","75"
+"2025-02-01","63"
+"2025-03-01","73"
+"2025-04-01","90"
+"2025-05-01","82"
+"2025-06-01","63"
+"2025-07-01","75"
+"2025-08-01","82"
+"2025-09-01","74"
+"2025-10-01","125"
+"2025-11-01","116"
+"2025-12-01","119"
+"2026-01-01","66"
+"2026-02-01","153"
+"2026-03-01","131"
+"2026-04-01","94"
+"2026-05-01","49"
+"2026-06-01","198"
+"2026-07-01","2555"
+```
+
+Run on 2026-12-11, 11:09 UTC, as the user `superset`. The replay was not running, so the data stands. The sum is 4337: 114 `created`, 916 `approved`, 313 `invoiced`, 301 `processing`, 2693 `shipped` ([Query 8](caveats.md#query-8-orders-by-status)).
+
+The same open orders split at the cutoff of this stand, 2026-04-28 18:08:52 (the field `cutoff` of `make replay-status`). Run on 2026-12-11 as the user `superset`, the replay was not running.
+
+```
+select order_purchase_timestamp <= timestamp '2026-04-28 18:08:52' as before_cutoff, count(*) as open_orders
+from fct_orders
+where order_status in ('created', 'approved', 'invoiced', 'processing', 'shipped')
+group by 1 order by 1
+```
+
+```
+"before_cutoff","open_orders"
+"false","2802"
+"true","1535"
+```
+
 ## Status
 
-Measured: every count on this page, 2026-12-08 UTC, on the stand, except the 154 orders, which were measured on 2026-11-27 in the source. Not proven: whether those 154 orders are among the 2693 in `shipped` and the 300 s lag of a chart, which comes from [`OPERATIONS.md`](../../../OPERATIONS.md#superset-profile-bi) and was not timed.
+Measured: every count on this page, 2026-12-08 UTC, on the stand, except Query 10 with its split at the cutoff, the cutoff itself and the shift of 2896 days (all read on 2026-12-11 UTC, the last two with `make replay-status`) and the 154 orders, which were measured on 2026-11-27 in the source. Not proven: whether those 154 orders are among the 2693 in `shipped` and the 300 s lag of a chart, which comes from [`OPERATIONS.md`](../../../OPERATIONS.md#superset-profile-bi) and was not timed.
 
 Next click: [Business metrics](metrics.md).
 

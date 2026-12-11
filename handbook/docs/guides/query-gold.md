@@ -138,6 +138,18 @@ Three read-only queries answer "how old is this number". Run on 2026-12-08 at 11
    ```
 
    It is the commit time of the newest snapshot: the last gold build that wrote `fct_orders`.
+
+   The same query on the incremental `mart_daily_sales` can show an old date although the mart is current: a run writes a snapshot only when at least one date changed. For this mart compare its watermark `source_updated_at` (`dbt/models/marts/_marts.yml:44` (`source_updated_at`)) with `updated_at` of `fct_orders` (`dbt/models/marts/mart_daily_sales.sql:30` (`updated_at`)). Run on 2026-12-11 as the user `superset`; the data stand still while the replay is not running:
+
+   ```
+   select (select max(source_updated_at) from mart_daily_sales) as mart_watermark, (select max(updated_at) from fct_orders) as orders_updated
+   ```
+
+   ```
+   "2026-11-06 16:20:25.939239 UTC","2026-11-06 16:20:25.939239 UTC"
+   ```
+
+   The two are equal, so the mart has caught up, although `select max(committed_at) from "mart_daily_sales$snapshots"` answers `"2026-11-06 16:20:50.759 UTC"`, two weeks before the `fct_orders` snapshot. A watermark older than `updated_at` means the mart is behind; this is the rule "mart caught up" of the GMV comparison (`docs/runbooks/dq-checks.md:110` (`caught`)).
 2. How new the rows are.
 
    ```
@@ -148,7 +160,7 @@ Three read-only queries answer "how old is this number". Run on 2026-12-08 at 11
    "2026-11-06 16:20:25.939239 UTC"
    ```
 
-   `updated_at` is the newest change time of an order, its items or its payments (`dbt/models/marts/fct_orders.sql:36` (`greatest`)). It is processing time, not business time (`dbt/models/marts/fct_orders.sql:2` (`processing`)).
+   `updated_at` is the newest change time of an order, its items or its payments (`dbt/models/marts/fct_orders.sql:36` (`greatest`)). It is processing time, not business time (`dbt/models/marts/fct_orders.sql:2` (`processing`)). It is read from gold, so it is the last change that already reached gold: if `dbt_build` is paused or red, it stands although silver is newer.
 3. Where the data ends in business time.
 
    ```
@@ -161,7 +173,7 @@ Three read-only queries answer "how old is this number". Run on 2026-12-08 at 11
 
    The newest purchase date, the replay date, not today.
 
-The three differ and that is normal: here gold was built on 2026-11-20, the newest row change is from 2026-11-06 and the newest purchase is from 2026-07-18. The first answers "when was gold last written", the second "when did the data last change", the third "what period do the numbers cover".
+The three differ and that is normal: here gold was built on 2026-11-20, the newest row change is from 2026-11-06 and the newest purchase is from 2026-07-18. The first answers "when was gold last written", the second "when did the data that is already in gold change", the third "what period do the numbers cover". Whether gold lags behind silver these queries do not show: the alert `GoldStaleAtRest` (`observability/prometheus/alerts.yml:172` (`GoldStaleAtRest`), metric `lakehouse_dq_gold_stale_runs` at `observability/prometheus/alerts.yml:173` (`lakehouse_dq_gold_stale_runs`)) shows it, or ask the owner of the data platform.
 
 ### Accounts and edits in Superset
 
