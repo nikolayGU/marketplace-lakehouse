@@ -1,44 +1,43 @@
-# Следующая сессия: проверка PR #2 и выпуск справочника (P08)
+# Следующая сессия: слияние PR #2, выпуск v1.1.0 и GitHub Pages (P08)
 
-11.12 исполнены P09 и P10 (вёрстка, «Итог» в `docs/planning/23-handbook/P10-layout.md`). Ветка
-`study/handbook` запушена, PR #2 в `main` открыт, 12 проверок `ci` зелёные, merge не было. Один
-коммит `docs:` (HANDOFF, этот файл) локальный, ещё не в PR.
+11.12 PR #2 проверен тремя `auditor` и дополнен (`aa10c77`: workflow `handbook`, ADR-031 и
+страница сайта, правки по находкам; «Итог» в `docs/planning/23-handbook/P08-delivery.md`). Ветка
+`study/handbook` запушена, 13 проверок (`ci` и `handbook`) зелёные. Решения P08 приняты по
+рекомендациям, GitHub Pages: да, после выпуска. Если слияние и выпуск уже сделаны, это видно в
+верхнем разделе `docs/HANDOFF.md`: тогда остаётся только шаг 2.
 
-Первый вопрос владельцу (одним вопросом): рутина сессии на проверку и правки по её находкам;
-решения P08 по таблице раздела «Пересмотр 11.12.2026: выпуск» (В-1, В-4...В-12, рекомендации там
-же); нужна ли публикация сайта на GitHub Pages (новое решение, в P08 его нет).
+Первый вопрос владельцу (одним вопросом): рутина сессии; «ок» на точные тексты шага 1 (если он
+не исполнен); для шага 2 «ок» на diff job публикации и на команду включения Pages.
 
 Запуск из корня репо в WSL: `claude --model opus --permission-mode acceptEdits` (не `--bare`, не
 `bypassPermissions`). Текст ниже копируется в сессию.
 
 ```text
-Ты оркестратор выпуска справочника Marketplace Lakehouse (пакет 23). Правила: AGENTS.md,
-docs/planning/13-harness.md. Пишут агенты на Sonnet, проверяют свежие агенты на Opus. PR #2
-(study/handbook -> main) открыт, merge, тег и выпуск только по «ок» владельца на точный текст.
+Ты оркестратор выпуска справочника Marketplace Lakehouse (пакет 23, P08). Правила: AGENTS.md,
+docs/planning/13-harness.md. Пишут агенты на Sonnet, проверяют свежие агенты на Opus.
 
-Шаг 1, проверка всего PR, только чтение. Диапазон origin/main..study/handbook (40 коммитов,
-около 365 файлов). Параллельно свежие auditor с узкими брифами, отчёты в
-docs/planning/23-handbook/audit-<дата>/:
-- безопасность: секреты (gitleaks git --log-opts=origin/main..HEAD), .env и ключи в diff,
-  имена владельца и работодателей, домашние пути, упоминания агентов вне docs/harness.md,
-  «How it was built» в docs/evidence.md и строки README; что зеркала сайта не тащат процессные
-  файлы (handbook/tools/stage.py);
-- верность: изменения вне handbook/ (README, ARCHITECTURE, OPERATIONS, runbooks, dbt yml) против
-  кода; не ослаблены ли тесты и проверки; ссылки file:line;
-- сайт: ./build.sh --check, browser_check.py, выборочно страницы глазами.
-Находки сводной таблицей владельцу, правки после «ок», не больше двух кругов.
+Шаг 1, выпуск (P08, «Шаги выпуска», 5-7), каждое действие по «ок» на точный текст:
+gh pr merge 2 --merge; git fetch origin; git tag v1.1.0 <merge commit>; git push origin v1.1.0;
+gh release create v1.1.0 --title v1.1.0 --notes-file <файл> (текст В-10 с правками 11.12: 18 схем,
+проверка ссылок на страницах руководств, уроков, данных и схем, ADR-031); gh repo edit
+--description <текст>. После: ci и handbook на main зелёные, make verify-fast, «Итог» P08, HANDOFF,
+журнал «ок».
 
-Шаг 2, выпуск по P08 (docs/planning/23-handbook/P08-delivery.md, «Шаги выпуска»):
-.github/workflows/handbook.yml (В-7), строка о справочнике в README (В-12), мелкие замечания к
-тестам, гейт, push в study/handbook, зелёные ci и handbook, merge commit (В-5), тег v1.1.0,
-gh release с текстом В-10, проверка ci и handbook на main. Затем «Итог» P08, HANDOFF, журнал «ок».
+Шаг 2, GitHub Pages (новая часть P08, план показать владельцу до правок): job публикации в
+.github/workflows/handbook.yml только с main из артефакта handbook-site (actions/upload-pages-
+artifact и actions/deploy-pages, закрепить по SHA, сверить по context7), права pages: write и
+id-token: write только у этого job; до включения закрыть W-03 и W-04 из
+audit-2026-12-11/W-site.md (canonical при пустом site_url, английская ru/404.html) и проверить
+сайт из подпапки; «ок» на gh api включения Pages; после публикации curl -sI <адрес>/ru/index.html,
+переключатель языков, homepage репозитория, ссылка в README, фразы «не публикуется» на главной
+(handbook/docs/index.md:3, index.en.md:3) и в architecture/docs-as-code.
 
-Холодный старт, только чтение: git status --short; git branch --show-current (не
-study/handbook: спросить); git log --oneline -5; gh pr view 2; gh pr checks 2; docker ps -a
---format '{{.Names}} {{.Status}}' | sort; make verify-fast; cd handbook && ./build.sh --check
-(ждём build ok, 1333 passed). Сайт: ./build.sh serve, http://127.0.0.1:8008/ru/index.html.
+Холодный старт, только чтение: git status --short; git branch --show-current; git log --oneline
+-5; gh pr view 2; gh pr checks 2; docker ps -a --format '{{.Names}} {{.Status}}' | sort; df -h
+/tmp (tmpfs: меньше 1 GiB свободно значит сначала вопрос владельцу о чистке); make verify-fast;
+cd handbook && ./build.sh --check (ждём build ok, 1351 passed).
 
-Стенд: после перезапуска хоста контейнеры Exited (127) и пустые bind mount (у dag-processor
-0 DAG): docker start и docker restart только по «ок» с поимённым списком. Отчёт ревьюера для
-отметки: строки «Вердикт:», «Предмет: код», «Дерево:». Уроки работы: «Итог» P09 и P10.
+Брифы аудиторам узкие (до трёх пунктов), сканеры секретов только по диапазону коммитов, не по
+рабочей папке. Бэклог справочника: «Итог» P08 и P10. Отчёт ревьюера для отметки: строки
+«Вердикт:», «Предмет: код», «Дерево:».
 ```
