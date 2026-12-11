@@ -1,0 +1,13 @@
+/* Inline code in table cells. The theme breaks it between any two letters (word-break:break-word),
+   which cuts `file:line`, ports and names in narrow columns. Break only at word boundaries and,
+   when one word is wider than its cell, let the table scroll inside its wrapper. */
+.md-typeset td code,
+.md-typeset th code {
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+
+/* Frame of a scrollable diagram: a visible border. */
+.md-typeset .diagram-scroll {
+  border: 1px solid var(--md-default-fg-color--lightest);
+}

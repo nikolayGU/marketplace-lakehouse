@@ -1,0 +1,173 @@
+direction: down
+# Content only. Classes come from ../_style/*.d2.
+
+# The last title paragraph is non-breaking spaces. The d2 tool measures the title text narrower than
+# a browser draws it and the nested title svg clips the overflow; the blank line sets the width.
+title: |md
+  # Column lineage: purchase date to on-time rate
+
+  Purpose: follows order_purchase_timestamp from the source to purchase_month and on_time_rate,
+
+  with the text applied on each hop.
+
+  Level: column lineage, key hops only.
+
+  Skipped: quarantine of rows that fail typing, the silver partition by month, the customer_state join.
+
+  The delivery and estimate dates take the same path and meet the purchase date in fct_orders.
+
+                                                                                                                                                                                                                                                           
+| {near: top-center; class: title}
+
+legend: {
+  near: bottom-center
+  label: Legend
+  class: legendbox
+  grid-columns: 4
+  a: "source (Postgres, replayer)" {class: source}
+  b: "bronze" {class: bronze}
+  c: "silver" {class: silver}
+  d: "gold staging, intermediate, marts" {class: gold}
+  e: "reader (BI)" {class: consumer}
+  f: "red: the type changes here" {class: changed}
+  g: "text applied on the hop (from the repo)" {class: code; shape: code; style.font-size: 19}
+  h: "arrow label: the tool that runs the step" {class: observe}
+}
+
+h1: "1. Replayer: replay.orders staging" {
+  class: zone
+  label.near: outside-top-left
+  t: "all five order timestamps are shifted by one constant interval\nbusiness time, not processing time" {class: source; style.font-size: 22}
+  c: |python
+    # oltp/replayer/load.py
+    shift = now (UTC) - max(order_purchase_timestamp)   # one value for the whole history
+    update replay.orders set order_purchase_timestamp = order_purchase_timestamp + shift, ...
+  |{class: code; shape: code; style.font-size: 19}
+}
+
+h2: "2. Postgres: shop.orders.order_purchase_timestamp" {
+  class: zone
+  label.near: outside-top-left
+  t: "type: timestamp not null (no time zone)\nstatus is one of eight values" {class: source; style.font-size: 22}
+  c: |sql
+    order_purchase_timestamp timestamp not null,
+    order_estimated_delivery_date timestamp not null,
+    -- initial share: insert from staging; the rest: INSERT on 'order_insert', status 'created'
+  |{class: code; shape: code; style.font-size: 19}
+}
+
+h3: "3. Kafka topic oltp.shop.orders" {
+  class: zone
+  label.near: outside-top-left
+  t: "type: epoch milliseconds (JSON integer)\nno schema in the message" {class: changed; style.font-size: 22}
+  c: |json
+    "time.precision.mode": "connect",
+    "value.converter.schemas.enable": "false"
+  |{class: code; shape: code; style.font-size: 19}
+}
+
+h4: "4. Bronze: lake.bronze.cdc_events.after" {
+  class: zone
+  label.near: outside-top-left
+  t: "type: string (the row image as JSON text)\nthe timestamp is not typed in bronze" {class: bronze; style.font-size: 22}
+  c: |python
+    StructField("after", StringType())
+  |{class: code; shape: code; style.font-size: 19}
+}
+
+h5: "5. Silver: lake.silver.orders.order_purchase_timestamp" {
+  class: zone
+  label.near: outside-top-left
+  t: "type: timestamp_ntz, plus _is_deleted boolean\n_updated_at is processing time, a separate column" {class: changed; style.font-size: 22}
+  c: |python
+    # contracts/silver/orders.json: wire "integer", silver timestamp_ntz
+    case when f between MIN_EPOCH_MS and MAX_EPOCH_MS then
+      timestampadd(DAY, f div 86400000,
+        timestampadd(MILLISECOND, f % 86400000, timestamp_ntz'1970-01-01 00:00:00')) end
+    _is_deleted = (op == "d")                  # soft delete, row stays
+    _updated_at = current_timestamp()          # not business time
+  |{class: code; shape: code; style.font-size: 19}
+}
+
+h6: "6. dbt staging view: stg_orders" {
+  class: zone
+  label.near: outside-top-left
+  t: "type: timestamp_ntz, unchanged" {class: gold; style.font-size: 22}
+  c: |sql
+    order_purchase_timestamp,
+    _is_deleted as is_deleted,
+    _updated_at as updated_at
+    from {{ source('silver', 'orders') }}
+  |{class: code; shape: code; style.font-size: 19}
+}
+
+h7: "7. dbt intermediate: int_orders_enriched" {
+  class: zone
+  label.near: outside-top-left
+  t: "type: unchanged; the deleted-order filter is applied here" {class: goldint; style.font-size: 22}
+  c: |sql
+    from {{ ref('stg_orders') }}
+    where not is_deleted
+  |{class: code; shape: code; style.font-size: 19}
+}
+
+h8: "8. dbt mart: fct_orders" {
+  class: zone
+  label.near: outside-top-left
+  t: "purchase_date: date (cast from the timestamp)\nis_delivered, is_late, delivery_days are derived here" {class: changed; style.font-size: 22}
+  c: |sql
+    cast(order_purchase_timestamp as date) as purchase_date,
+    order_status = 'delivered' as is_delivered,
+    date_diff('day', cast(order_purchase_timestamp as date),
+              cast(order_delivered_customer_date as date)) as delivery_days,
+    case when order_status = 'delivered'
+         then cast(order_delivered_customer_date as date)
+              > cast(order_estimated_delivery_date as date) end as is_late
+    -- is_late is null unless the order is delivered
+  |{class: code; shape: code; style.font-size: 19}
+}
+
+h9: "9. dbt mart: mart_delivery_sla" {
+  class: zone
+  label.near: outside-top-left
+  t: "purchase_month: first day of the month of purchase_date\non_time_rate: ratio, delivered orders only" {class: goldmart; style.font-size: 22}
+  c: |sql
+    date_trunc('month', purchase_date) as purchase_month,
+    count_if(is_delivered) as delivered_orders,
+    count_if(is_delivered and not is_late) as on_time_orders,
+    safe_divide(count_if(is_delivered and not is_late), count_if(is_delivered)) as on_time_rate
+    -- grain: purchase_month, customer_state
+  |{class: code; shape: code; style.font-size: 19}
+}
+
+h10: "10. Definition (dbt/models/docs.md, blocks purchase_date and on_time_rate)" {
+  class: zone
+  label.near: outside-top-left
+  c: |md
+    purchase_date: business time, shifted by one constant; every date in the marts is a purchase date, never a processing time.
+
+
+    On-time rate: the share of `delivered` orders with `date(order_delivered_customer_date) <= date(order_estimated_delivery_date)`. A delivered order without a delivery date counts as delivered and not on time. The denominator is `delivered` orders only.
+  | {class: code}
+}
+
+readers: "Read by" {
+  class: zone
+  label.near: outside-top-right
+  sup1: "Superset chart on_time_by_month\nmart_delivery_sla, x axis purchase_month, metric on_time_rate" {class: consumer}
+  sup2: "Superset chart kpi_on_time\nfct_orders, filter on purchase_date, metric on_time_rate" {class: consumer}
+  graf: "Grafana panel Delivery SLA by state\nfct_orders, grouped by customer_state, no date axis" {class: consumer}
+}
+
+h1 -> h2: "replayer (load, then events)" {class: [flow; hop]}
+h2 -> h3: "Debezium shop-connector (WAL, pgoutput)" {class: [flow; hop]}
+h3 -> h4: "spark-bronze stream (bronze_cdc_ingest)" {class: [flow; hop]}
+h4 -> h5: "silver_upsert (Spark MERGE)" {class: [flow; hop]}
+h5 -> h6: "dbt on Trino" {class: [flow; hop]}
+h6 -> h7: "dbt on Trino" {class: [flow; hop]}
+h7 -> h8: "dbt on Trino" {class: [flow; hop]}
+h8 -> h9: "dbt on Trino" {class: [flow; hop]}
+h9 -> h10: "definition of the metric" {class: [flow; hop]}
+h9 -> readers.sup1 {class: flow}
+h8 -> readers.sup2 {class: flow}
+h8 -> readers.graf {class: flow}

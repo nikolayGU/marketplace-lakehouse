@@ -88,6 +88,7 @@ First run:
 
 ```
 make secrets         # .env with generated passwords; on an existing .env it only appends missing keys; REPLAY_DATA=sample skips the download
+sed -i 's/^REPLAY_DATA=.*/REPLAY_DATA=sample/' .env   # optional: the sample slice in data/sample
 make data            # download Olist into data/raw (not needed with REPLAY_DATA=sample)
 make bootstrap       # start, migrate, connector, replay-load, verify, protect; safe to re-run
 ```
@@ -178,7 +179,7 @@ Run on 2026-11-21 with 20 containers up: `make down` took 12 s and left the seve
 `make down` began, `make verify-fast` ended `verify ok`, `spark-bronze` logged
 `Resuming at batch 183` and every DAG kept its pause state. After such a restart
 `ContainerRestarting` fires for every container until the rule's 15-minute window has passed,
-because each start time changed (`docs/runbooks/containers.md`): in this run for 13 minutes,
+because each start time changed ([containers](docs/runbooks/containers.md)): in this run for 13 minutes,
 then no alert was left. The gauges that `dq_checks` sends are gone until its next run
 (statsd-exporter starts empty), so the `absent` forms of `DqChecksStale` and `FreshnessAbove15m`
 stay pending until then: in this run for 8 minutes, without firing. They fire if that run ends
@@ -402,7 +403,10 @@ then it can be undropped (below).
 catalog at once and, unless `purgeRequested=false`, its whole location is deleted at once too.
 All of it is on the blast-radius list.
 
-Protection. `scripts/lakekeeper/protect.sh` set `protected` on all 9 bronze and silver tables.
+Protection. `scripts/lakekeeper/protect.sh` sets `protected` on every bronze and silver table that
+exists when it runs: 9 after `make bootstrap`. `silver.orders_per_minute` appears only with profile
+`stateful`, after that step, and stays unprotected until the script runs again (on the reference
+stand it ran on 2026-12-08, all 10 are protected since).
 Lakekeeper then answers a drop of any of them with 409 before anything is deleted, Spark
 `DROP ... PURGE` included; commits are not affected. Run it again when a new bronze or silver table
 appears or a table is re-registered (it comes back unprotected); it only sets the flag and reads it
@@ -468,9 +472,9 @@ docker compose --env-file .env -f docker/compose.yaml --profile bi up -d --force
 ```
 
 Relative time: `superset_config.py` sets the relative start and end from `SUPERSET_DATA_ANCHOR`
-(default `2026-07-01`, the first day of the month of the latest order), so "Last quarter" counts
-from the data, not from today. After a replay moves the data end into a later month, set it in
-`.env` and recreate `superset` and `superset-mcp`; this changes the stand, so ask first.
+(default `2026-07-01`, the first day of the month of the latest order on this stand), so "Last
+quarter" counts from the data, not from today. After a new load (it shifts every date) or a replay
+moves the data end to a later month, set `.env`, recreate `superset` and `superset-mcp`; ask first.
 
 Restart `superset` after editing `superset_config.py` (`make up` does not recreate it).
 
@@ -568,10 +572,28 @@ DAGs live in `airflow/dags/`; their shared code is `airflow/dags/lakehouse/`, wh
 | `iceberg_orphans` | weekly; each task 60 min, the run 4 h | `remove_orphan_files` of silver, gold and bronze metadata; a dry run unless the run has `{"dry_run": false}` |
 
 One silver writer. While `silver_upsert` is unpaused, `make silver` and `make verify` must not
-run: two processes on one checkpoint (`make verify` refuses while the scheduler runs). For a
-manual merge: `airflow dags pause silver_upsert` in the scheduler container, wait until its
-running `merge` ends, `make silver`, then `airflow dags unpause silver_upsert`. The first run from
-Airflow continues from the checkpoint of the last `make silver`.
+run: two processes on one checkpoint (both refuse while the scheduler runs). Out of schedule, use
+`airflow dags trigger silver_upsert`. Manual merge: pause the DAGs below and wait until none of
+them has a running run, stop the scheduler, `make silver`, start the scheduler, unpause, then
+trigger `dbt_build` once. Tasks run inside the scheduler container (LocalExecutor, ADR-011), so
+the stop breaks a running `dbt_build`, which has no retries. A merge by `make silver` publishes no
+Asset event and leaves the Variable `silver_upsert_last_bronze_snapshot` behind, so the next
+`silver_upsert` run merges again before gold is rebuilt; the trigger rebuilds it at once. It writes
+silver: ask first.
+
+```
+COMPOSE="docker compose --env-file .env -f docker/compose.yaml"
+af() { $COMPOSE exec -T airflow-scheduler airflow "$@"; }
+for d in silver_upsert dbt_build dq_checks; do af dags pause "$d"; done
+for d in silver_upsert dbt_build dq_checks iceberg_maintenance; do af dags list-runs "$d" --state running; done  # empty
+$COMPOSE stop airflow-scheduler
+make silver
+$COMPOSE start airflow-scheduler
+for d in dbt_build dq_checks silver_upsert; do af dags unpause "$d"; done
+af dags trigger dbt_build
+```
+
+The first Airflow run continues from the last `make silver` checkpoint.
 
 A paused `dbt_build` loses Asset events. Airflow 3.3 queues no Asset event for a DAG that is paused
 (`airflow/assets/manager.py:354` in the Airflow image) and does not replay it on unpause: on
@@ -669,6 +691,15 @@ Nothing watches the watcher: when Prometheus itself is down, no rule is evaluate
 alerting set up (`provisioning/alerting` is empty) and nothing is delivered anywhere. After a host
 sleep or a Docker restart run `make report`: it lists project containers that are down although
 their restart policy is `unless-stopped`.
+
+Every rule carries a `severity` label, `page` or `warn` (`observability/prometheus/alerts.yml`).
+Five rules are `page`: `ConnectorNotRunning`, `SlotWalRetainedHigh`, both `SparkNoBatch5m` rules
+and `SparkRestartLoop`, all on the path into bronze. The other 11 are `warn`, two of them on that
+path too (`SlotWalHeldIdle`, `CdcStalledSourceWrites`); the rest watch silver, gold, DAGs,
+containers and scraping. No document states a criterion for the split. The label routes nothing
+(no Alertmanager, see above): it shows on the Prometheus alerts page, in the `ALERTS` series and
+in the "Firing alerts" panel (`observability/grafana/dashboards/pipeline-health.json:57`). Who
+reacts to `page` and how fast is not written in the repo.
 
 | Alert | Expression | `for` | Why this threshold |
 |---|---|---|---|
@@ -808,12 +839,12 @@ table directory, not a string prefix: [evidence](docs/evidence.md#first-live-run
 
 ## CI
 
-`.github/workflows/ci.yml`, on every pull request and push to main; a newer push to the same
-branch cancels the older pull request run.
+`.github/workflows/ci.yml` and `handbook.yml` (`cd handbook && ./build.sh --check`, the site as an
+artifact), on every pull request and push to main; a newer push cancels the older pull request run.
 
 | Job | What it does |
 |---|---|
-| `lint-and-test` | Temurin 17, `uv sync --locked`, ruff, `bash -n` on shell scripts, mypy, yamllint, sqlfluff, `dbt parse`, `pytest tests/unit`, compose config, gitleaks |
+| `lint-and-test` | Temurin 17, `uv sync --locked`, ruff, `bash -n` and `shellcheck` on shell scripts, mypy, yamllint, sqlfluff, `dbt parse`, `pytest tests/unit`, the reconcile queries of the source side against a throwaway Postgres service (`tests/unit/test_reconcile_postgres.py`, `FAIL_ON_SKIP=1`), compose config, gitleaks |
 | `hadolint` | one run per Dockerfile (a test compares the matrix with `find`), fails on warning and above; accepted findings sit in the Dockerfile as `# hadolint ignore=` with the reason |
 | `alerts-test` | `make alerts-test` (promtool, pinned Prometheus image) |
 | `spark-tests` | builds `lakehouse/spark:ci` and runs `make test-spark SPARK_IMAGE=lakehouse/spark:ci`; `FAIL_ON_SKIP=1` (`tests/unit/conftest.py`) turns any skip into a failure |
@@ -824,7 +855,7 @@ Every job here and the smoke job run on `ubuntu-24.04`, so a new Ubuntu release 
 Java reach CI only with a commit, though GitHub still updates the image under the label
 (`Version:` in the job log) (on `ubuntu-26.04`, Java 25, the SparkSession tests fail with
 `getSubject is not supported`). `setup-uv` installs uv 0.12.17; nothing ties it to the uv on
-the host, so a host upgrade needs the same `version` change in both workflows.
+the host, so a host upgrade needs the same `version` change in all three workflows.
 `actions/checkout` leaves no git credentials behind (`persist-credentials: false`).
 
 `.github/workflows/smoke.yml` (on demand and weekly, Monday 03:00 UTC while the repository is active:
@@ -875,14 +906,14 @@ every scenario is in [docs/failure-scenarios.md](docs/failure-scenarios.md). `br
 
 | Alert | Runbook |
 |---|---|
-| `ConnectorNotRunning`, `CdcStalledSourceWrites` | `docs/runbooks/connector-failed.md` |
-| `SlotWalRetainedHigh`, `SlotWalHeldIdle` | `docs/runbooks/slot-wal-growth.md` |
-| `SparkNoBatch5m`, `SparkRestartLoop` | `docs/runbooks/spark-stalled.md` |
-| `FreshnessAbove15m` | `docs/runbooks/freshness.md` |
-| `DqChecksStale`, `SilverGoldNotCompared`, `GoldStaleAtRest` | `docs/runbooks/dq-checks.md` |
-| `ScrapeTargetDown`, `ContainerRestarting` | `docs/runbooks/containers.md` |
-| `AirflowDagFailed` | `docs/runbooks/airflow-dag-failed.md` |
-| Disk full | `docs/runbooks/disk-full.md` |
+| `ConnectorNotRunning`, `CdcStalledSourceWrites` | [`docs/runbooks/connector-failed.md`](docs/runbooks/connector-failed.md) |
+| `SlotWalRetainedHigh`, `SlotWalHeldIdle` | [`docs/runbooks/slot-wal-growth.md`](docs/runbooks/slot-wal-growth.md) |
+| `SparkNoBatch5m`, `SparkRestartLoop` | [`docs/runbooks/spark-stalled.md`](docs/runbooks/spark-stalled.md) |
+| `FreshnessAbove15m` | [`docs/runbooks/freshness.md`](docs/runbooks/freshness.md) |
+| `DqChecksStale`, `SilverGoldNotCompared`, `GoldStaleAtRest` | [`docs/runbooks/dq-checks.md`](docs/runbooks/dq-checks.md) |
+| `ScrapeTargetDown`, `ContainerRestarting` | [`docs/runbooks/containers.md`](docs/runbooks/containers.md) |
+| `AirflowDagFailed` | [`docs/runbooks/airflow-dag-failed.md`](docs/runbooks/airflow-dag-failed.md) |
+| Disk full | [`docs/runbooks/disk-full.md`](docs/runbooks/disk-full.md) |
 | Reset everything | `make nuke` (asks for confirmation; deletes volumes, checkpoints, data) |
 
 ## Backup

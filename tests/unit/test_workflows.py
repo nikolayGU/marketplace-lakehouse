@@ -144,7 +144,7 @@ def test_setup_uv_installs_the_pinned_uv() -> None:
     # Without a version setup-uv takes the latest uv; this is the one that writes uv.lock.
     steps = _steps_using("astral-sh/setup-uv@")
 
-    assert len(steps) == 2
+    assert len(steps) == 3
     for step in steps:
         assert step.get("with", {}).get("version") == "0.12.17", step["uses"]
 
@@ -212,3 +212,79 @@ def test_lint_and_test_runs_every_check_it_claims() -> None:
         assert covering, f"{name} is not run by lint-and-test"
         for step in covering:
             assert step.get("env", {}).get("FAIL_ON_SKIP") == "1", name
+
+
+def _handbook() -> dict[Any, Any]:
+    return dict(yaml.safe_load((WORKFLOWS / "handbook.yml").read_text()))
+
+
+def test_handbook_builds_on_every_pull_request_and_push_to_main_without_a_path_filter() -> None:
+    # Pages cite lines of the root documents, so any file can break the handbook.
+    handbook = _handbook()
+    triggers = handbook[True]  # PyYAML reads the key `on` as True
+
+    assert handbook["name"] == "handbook"
+    assert set(triggers) == {"pull_request", "push"}
+    assert triggers["push"] == {"branches": ["main"]}
+    for event in ("pull_request", "push"):
+        spec = triggers[event] or {}
+        assert "paths" not in spec and "paths-ignore" not in spec, event
+
+
+def test_handbook_is_read_only_and_cancels_superseded_pull_request_runs() -> None:
+    handbook = _handbook()
+    ci = yaml.safe_load((WORKFLOWS / "ci.yml").read_text())
+
+    assert handbook["permissions"] == {"contents": "read"}
+    assert handbook["concurrency"]["group"] == "handbook-${{ github.ref }}"
+    assert (
+        handbook["concurrency"]["cancel-in-progress"] == (ci["concurrency"]["cancel-in-progress"])
+    )
+
+
+def test_handbook_checks_the_site_with_full_history_and_keeps_it_as_an_artifact() -> None:
+    handbook = _handbook()
+
+    assert len(handbook["jobs"]) == 1
+    job = next(iter(handbook["jobs"].values()))
+    assert job["runs-on"] == "ubuntu-24.04"
+    assert isinstance(job["timeout-minutes"], int)
+    steps = job["steps"]
+    for step in steps:
+        for key in ("if", "continue-on-error"):
+            assert key not in step, f"{key} on a handbook step: {step}"
+
+    checkout = [s for s in steps if str(s.get("uses", "")).startswith("actions/checkout@")]
+    assert len(checkout) == 1
+    # test_guides.py checks sample commits with git cat-file -e.
+    assert checkout[0]["with"] == {"fetch-depth": 0, "persist-credentials": False}
+
+    build = [i for i, s in enumerate(steps) if "./build.sh --check" in str(s.get("run", ""))]
+    upload = [i for i, s in enumerate(steps) if str(s.get("uses", "")).startswith("actions/upload")]
+    assert len(build) == 1 and len(upload) == 1
+    assert build[0] < upload[0]
+    assert "cd handbook" in steps[build[0]]["run"] or steps[build[0]].get("working-directory") == (
+        "handbook"
+    )
+    assert steps[upload[0]]["with"] == {
+        "name": "handbook-site",
+        "path": "handbook/site",
+        "if-no-files-found": "error",
+    }
+
+
+def test_handbook_uses_the_same_action_commits_as_the_other_workflows() -> None:
+    def pins(name: str) -> dict[str, str]:
+        text = (WORKFLOWS / name).read_text()
+        found = re.findall(r"uses:\s*(\S+)@([0-9a-f]{40}) # (v\S+)", text)
+        return {action: f"{sha} {version}" for action, sha, version in found}
+
+    handbook = pins("handbook.yml")
+    others = {**pins("smoke.yml"), **pins("ci.yml")}
+
+    assert set(handbook) == {"actions/checkout", "astral-sh/setup-uv", "actions/upload-artifact"}
+    for action, pin in handbook.items():
+        assert others[action] == pin, action
+    steps = next(iter(_handbook()["jobs"].values()))["steps"]
+    uv = [s for s in steps if "setup-uv" in str(s.get("uses"))]
+    assert uv[0]["with"] == {"python-version": "3.12", "version": "0.12.17"}

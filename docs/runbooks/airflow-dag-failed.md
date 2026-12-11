@@ -25,13 +25,20 @@ Prometheus starts (and after a host sleep) is not caught; it is visible in Airfl
    `Up` is a live writer, wait for it; `Exited` is a leftover, and `docker rm` is for the owner to
    approve, never `rm -f` on an `Up` one. `Process timed out` followed by `NotFound: No such
    container` is a task timeout, not a second error. Details: "Timeouts" in
-   `../../OPERATIONS.md#airflow`. The task retries once after one minute; a run that recovers
-   by the retry does not fire this alert (it shows as `try_number` 2).
+   [OPERATIONS, Airflow](../../OPERATIONS.md#airflow). The task retries once after one minute;
+   a run that recovers by the retry does not fire this alert (it shows as `try_number` 2).
 4. `dbt_build`: the task log names the failing test (`Failure in test <name>`). `dbt build` skips
-   the children of a failed test, and the marts keep their previous snapshot. Remove the cause,
-   then `airflow dags trigger dbt_build`; the task has no retries.
+   the children of a failed test. The model of the failed test is already rebuilt, because `dbt build`
+   writes a model before it runs its tests (`docs/failure-scenarios.md:432` (`rebuilt`)); only its
+   children keep the previous snapshot. A failed test on `fct_orders` leaves the new `fct_orders`
+   (the Superset dataset reads it) beside the old `fct_order_items`, `mart_daily_sales`,
+   `mart_delivery_sla` and `mart_seller_performance`, which all select from it. Which marts were
+   rebuilt: `select committed_at from gold."<table>$snapshots" order by 1 desc limit 3` through
+   `lake_ro`; a skipped mart has no new snapshot. Checked 2026-12-11 on `fct_orders`: three rows
+   (the newest `2026-11-20 20:28:20 UTC`), the data stands while the replay is not running. Remove
+   the cause, then `airflow dags trigger dbt_build`; the task has no retries.
 5. `dq_checks`: a red task is a verdict or a failed query, not a Prometheus problem. Go to
-   `dq-checks.md`; how to read each red task is in
+   [`dq-checks.md`](dq-checks.md); how to read each red task is in
    [A red dq_checks task](dq-checks.md#a-red-dq_checks-task).
 6. `iceberg_maintenance`, `iceberg_orphans`: read the task log; these DAGs use the pools
    `lake_writers` (shared with `silver_upsert`) and `gold_writers` (shared with `dbt_build`). Do not run `expire_snapshots`,

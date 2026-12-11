@@ -1,0 +1,197 @@
+direction: right
+
+# The last title paragraph is non-breaking spaces. The d2 tool measures the title text narrower than
+# a browser draws it and the nested title svg clips the overflow; the blank line sets the width.
+title: |md
+  # Gold layer: dimensions, facts and marts, keys and relations
+
+  Level: logical data model of the dbt gold tables; staging and intermediate views are not shown.
+
+  Keys and relations are checked by dbt tests (unique, relationships) and joins,
+
+  not declared as constraints in Iceberg.
+
+                                                                                                                                                                                                                                                                                             
+| {near: top-center; style.font-size: 28}
+
+dims: "Dimensions" {
+  class: group
+  style.font-size: 32
+  dim_customers: {
+    shape: sql_table
+    style.font-size: 24
+    customer_unique_id: "" {constraint: primary_key}
+    customer_zip_code_prefix: ""
+    customer_city: ""
+    customer_state: ""
+    orders_count: ""
+    first_order_ts: ""
+    last_order_ts: ""
+    is_repeat: boolean
+  }
+  dim_products: {
+    shape: sql_table
+    style.font-size: 24
+    product_id: "" {constraint: primary_key}
+    product_category_name: "" {constraint: foreign_key}
+    product_name_length: ""
+    product_description_length: ""
+    product_photos_qty: ""
+    product_weight_g: ""
+    product_length_cm: ""
+    product_height_cm: ""
+    product_width_cm: ""
+    product_category: ""
+  }
+  dim_sellers: {
+    shape: sql_table
+    style.font-size: 24
+    seller_id: "" {constraint: primary_key}
+    seller_zip_code_prefix: ""
+    seller_city: ""
+    seller_state: ""
+  }
+  category_translation: {
+    shape: sql_table
+    style.font-size: 24
+    product_category_name: varchar {constraint: primary_key}
+    product_category_name_english: varchar
+  }
+}
+
+facts: "Facts" {
+  class: group
+  style.font-size: 32
+  fct_orders: {
+    shape: sql_table
+    style.font-size: 24
+    order_id: "" {constraint: primary_key}
+    customer_id: ""
+    customer_unique_id: "" {constraint: foreign_key}
+    customer_city: ""
+    customer_state: ""
+    order_status: ""
+    order_purchase_timestamp: ""
+    order_approved_at: ""
+    order_delivered_carrier_date: ""
+    order_delivered_customer_date: ""
+    order_estimated_delivery_date: ""
+    items_count: ""
+    items_value: ""
+    freight_value: ""
+    payment_value: ""
+    payment_installments_max: ""
+    purchase_date: date
+    is_delivered: boolean
+    is_canceled: boolean
+    delivery_days: ""
+    is_late: boolean
+    updated_at: ""
+  }
+  fct_order_items: {
+    shape: sql_table
+    style.font-size: 24
+    order_id: "" {constraint: [primary_key; foreign_key]}
+    order_item_id: "" {constraint: primary_key}
+    product_id: "" {constraint: foreign_key}
+    seller_id: "" {constraint: foreign_key}
+    shipping_limit_date: ""
+    price: ""
+    freight_value: ""
+    is_deleted: ""
+    order_status: ""
+    purchase_date: ""
+    customer_state: ""
+    product_category: ""
+    seller_state: ""
+    updated_at: ""
+  }
+}
+
+marts: "Marts" {
+  class: group
+  style.font-size: 32
+  mart_daily_sales: {
+    shape: sql_table
+    style.font-size: 24
+    purchase_date: "" {constraint: primary_key}
+    seller_state: "" {constraint: primary_key}
+    orders_count: ""
+    canceled_orders: ""
+    source_updated_at: ""
+    items_count: ""
+    gmv: ""
+    freight_value: ""
+    canceled_gmv: ""
+  }
+  mart_delivery_sla: {
+    shape: sql_table
+    style.font-size: 24
+    purchase_month: "" {constraint: primary_key}
+    customer_state: "" {constraint: primary_key}
+    delivered_orders: ""
+    on_time_orders: ""
+    on_time_rate: ""
+    avg_delivery_days: ""
+    p90_delivery_days: ""
+  }
+  mart_seller_performance: {
+    shape: sql_table
+    style.font-size: 24
+    seller_id: "" {constraint: primary_key}
+    purchase_month: "" {constraint: primary_key}
+    orders_count: ""
+    avg_review_score: ""
+    gmv: ""
+    late_rate: ""
+    cancellation_rate: ""
+  }
+}
+
+note: "Marts are built from facts\n- mart_daily_sales: fct_orders and fct_order_items\n- mart_delivery_sla: fct_orders\n- mart_seller_performance: fct_orders, fct_order_items and silver reviews\n\nMart keys are the grain, tested unique.\nNo foreign key is tested on marts." {class: note; style.font-size: 26}
+
+facts.fct_orders.customer_unique_id <-> dims.dim_customers.customer_unique_id: "person places orders" {
+  style.stroke-dash: 4
+  style.stroke-width: 3
+  style.font-size: 24
+  source-arrowhead: {shape: cf-many-required}
+  target-arrowhead: {shape: cf-one-required}
+}
+facts.fct_order_items.order_id <-> facts.fct_orders.order_id: "order has items" {
+  style.stroke-dash: 4
+  style.stroke-width: 3
+  style.font-size: 24
+  source-arrowhead: {shape: cf-many}
+  target-arrowhead: {shape: cf-one}
+}
+facts.fct_order_items.product_id <-> dims.dim_products.product_id: "product is sold in items" {
+  style.stroke-dash: 4
+  style.stroke-width: 3
+  style.font-size: 24
+  source-arrowhead: {shape: cf-many}
+  target-arrowhead: {shape: cf-one}
+}
+facts.fct_order_items.seller_id <-> dims.dim_sellers.seller_id: "seller sells items" {
+  style.stroke-dash: 4
+  style.stroke-width: 3
+  style.font-size: 24
+  source-arrowhead: {shape: cf-many}
+  target-arrowhead: {shape: cf-one}
+}
+dims.dim_products.product_category_name <-> dims.category_translation.product_category_name: "category is translated" {
+  style.stroke-dash: 4
+  style.stroke-width: 3
+  style.font-size: 24
+  source-arrowhead: {shape: cf-many}
+  target-arrowhead: {shape: cf-one}
+}
+
+legend: "Legend" {
+  class: legendbox
+  grid-columns: 1
+  a: "PK: key tested unique by dbt (grain of the table)" {shape: text; style.font-size: 22}
+  b: "FK: relation tested by dbt or joined in SQL, not an Iceberg constraint" {shape: text; style.font-size: 22}
+  c: "dashed line: logical relation; crow's foot on the many side; circle: zero children not excluded" {shape: text; style.font-size: 22}
+  d: "one, required: tested for every row. one, optional: left join, tested only for live items where a test exists" {shape: text; style.font-size: 22}
+  e: "category_translation is a dbt seed (lookup data); marts are tables built from facts" {shape: text; style.font-size: 22}
+}

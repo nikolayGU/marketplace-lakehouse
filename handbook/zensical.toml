@@ -1,0 +1,226 @@
+[project]
+site_url = ""
+site_name = "Marketplace Lakehouse: справочник"
+site_dir = "site/ru"
+# Pages are built from the staging tree of this language made by tools/stage.py (build.sh runs it first).
+# zensical.toml and zensical.en.toml differ only in site_name, site_dir, docs_dir, theme.language and nav labels.
+docs_dir = ".cache/stage/ru"
+use_directory_urls = false
+
+nav = [
+  { "Главная" = "index.md" },
+  { "С чего начать" = [
+    "start/index.md",
+    { "Что это за платформа" = "start/what-is-this.md" },
+    { "Архитектура за 5 минут" = "start/architecture-in-5-minutes.md" },
+    { "Первый запуск" = "start/first-run.md" },
+    { "Глоссарий" = "start/glossary.md" },
+  ] },
+  { "Учебный маршрут" = [
+    "learn/index.md",
+    "learn/01-platform.md",
+    "learn/02-source.md",
+    "learn/03-cdc.md",
+    "learn/04-kafka.md",
+    "learn/05-spark-bronze.md",
+    "learn/06-iceberg.md",
+    "learn/07-silver.md",
+    "learn/08-checks.md",
+    "learn/09-downstream.md",
+    "learn/10-failure.md",
+  ] },
+  { "Маршруты по ролям" = [
+    "roles/index.md",
+    { "Ученик" = "roles/student.md" },
+    { "Аналитик" = "roles/analyst.md" },
+    { "Инженер данных" = "roles/data-engineer.md" },
+    { "Платформа и DevOps" = "roles/platform.md" },
+    { "Бизнес-аналитик" = "roles/business-analyst.md" },
+    { "Новичок" = "roles/newcomer.md" },
+  ] },
+  { "Руководства" = [
+    "guides/index.md",
+    "guides/change-process.md",
+    "guides/query-gold.md",
+    "guides/add-source-table.md",
+    "guides/add-column.md",
+    "guides/add-dbt-model.md",
+    "guides/add-dag.md",
+    "guides/add-alert.md",
+    "guides/add-quality-check.md",
+    "guides/change-handbook.md",
+    "guides/upgrade-component.md",
+    "guides/rotate-secret.md",
+  ] },
+  { "Архитектура" = [
+    "architecture/index.md",
+    "architecture/goals-constraints.md",
+    "architecture/context.md",
+    "architecture/strategy.md",
+    "architecture/building-blocks.md",
+    "architecture/runtime.md",
+    "architecture/deployment.md",
+    "architecture/concepts.md",
+    "architecture/decisions.md",
+    "architecture/docs-as-code.md",
+    "architecture/quality.md",
+    "architecture/risks.md",
+    { "ARCHITECTURE.md" = "repo/ARCHITECTURE.md" },
+    { "DECISIONS.md" = "repo/DECISIONS.md" },
+  ] },
+  { "Справочник данных" = [
+    "data/index.md",
+    "data/erd.md",
+    "data/metrics.md",
+    "data/dashboard.md",
+    "data/caveats.md",
+    "data/lineage.md",
+    { "Словарь колонок" = "reference/columns.md" },
+    { "Каталог gold" = "reference/gold-catalog.md" },
+    { "Контракты данных" = "reference/contracts.md" },
+    { "Документация dbt и lineage колонок" = "reference/dbt-docs.md" },
+  ] },
+  { "Эксплуатация" = [
+    "operations/index.md",
+    "operations/on-call.md",
+    { "OPERATIONS.md" = "repo/OPERATIONS.md" },
+    { "Алерты" = "reference/alerts.md" },
+    { "Сценарии отказов" = "repo/docs/failure-scenarios.md" },
+  ] },
+  { "Справочник по инженерии" = [
+    "engineering/index.md",
+    "engineering/repo-map.md",
+    "engineering/dags.md",
+    "engineering/make-commands.md",
+    "engineering/ports-profiles.md",
+    "engineering/tests.md",
+    "engineering/conventions.md",
+  ] },
+  { "Доказательства" = [
+    { "Доказательства и замеры" = "repo/docs/evidence.md" },
+    { "Заметки к собеседованию" = "repo/docs/interview-notes.md" },
+  ] },
+  { "Схемы" = [
+    "diagrams/index.md",
+  ] },
+]
+
+# Zensical loads Mermaid from a CDN unless a global `mermaid` exists: the vendored file
+# (fetched by tools/fetch.sh) defines it, so diagrams render offline. Order matters.
+extra_javascript = [
+  "assets/vendor/mermaid.min.js",
+  "assets/vendor/bpmn-viewer.production.min.js",
+  "assets/js/bpmn-init.js",
+  "assets/js/diagram-scroll.js",
+  "assets/js/lang-switch.js",
+]
+
+# Table-cell code wrapping and the frame of scrollable diagrams (docs/assets/css/extra.css).
+extra_css = ["assets/css/extra.css"]
+
+# Language switcher in the header. The links are relative to the site root; lang-switch.js
+# turns them into links to the same page, without it they lead to the other language's home.
+[project.extra]
+alternate = [
+  { name = "Русский", link = "../ru/index.html", lang = "ru" },
+  { name = "English", link = "../en/index.html", lang = "en" },
+]
+
+# Missing targets are caught by lychee on the built site; anchors stay validated by Zensical.
+# Mirrored documents show links to files that are not in the site as text (tools/stage.py).
+[project.validation]
+not_found = "ignore"
+
+[project.theme]
+# variant = "classic"
+# custom_dir = "overrides"
+# favicon = "images/favicon.png"
+language = "ru"
+font = false
+features = [
+  "announce.dismiss",
+  # "content.action.edit",
+  # "content.action.view",
+  "content.code.annotate",
+  "content.code.copy",
+  "content.code.select",
+  "content.footnote.tooltips",
+  "content.tabs.link",
+  "content.tooltips",
+  # "header.autohide",
+  # "navigation.expand",
+  "navigation.footer",
+  "navigation.indexes",
+  "navigation.instant",
+  "navigation.instant.prefetch",
+  # "navigation.instant.progress",
+  "navigation.path",
+  # "navigation.prune",
+  "navigation.sections",
+  # "navigation.tabs",
+  # "navigation.tabs.sticky",
+  "navigation.top",
+  "navigation.tracking",
+  "search.highlight",
+  # "toc.follow",
+  # "toc.integrate",
+]
+
+# logo = "assets/logo.png"
+
+# [project.theme.icon]
+# logo = "lucide/smile"
+
+# [project.theme.font]
+# text = "Inter"
+# code = "Jetbrains Mono"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme)"
+toggle.icon = "lucide/sun-moon"
+toggle.name = "Светлая тема"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+toggle.icon = "lucide/sun"
+toggle.name = "Тёмная тема"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+toggle.icon = "lucide/moon"
+toggle.name = "Как в системе"
+
+[project.markdown_extensions]
+abbr = {}
+admonition = {}
+attr_list = {}
+def_list = {}
+footnotes = {}
+md_in_html = {}
+toc.permalink = true
+# Keep Cyrillic in anchors, like GitHub heading anchors.
+toc.slugify = { object = "pymdownx.slugs.slugify", kwds = { case = "lower" } }
+pymdownx.arithmatex.generic = true
+pymdownx.betterem = {}
+pymdownx.caret = {}
+pymdownx.details = {}
+pymdownx.emoji.emoji_generator = "zensical.extensions.emoji.to_svg"
+pymdownx.emoji.emoji_index = "zensical.extensions.emoji.twemoji"
+pymdownx.highlight.anchor_linenums = true
+pymdownx.highlight.line_spans = "__span"
+pymdownx.highlight.pygments_lang_class = true
+pymdownx.inlinehilite = {}
+pymdownx.keys = {}
+pymdownx.magiclink = {}
+pymdownx.mark = {}
+pymdownx.smartsymbols = {}
+# pymdownx.snippets.base_path = "includes"
+pymdownx.superfences.custom_fences = [
+  { name = "mermaid", class = "mermaid", format = "pymdownx.superfences.fence_code_format" },
+]
+pymdownx.tabbed.alternate_style = true
+pymdownx.tabbed.combine_header_slug = true
+pymdownx.tasklist.custom_checkbox = true
+pymdownx.tilde = {}

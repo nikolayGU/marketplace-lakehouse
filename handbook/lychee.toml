@@ -1,0 +1,14 @@
+# Offline link check of the built site (no network requests).
+offline = true
+no_progress = true
+include_fragments = "anchor-only"
+# The root for the root-relative links Zensical writes (canonical, 404 page) is the site of the
+# language being checked: build.sh passes --root-dir site/<lang> for each language.
+# Mirrored documents show links to process files, .env.example and GitHub Actions as text
+# (tools/stage.py), so nothing is excluded for them.
+# The dbt docs and colibri pages are generated single-file apps: skip them as input files
+# (`exclude` only filters link targets, not the files that are scanned).
+exclude_path = [
+  '(^|/)site/(ru|en)/dbt-docs/',
+  '(^|/)site/(ru|en)/lineage-colibri/',
+]

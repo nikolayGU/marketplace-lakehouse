@@ -34,7 +34,7 @@ memory pressure, is not done (optional; the `make chaos-trino-memory` target is 
 | Superset MCP endpoint | measured | 2026-11-06 15:52 UTC: the MCP service rejects a foreign Host (421) and Origin (403) and answers on loopback (200): [Superset and local access](#superset-and-local-access), [OPERATIONS](../OPERATIONS.md#superset-profile-bi) |
 | Trino access control: `grafana` and `superset` read `lake_ro.gold` only | measured | 2026-10-29 19:15, after a Trino restart: `grafana` selects `lake_ro.gold.fct_orders`; `lake_ro.silver`, catalogs `lake` and `system`, `create table` and `optimize` get Access Denied; `dbt`, `trino`, `airflow` still read `lake.silver.orders`: [Trino access control](#trino-access-control). Residual risks (no authentication): [OPERATIONS](../OPERATIONS.md#access-control) |
 | CI: six jobs | done | `lint-and-test`, `hadolint`, `alerts-test`, `spark-tests`, `airflow-image`, `minio-images` in `ci.yml`; green run [ci 44897525916](../../../actions/runs/44897525916) on HEAD `dbf0a72`, 2026-11-21: [CI and smoke](#ci-and-smoke) |
-| Clean-clone path (`smoke.yml`) | measured | green on 2026-10-29: [run 40907438614](../../../actions/runs/40907438614) (10 min 1 s, HEAD `664a7e6`), [run 40916528470](../../../actions/runs/40916528470) (9 min 14 s, HEAD `f71eab2`) and [run 40934001854](../../../actions/runs/40934001854) (10 min 52 s, HEAD `6ca7224`); latest run [44176185272](../../../actions/runs/44176185272) green, HEAD `a21020a`, 2026-11-17 |
+| Clean-clone path (`smoke.yml`) | measured | green on 2026-10-29: [run 40907438614](../../../actions/runs/40907438614) (10 min 1 s, HEAD `664a7e6`), [run 40916528470](../../../actions/runs/40916528470) (9 min 14 s, HEAD `f71eab2`) and [run 40934001854](../../../actions/runs/40934001854) (10 min 52 s, HEAD `6ca7224`); latest run [47824474034](../../../actions/runs/47824474034) green, HEAD `b969e2f`, 2026-12-07 |
 | Performance numbers | measured | 2026-11-21 11:15 UTC: [Performance on the laptop](#performance-on-the-laptop) |
 | `iceberg_orphans` on its weekly schedule | not done (paused by decision, ADR-025) | [not proven yet](#not-proven-yet) |
 | `rewrite-position-deletes` on `silver.orders` | not done (failed on 2026-10-23, the scheduled run skipped it since) | [not proven yet](#not-proven-yet) |
@@ -350,7 +350,7 @@ Schedule: `.github/workflows/smoke.yml` runs on `workflow_dispatch` and on the c
 (Monday 03:00 UTC), back since the first green run. Weekly while the repository is active: GitHub
 pauses scheduled workflows in a public repository after 60 days without activity (GitHub docs,
 "Disabling and enabling a workflow"), so after the freeze the schedule stops by itself and the last
-green run stays the record: [smoke 44176185272](../../../actions/runs/44176185272), 2026-11-17. Its
+green run stays the record; as of 2026-12-11 it is [smoke 47824474034](../../../actions/runs/47824474034), 2026-12-07. Its
 scheduled runs were green: [smoke 41430931906](../../../actions/runs/41430931906) on 2026-11-02 (HEAD
 `4b65cd7`) and [smoke 42606043447](../../../actions/runs/42606043447) on 2026-11-09 (HEAD `4169df6`).
 

@@ -1,0 +1,28 @@
+# Language of every own page (handbook/docs/**/*.md), used by tools/stage.py.
+# Patterns are matched against the path inside handbook/docs/. `*` stays inside one folder,
+# `**` crosses folders. The first matching rule wins; a page without a match fails the build.
+# A translation sits next to the page as `x.ru.md` or `x.en.md`; the language below is the
+# language of the plain `x.md`.
+
+[[pages]]
+language = "en"
+patterns = ["diagrams/*/facts.md", "diagrams/_icons/**"]
+
+[[pages]]
+language = "ru"
+patterns = ["start/**", "learn/**", "roles/**", "diagrams/index.md", "index.md"]
+
+[[pages]]
+language = "en"
+patterns = [
+  "architecture/**",
+  "data/**",
+  "operations/**",
+  "engineering/**",
+  "guides/**",
+  "reference/**",
+]
+
+# Pages that live in one language by design: they never get the "only in <language>" note.
+[single_language]
+patterns = ["diagrams/*/facts.md", "diagrams/_icons/**"]

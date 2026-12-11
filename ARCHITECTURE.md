@@ -15,7 +15,7 @@ block and re-export the SVG; the command is under the block.
 
 ```mermaid
 flowchart TB
-  RP["oltp_replayer<br/>(host, bursts)"] --> PG[("PostgreSQL<br/>schema shop")]
+  RP["replayer<br/>(host, bursts)"] --> PG[("PostgreSQL<br/>schema shop")]
   PG -- "WAL, slot shop_slot" --> DBZ["Debezium<br/>(Kafka Connect)"]
   DBZ --> K[["Kafka<br/>oltp.shop.*, 3 partitions"]]
   K --> SB["Spark bronze_cdc_ingest<br/>micro-batch 20 s"]
@@ -67,8 +67,9 @@ docker run --rm -v "$T:/in" -v "$PWD/docs/img:/out" minlag/mermaid-cli:11.4.2 \
 
 ## Data flow
 
-1. `oltp_replayer` loads the Olist dataset into PostgreSQL schema `shop` with all timestamps
-   shifted so the last day of the dataset is "today". 80% of history is bulk-loaded; the
+1. The replayer (package `replayer` in `oltp/`, run on the host; `make replay-live` runs it as the
+   compose service `oltp-replayer`) loads the Olist dataset into PostgreSQL schema `shop` with all
+   timestamps shifted so the last day of the dataset is "today". 80% of history is bulk-loaded; the
    remaining 20% is replayed on a virtual clock (`REPLAY_SPEED`, e.g. one day per 30 s) as real
    INSERT / UPDATE / DELETE statements: order created, approved, shipped, delivered, canceled,
    review added or removed. Knobs inject late updates, duplicate updates and a schema change.
@@ -84,7 +85,7 @@ docker run --rm -v "$T:/in" -v "$PWD/docs/img:/out" minlag/mermaid-cli:11.4.2 \
    keeps one row per key (`_last_lsn` descending with nulls last, then `ts_ms`, then `kafka_offset`), sends
    unparsable rows to `silver.quarantine`, and runs `MERGE INTO silver.<table>` per table in a loop,
    updating only where `(t._last_lsn is null or s._last_lsn > t._last_lsn)`
-   (`streaming/spark_jobs/silver_upsert.py:141-158`). Deletes are soft (`_is_deleted = true`).
+   (`streaming/spark_jobs/silver_upsert.py:140-167`). Deletes are soft (`_is_deleted = true`).
    Late events never overwrite newer state. Re-running a batch yields the same result. Bronze
    itself is an at-least-once journal: duplicates there are allowed and measured, silver is where
    the no-duplicates guarantee lives.
@@ -171,7 +172,7 @@ See [DECISIONS.md](DECISIONS.md) (ADR-012, ADR-015) and the next section for wha
 | Data governance | JSON Schema contracts, quarantine, dbt tests and descriptions, soft deletes | schema registry, lineage, catalog of owners, PII handling | contracts in git, reconcile against the source | Avro or Protobuf with a schema registry and compatibility rules; OpenLineage into DataHub or OpenMetadata; PII tags and masking; data contracts with owners |
 | Environments and deploy | one compose stack, CI with lint, tests, Spark tests and a weekly smoke from a clean clone | dev, staging, prod; deploy pipeline; IaC | `make start`, `make bootstrap` | Terraform for the platform, Helm or a managed service per component, promotion through environments, dbt runs per environment |
 | Observability and on-call | Prometheus rules with tests, Grafana, runbooks | alert delivery, log aggregation, SLOs with error budgets | alerts read in the UI (ADR-015) | Alertmanager to PagerDuty or Opsgenie; Loki or a log service; tracing; SLOs on freshness and lag |
-| Backup and disaster recovery | Iceberg snapshots 7 days, one manual copy of `warehouse/`, documented restore gaps; no restore from a copy has ever been drilled | regular backups, a tested restore, RPO and RTO | rebuild from the repo and the dataset (`make nuke && make bootstrap`) | scheduled `pg_dump` or PITR of the catalog DB, object store versioning and cross-region replication, Kafka mirroring (MirrorMaker 2), quarterly restore drills |
+| Backup and disaster recovery | Iceberg snapshots kept until a manual expire run (7-day policy, ADR-025; see [Maintenance](OPERATIONS.md#maintenance)), one manual copy of `warehouse/`, documented restore gaps; no restore from a copy has ever been drilled | regular backups, a tested restore, RPO and RTO | rebuild from the repo and the dataset (`make nuke && make bootstrap`) | scheduled `pg_dump` or PITR of the catalog DB, object store versioning and cross-region replication, Kafka mirroring (MirrorMaker 2), quarterly restore drills |
 | Cost | free, one 16 GB laptop | cost tracking | memory limits per service | right-sized clusters, spot workers for batch, storage lifecycle rules, per-team cost tags |
 
 Version status, checked 2026-11-21: Lakekeeper 0.13.6 is behind 0.15.1, Iceberg 1.11.0 behind 1.12.0,

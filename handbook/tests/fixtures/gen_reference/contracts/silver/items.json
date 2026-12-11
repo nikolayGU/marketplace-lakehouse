@@ -1,0 +1,12 @@
+{
+  "title": "shop.items row",
+  "type": "object",
+  "x-source-table": "shop.items",
+  "x-primary-key": ["item_id", "seq"],
+  "required": ["item_id", "seq"],
+  "properties": {
+    "item_id": {"type": "string", "x-silver-type": "string"},
+    "seq": {"type": "integer", "x-silver-type": "int"},
+    "price": {"type": "number", "x-silver-type": "decimal(10,2)", "minimum": 0, "description": "Unit price"}
+  }
+}

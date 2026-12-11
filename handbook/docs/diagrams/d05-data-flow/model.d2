@@ -1,0 +1,179 @@
+direction: down
+# Content only. Classes come from ../_style/*.d2.
+
+# The last title paragraph is non-breaking spaces. The d2 tool measures the title text narrower than
+# a browser draws it and the nested title svg clips the overflow; the blank line sets the width.
+title: |md
+  # Marketplace lakehouse: medallion data flow, table level
+
+  Which table feeds which, and which component moves the data between zones.
+
+  7 source tables, 7 Kafka topics, 1 bronze table, 7 silver tables plus quarantine,
+
+  17 dbt models (7 staging, 2 intermediate, 8 marts), 2 dashboards.
+
+                                                                                                                                                                                                                                                                                      
+| {near: top-center; class: title}
+
+legend: {
+  near: bottom-center
+  label: Legend
+  class: legendbox
+  grid-columns: 3
+  a: "source table (Postgres)" {class: source}
+  b: "Kafka topic" {class: transport}
+  c: "bronze (raw journal)" {class: bronze}
+  d: "silver (typed, current state)" {class: silver}
+  q: "silver.quarantine (rejects)" {class: reject}
+  e1: "gold staging (views)" {class: gold}
+  e2: "gold intermediate (views, dashed)" {class: goldint}
+  e3: "gold mart or dimension (tables, thick border)" {class: goldmart}
+  f: "consumer (BI dashboard)" {class: consumer}
+  g: "arrow label = who moves the data (shown once per hop)" {style: {opacity: 0; stroke-width: 0; font-size: 18}}
+}
+
+pg: "postgres-oltp, schema shop\n(Postgres, source of truth)" {
+  class: zone
+  label.near: outside-top-left
+  customers: customers {class: source}
+  sellers: sellers {class: source}
+  products: products {class: source}
+  orders: orders {class: source}
+  order_items: order_items {class: source}
+  payments: payments {class: source}
+  reviews: reviews {class: source}
+}
+
+kafka: "Kafka topics\nprefix oltp.shop." {
+  class: zone
+  label.near: outside-top-left
+  customers: oltp.shop.customers {class: transport}
+  sellers: oltp.shop.sellers {class: transport}
+  products: oltp.shop.products {class: transport}
+  orders: oltp.shop.orders {class: transport}
+  order_items: oltp.shop.order_items {class: transport}
+  payments: oltp.shop.payments {class: transport}
+  reviews: oltp.shop.reviews {class: transport}
+}
+
+bronze: "Bronze\ncatalog lake, schema bronze" {
+  class: zone
+  label.near: outside-top-left
+  cdc: "cdc_events\none append-only table\npartitioned by source_table, days(ingest_ts)" {class: bronze}
+}
+
+silver: "Silver\ncatalog lake, schema silver" {
+  class: zone
+  label.near: outside-top-left
+  customers: customers {class: silver}
+  sellers: sellers {class: silver}
+  products: products {class: silver}
+  orders: orders {class: silver}
+  order_items: order_items {class: silver}
+  payments: payments {class: silver}
+  reviews: reviews {class: silver}
+  quarantine: "quarantine\n(events that cannot be typed)" {class: reject}
+}
+
+gold: "Gold\ncatalog lake, schema gold\nbuilt by dbt on Trino" {
+  class: zone
+  label.near: outside-bottom-right
+  stg_customers: stg_customers {class: gold}
+  stg_sellers: stg_sellers {class: gold}
+  stg_products: stg_products {class: gold}
+  stg_orders: stg_orders {class: gold}
+  stg_order_items: stg_order_items {class: gold}
+  stg_payments: stg_payments {class: gold}
+  stg_reviews: stg_reviews {class: gold}
+  int_orders_enriched: int_orders_enriched {class: goldint}
+  int_daily_sales: int_daily_sales {class: goldint}
+  category_translation: "category_translation\n(dbt seed)" {class: seed}
+  dim_customers: dim_customers {class: goldmart}
+  dim_products: dim_products {class: goldmart}
+  dim_sellers: dim_sellers {class: goldmart}
+  fct_orders: fct_orders {class: goldmart}
+  fct_order_items: fct_order_items {class: goldmart}
+  mart_daily_sales: "mart_daily_sales\n(holds GMV, incremental)" {class: goldmart}
+  mart_delivery_sla: mart_delivery_sla {class: goldmart}
+  mart_seller_performance: mart_seller_performance {class: goldmart}
+}
+
+bi: "Consumers" {
+  class: zone
+  label.near: outside-top-left
+  superset: "Superset dashboard\nmarketplace_superset" {class: consumer}
+  grafana: "Grafana dashboard\nmarketplace_grafana" {class: consumer}
+}
+
+# Postgres to Kafka (Debezium)
+pg.customers -> kafka.customers: "Debezium\nshop-connector\n(WAL, pgoutput)" {class: [flow; hop]}
+pg.sellers -> kafka.sellers {class: flow}
+pg.products -> kafka.products {class: flow}
+pg.orders -> kafka.orders {class: flow}
+pg.order_items -> kafka.order_items {class: flow}
+pg.payments -> kafka.payments {class: flow}
+pg.reviews -> kafka.reviews {class: flow}
+
+# Kafka to bronze (spark-bronze stream)
+kafka.customers -> bronze.cdc: "spark-bronze stream\nbronze_cdc_ingest\n(subscribePattern oltp.shop.*)" {class: [flow; hop]}
+kafka.sellers -> bronze.cdc {class: flow}
+kafka.products -> bronze.cdc {class: flow}
+kafka.orders -> bronze.cdc {class: flow}
+kafka.order_items -> bronze.cdc {class: flow}
+kafka.payments -> bronze.cdc {class: flow}
+kafka.reviews -> bronze.cdc {class: flow}
+
+# Bronze to silver (silver_upsert)
+bronze.cdc -> silver.customers: "silver_upsert\nMERGE per table\n(AvailableNow)" {class: [flow; hop]}
+bronze.cdc -> silver.sellers {class: flow}
+bronze.cdc -> silver.products {class: flow}
+bronze.cdc -> silver.orders {class: flow}
+bronze.cdc -> silver.order_items {class: flow}
+bronze.cdc -> silver.payments {class: flow}
+bronze.cdc -> silver.reviews {class: flow}
+bronze.cdc -> silver.quarantine: "rejected events" {class: rejectflow}
+
+# Silver to staging (dbt on Trino)
+silver.customers -> gold.stg_customers: "dbt on Trino\nsource('silver', ...)" {class: [flow; hop]}
+silver.sellers -> gold.stg_sellers {class: flow}
+silver.products -> gold.stg_products {class: flow}
+silver.orders -> gold.stg_orders {class: flow}
+silver.order_items -> gold.stg_order_items {class: flow}
+silver.payments -> gold.stg_payments {class: flow}
+silver.reviews -> gold.stg_reviews {class: flow}
+
+# dbt refs
+gold.stg_orders -> gold.int_orders_enriched {class: flow}
+gold.stg_customers -> gold.int_orders_enriched {class: flow}
+gold.stg_order_items -> gold.int_orders_enriched {class: flow}
+gold.stg_payments -> gold.int_orders_enriched {class: flow}
+gold.int_orders_enriched -> gold.fct_orders {class: flow}
+gold.stg_orders -> gold.dim_customers {class: flow}
+gold.stg_customers -> gold.dim_customers {class: flow}
+gold.stg_products -> gold.dim_products {class: flow}
+gold.category_translation -> gold.dim_products {class: flow}
+gold.stg_sellers -> gold.dim_sellers {class: flow}
+gold.stg_order_items -> gold.fct_order_items {class: flow}
+gold.fct_orders -> gold.fct_order_items {class: flow}
+gold.dim_products -> gold.fct_order_items {class: flow}
+gold.dim_sellers -> gold.fct_order_items {class: flow}
+gold.fct_orders -> gold.int_daily_sales {class: flow}
+gold.fct_order_items -> gold.int_daily_sales {class: flow}
+gold.int_daily_sales -> gold.mart_daily_sales {class: flow}
+gold.fct_orders -> gold.mart_delivery_sla {class: flow}
+gold.fct_orders -> gold.mart_seller_performance {class: flow}
+gold.fct_order_items -> gold.mart_seller_performance {class: flow}
+gold.stg_reviews -> gold.mart_seller_performance {class: flow}
+gold.fct_orders -> gold.mart_daily_sales: "incremental\nwatermark" {class: [flow; hop; dashedflow]}
+
+# Exposures
+gold.fct_order_items -> bi.superset: "Trino, lake_ro" {class: [flow; hop]}
+gold.fct_orders -> bi.superset {class: flow}
+gold.mart_daily_sales -> bi.superset {class: flow}
+gold.mart_delivery_sla -> bi.superset {class: flow}
+gold.fct_order_items -> bi.grafana {class: flow}
+gold.fct_orders -> bi.grafana {class: flow}
+gold.mart_daily_sales -> bi.grafana {class: flow}
+
+# readable at 2400 px: larger node text inside zones
+*.*.style.font-size: 26

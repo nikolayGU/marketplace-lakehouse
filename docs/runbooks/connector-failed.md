@@ -34,7 +34,7 @@ while the replayer writes. Alert `CdcStalledSourceWrites`: see step 7.
    `make logs S=kafka-connect`. Fix the cause with the steps above. Once the slot moves and bronze
    catches up, the verdict returns and the alert resolves. A paused `dq_checks` leaves the last
    value 1 until the statsd TTL (45 minutes); then this alert and `DqChecksStale` fire together
-   (`dq-checks.md`).
+   ([`dq-checks.md`](dq-checks.md)).
 
 Reproduce: `make chaos-connect-pause` (OPERATIONS.md, scenario 6): `ConnectorNotRunning` fired 95 s
 after the stop and `CdcStalledSourceWrites` 33 min after it (chaos 6, 2026-10-29).

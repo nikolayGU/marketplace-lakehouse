@@ -1,0 +1,106 @@
+direction: right
+# Content only. Classes come from ../_style/*.d2 (imported by enterprise.d2 and dark.d2).
+# rowa, rowc and the *_w boxes are invisible layout wrappers (grids); they draw nothing.
+
+# The last title paragraph is non-breaking spaces. The d2 tool measures the title text narrower than
+# a browser draws it and the nested title svg clips the overflow; the blank line sets the width.
+title: |md
+  # marketplace-lakehouse: C4 System Context (level 1)
+
+  Who uses the platform, which data enters it and what each person gets.
+
+  The platform is one block; its inside is the container view.
+
+                                                                                                                                                                                                                                               
+| {
+  near: top-center
+  class: title
+}
+
+grid-columns: 1
+grid-rows: 2
+vertical-gap: 70
+
+rowa: "" {
+  class: wrap
+  grid-columns: 3
+  grid-rows: 1
+  horizontal-gap: 380
+  vertical-gap: 40
+  data_w: "" {
+    class: wrap
+    grid-columns: 1
+    olist: "Olist Brazilian E-Commerce dataset\n[External data, public]\nKaggle olistbr/brazilian-ecommerce,\nlicense CC BY-NC-SA 4.0,\n9 CSV files, about 100k orders" {
+      class: source
+      width: 420
+      height: 200
+      style.font-size: 20
+    }
+  }
+  platform: "marketplace-lakehouse\n[Software system, one 16 GB laptop]\nReplays Olist history through PostgreSQL,\ncaptures every change with CDC,\nlands it in an Iceberg lakehouse\nand serves tested marts.\nInside: replayer, PostgreSQL, Debezium,\nKafka, Spark, Iceberg, Lakekeeper, MinIO,\nTrino, dbt, Airflow, Superset,\nGrafana, Prometheus" {
+    class: container
+    width: 560
+    height: 300
+    style.font-size: 22
+  }
+  people_w: "" {
+    class: wrap
+    grid-columns: 1
+    grid-rows: 2
+    vertical-gap: 120
+    analyst: Data analyst {
+      shape: c4-person
+      class: person
+      width: 340
+      height: 260
+      style.font-size: 20
+      label: "Data analyst\n[Person]\nGets: the Marketplace dashboard\nof 13 charts on tested gold marts"
+    }
+    engineer: Data / platform engineer {
+      shape: c4-person
+      class: person
+      width: 340
+      height: 260
+      style.font-size: 20
+      label: "Data / platform engineer\n[Person]\nGets: Airflow DAGs to operate,\nGrafana health dashboards,\n16 alert rules to read in the UI"
+    }
+  }
+}
+
+rowc: "" {
+  class: wrap
+  grid-columns: 1
+  legend: Legend {
+    class: legendbox
+    grid-columns: 3
+    grid-rows: 3
+    horizontal-gap: 20
+    vertical-gap: 30
+    r1: "" {
+      class: legrow
+      width: 250
+      height: 44
+      direction: right
+      s: "" {class: dot}
+      e: "" {class: dot}
+      s -> e: "Data flow" {class: flow}
+    }
+    r2: "" {
+      class: legrow
+      width: 250
+      height: 44
+      direction: right
+      s: "" {class: dot}
+      e: "" {class: dot}
+      s -> e: "Control and monitoring" {class: control}
+    }
+    k0: "" {class: wrap; width: 10; height: 10}
+    k1: "Software system" {class: container; width: 190; height: 50}
+    k2: "External data" {class: source; width: 170; height: 50}
+    k3: "Person" {shape: c4-person; class: person; width: 110; height: 130; style.font-size: 16}
+  }
+}
+
+rowa.data_w.olist -> rowa.platform: "CSV files (make data) or the committed\n2 000-order sample, replayed as real SQL DML" {class: flow}
+rowa.people_w.analyst -> rowa.platform: "views dashboards (Superset)" {class: flow}
+rowa.people_w.engineer -> rowa.platform: "operates Airflow,\nwatches Grafana" {class: control}

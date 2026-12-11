@@ -1,0 +1,10 @@
+# Hand-drawn style for sequence diagrams (package 23). A diagram keeps its content in model.d2
+# and imports this file from a thin wrapper: `...@../_style/sketch` then `...@model`.
+# Light look; the note classes carry the meaning, so a diagram's legend names them.
+vars: {d2-config: {sketch: true; theme-id: 6; pad: 40}}
+classes: {
+  n-state: {style: {fill: "#fff2cc"; font-color: "#222222"; font-size: 28}}
+  n-absorb: {style: {fill: "#ffd8a8"; font-color: "#222222"; font-size: 28}}
+  n-pass: {style: {fill: "#f8c8dc"; font-color: "#222222"; font-size: 28}}
+  n-ok: {style: {fill: "#c3e6cb"; font-color: "#222222"; font-size: 28}}
+}

@@ -1,0 +1,23 @@
+x-common: &common
+  restart: unless-stopped
+services:
+  db:
+    <<: *common
+    image: postgres:17@sha256:f4c66b820c6f974249089d3d16d86a3698eae11e8746eb6644b2271031e91232
+    profiles: [core]
+    ports:
+      - "${BIND_IP:?set}:5432:5432"
+    environment:
+      POSTGRES_PASSWORD: SUPERSECRETVALUE
+    deploy:
+      resources:
+        limits:
+          memory: 768M
+  app:
+    <<: *common
+    build:
+      context: ../app
+    profiles: [core, bi]
+    depends_on:
+      db:
+        condition: service_healthy

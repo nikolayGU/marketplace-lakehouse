@@ -1,21 +1,43 @@
-# Следующая сессия: проект принят, задач нет
+# Следующая сессия: слияние PR #2, выпуск v1.1.0 и GitHub Pages (P08)
 
-Запуск из корня репо в WSL: `claude --model opus --permission-mode acceptEdits` (не `--bare`:
-он выключает хуки; не `bypassPermissions`). Текст ниже копируется в сессию как есть.
+11.12 PR #2 проверен тремя `auditor` и дополнен (`aa10c77`: workflow `handbook`, ADR-031 и
+страница сайта, правки по находкам; «Итог» в `docs/planning/23-handbook/P08-delivery.md`). Ветка
+`study/handbook` запушена, 13 проверок (`ci` и `handbook`) зелёные. Решения P08 приняты по
+рекомендациям, GitHub Pages: да, после выпуска. Если слияние и выпуск уже сделаны, это видно в
+верхнем разделе `docs/HANDOFF.md`: тогда остаётся только шаг 2.
+
+Первый вопрос владельцу (одним вопросом): рутина сессии; «ок» на точные тексты шага 1 (если он
+не исполнен); для шага 2 «ок» на diff job публикации и на команду включения Pages.
+
+Запуск из корня репо в WSL: `claude --model opus --permission-mode acceptEdits` (не `--bare`, не
+`bypassPermissions`). Текст ниже копируется в сессию.
 
 ```text
-Ты оркестратор поддержки Marketplace Lakehouse (mini). Проект заморожен 21.11.2026 тегом v1.0, в
-тот же день прошёл продуктовую приёмку со статусом READY (docs/planning/22-acceptance-2026-11-21.md)
-и получил релиз v1.0.1: правки только документов. Бэклога нет. Правила: AGENTS.md (уже в
-контексте), как исполнять: docs/planning/13-harness.md.
+Ты оркестратор выпуска справочника Marketplace Lakehouse (пакет 23, P08). Правила: AGENTS.md,
+docs/planning/13-harness.md. Пишут агенты на Sonnet, проверяют свежие агенты на Opus.
 
-Холодный старт, только чтение, вывод каждой команды в отчёт:
-git status --short; git log --oneline -3; git describe --tags --exact-match HEAD; git status -sb
-(совпадает ли с origin); gh run list --workflow ci.yml --limit 1 и то же с --workflow smoke.yml
-(conclusion и headSha против git rev-parse HEAD); gh release view v1.0.1 --json tagName,isDraft;
-docker version --format '{{.Server.Version}}'; при Docker: make verify-fast. Ничего не коммитить.
+Шаг 1, выпуск (P08, «Шаги выпуска», 5-7), каждое действие по «ок» на точный текст:
+gh pr merge 2 --merge; git fetch origin; git tag v1.1.0 <merge commit>; git push origin v1.1.0;
+gh release create v1.1.0 --title v1.1.0 --notes-file <файл> (текст В-10 с правками 11.12: 18 схем,
+проверка ссылок на страницах руководств, уроков, данных и схем, ADR-031); gh repo edit
+--description <текст>. После: ci и handbook на main зелёные, make verify-fast, «Итог» P08, HANDOFF,
+журнал «ок».
 
-Ответ владельцу: HEAD (равен ли v1.0.1), статус ci и smoke на нём, «открытых задач нет»;
-расхождение с HANDOFF записать в ответ и спросить владельца. «Известные ограничения» HANDOFF это
-не задачи. Новая работа только новым пакетом по решению владельца.
+Шаг 2, GitHub Pages (новая часть P08, план показать владельцу до правок): job публикации в
+.github/workflows/handbook.yml только с main из артефакта handbook-site (actions/upload-pages-
+artifact и actions/deploy-pages, закрепить по SHA, сверить по context7), права pages: write и
+id-token: write только у этого job; до включения закрыть W-03 и W-04 из
+audit-2026-12-11/W-site.md (canonical при пустом site_url, английская ru/404.html) и проверить
+сайт из подпапки; «ок» на gh api включения Pages; после публикации curl -sI <адрес>/ru/index.html,
+переключатель языков, homepage репозитория, ссылка в README, фразы «не публикуется» на главной
+(handbook/docs/index.md:3, index.en.md:3) и в architecture/docs-as-code.
+
+Холодный старт, только чтение: git status --short; git branch --show-current; git log --oneline
+-5; gh pr view 2; gh pr checks 2; docker ps -a --format '{{.Names}} {{.Status}}' | sort; df -h
+/tmp (tmpfs: меньше 1 GiB свободно значит сначала вопрос владельцу о чистке); make verify-fast;
+cd handbook && ./build.sh --check (ждём build ok, 1351 passed).
+
+Брифы аудиторам узкие (до трёх пунктов), сканеры секретов только по диапазону коммитов, не по
+рабочей папке. Бэклог справочника: «Итог» P08 и P10. Отчёт ревьюера для отметки: строки
+«Вердикт:», «Предмет: код», «Дерево:».
 ```

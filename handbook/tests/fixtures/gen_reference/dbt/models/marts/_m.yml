@@ -1,0 +1,16 @@
+version: 2
+models:
+  - name: fct_x
+    description: Fact of x.
+    columns:
+      - name: x_id
+        description: Key of x.
+        data_tests: [unique, not_null]
+      - name: status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [a, b]
+          - relationships:
+              to: ref('y')
+              field: y_id

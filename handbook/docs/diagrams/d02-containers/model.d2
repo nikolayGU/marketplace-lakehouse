@@ -1,0 +1,198 @@
+direction: right
+# Content only. Classes come from ../_style/*.d2 (imported by enterprise.d2 and dark.d2).
+# rowa, rowb, rowc and the *_w boxes are invisible layout wrappers (grids); they draw nothing.
+
+# The last title paragraph is non-breaking spaces. The d2 tool measures the title text narrower than
+# a browser draws it and the nested title svg clips the overflow; the blank line sets the width.
+title: |md
+  # marketplace-lakehouse: C4 Container view (level 2)
+
+  Olist marketplace history replayed through PostgreSQL, captured by CDC,
+
+  landed in an Iceberg lakehouse and served as tested marts.
+
+                                                                                                                                                                                                                                               
+| {
+  near: top-center
+  class: title
+}
+
+grid-columns: 1
+grid-rows: 3
+vertical-gap: 70
+
+rowa: "" {
+  class: wrap
+  grid-columns: 4
+  grid-rows: 1
+  horizontal-gap: 60
+  vertical-gap: 40
+  analyst_w: "" {
+    class: wrap
+    grid-columns: 1
+    analyst: Data analyst {
+      shape: c4-person
+      class: person
+      width: 200
+      height: 190
+      label: "Data analyst\n[Person]\nReads the Marketplace dashboard"
+    }
+  }
+  bi: "4. Consumption" {
+    class: zone
+    grid-columns: 1
+    superset: "superset\n[Apache Superset, profile bi]\nMarketplace dashboard" {class: container}
+    mcp: "superset-mcp\n[MCP endpoint, profile bi]\nfor MCP clients" {class: optional}
+  }
+  batch: "3. Batch and transform" {
+    class: zone
+    grid-columns: 2
+    grid-rows: 2
+    horizontal-gap: 330
+    vertical-gap: 90
+    trino: "trino\n[Trino SQL engine]\nIceberg connector" {class: container}
+    gap: "" {class: wrap; width: 10; height: 10}
+    airflow: "airflow\n[Airflow 3: api-server,\nscheduler, dag-processor; profile orchestrate]\nDAGs: silver_upsert, dbt_build\n(dbt-trino, on Asset lake.silver),\ndq_checks, iceberg_maintenance,\niceberg_orphans (paused)" {class: container}
+    silver_job: "spark-silver\n[Spark, Trigger.AvailableNow, profile jobs]\nMERGE INTO silver" {class: container}
+  }
+  engineer_w: "" {
+    class: wrap
+    grid-columns: 1
+    engineer: Data / platform engineer {
+      shape: c4-person
+      class: person
+      width: 200
+      height: 190
+      label: "Data / platform engineer\n[Person]\nOperates DAGs, watches health"
+    }
+  }
+}
+
+rowb: "" {
+  class: wrap
+  grid-columns: 3
+  grid-rows: 1
+  horizontal-gap: 60
+  vertical-gap: 40
+  src: "1. Source and CDC" {
+    class: zone
+    grid-columns: 1
+    replayer: "oltp-replayer\n[Python, host process or container]\nReplays Olist history as real DML,\nstarted on request (make replay-*)" {class: optional}
+    pg: "postgres-oltp\n[PostgreSQL 17]\nschema shop, 7 tables" {class: db}
+    connect: "kafka-connect\n[Debezium PostgreSQL connector]\nWAL to Kafka topics" {class: container}
+  }
+  lake: "2. Streaming and lakehouse storage" {
+    class: zone
+    grid-rows: 2
+    grid-columns: 4
+    horizontal-gap: 190
+    vertical-gap: 60
+    opm: "spark-orders-per-minute\n[Spark, profile stateful]\n1-minute window" {class: optional}
+    tables: "Iceberg tables, catalog lake" {
+      class: group
+      grid-columns: 3
+      grid-rows: 1
+      horizontal-gap: 30
+      silver: "silver.*\ntyped, soft deletes,\nquarantine" {class: db}
+      bronze: "bronze.cdc_events\nraw JSON" {class: db}
+      gold: "gold\nmarts (dbt)" {class: db}
+    }
+    lk: "lakekeeper\n[Iceberg REST catalog]\nused by Spark and Trino" {class: container}
+    meta: "postgres-meta\n[PostgreSQL 17]\nLakekeeper, Airflow,\nSuperset databases" {class: db}
+    kafka: "kafka\n[Apache Kafka]\ntopics oltp.shop.*" {class: queue}
+    bronze_job: "spark-bronze\n[Spark Structured Streaming]\nbronze_cdc_ingest, 20 s micro-batch" {class: container}
+    minio: "minio\n[S3-compatible object store]\nbucket lakehouse: warehouse/\nand checkpoints/" {class: db}
+  }
+
+  obs: "5. Observability" {
+    class: zone
+    grid-columns: 1
+    grafana: "grafana\n[Grafana, profile obs]\nPipeline health, Infra,\nMarketplace dashboard" {class: container}
+    prom: "prometheus\n[Prometheus, profile obs]\n16 alert rules" {class: container}
+    exporters: "exporters\n[JMX, postgres, kafka, StatsD,\ncontainer-exporter]\nplus Spark metrics :4041,\nscraped from every zone" {class: container}
+  }
+}
+
+rowc: "" {
+  class: wrap
+  grid-columns: 1
+  legend: Legend {
+    class: legendbox
+    grid-columns: 3
+    grid-rows: 4
+    horizontal-gap: 20
+    vertical-gap: 10
+    r1: "" {
+      class: legrow
+      width: 250
+      height: 44
+      direction: right
+      s: "" {class: dot}
+      e: "" {class: dot}
+      s -> e: "Data flow" {class: flow}
+    }
+    r2: "" {
+      class: legrow
+      width: 250
+      height: 44
+      direction: right
+      s: "" {class: dot}
+      e: "" {class: dot}
+      s -> e: "Control, catalog, metadata" {class: control}
+    }
+    r3: "" {
+      class: legrow
+      width: 250
+      height: 44
+      direction: right
+      s: "" {class: dot}
+      e: "" {class: dot}
+      s -> e: "Telemetry" {class: telemetry}
+    }
+    r4: "" {
+      class: legrow
+      width: 250
+      height: 44
+      direction: right
+      s: "" {class: dot}
+      e: "" {class: dot}
+      s -> e: "Flow of a side component" {class: optionalflow}
+    }
+    k1: "Container" {class: container; width: 150; height: 50}
+    k2: "Database /\nobject store" {class: db; width: 150; height: 60}
+    k3: "Message broker" {class: queue; width: 170; height: 50}
+    k4: "Side component,\noutside the main data path" {class: optional; width: 270; height: 60}
+    k5: "Person" {shape: c4-person; class: person; width: 70; height: 70}
+    k6: "Zone" {class: zone; width: 90; height: 40}
+  }
+}
+
+# People
+rowa.analyst_w.analyst -> rowa.bi.superset: "views dashboards" {class: flow}
+rowa.engineer_w.engineer -> rowa.batch.airflow: "operates" {class: control}
+rowa.engineer_w.engineer -> rowb.obs.grafana: "watches" {class: control}
+
+# Data flow (solid)
+rowb.src.replayer -> rowb.src.pg: "SQL INSERT / UPDATE / DELETE" {class: optionalflow}
+rowb.src.pg -> rowb.src.connect: "logical replication (pgoutput)" {class: flow}
+rowb.src.connect -> rowb.lake.kafka: "Kafka, JSON" {class: flow}
+rowb.lake.kafka -> rowb.lake.bronze_job: "subscribe oltp.shop.*" {class: flow}
+rowb.lake.bronze_job -> rowb.lake.tables.bronze: "Iceberg append" {class: flow}
+rowa.batch.silver_job -> rowb.lake.tables: "reads bronze incrementally,\nMERGE INTO silver" {class: flow}
+rowb.lake.kafka -> rowb.lake.opm: "subscribe" {class: optionalflow}
+rowb.lake.opm -> rowb.lake.tables.silver: "upsert" {class: optionalflow}
+rowa.batch.airflow -> rowa.batch.trino: "Trino SQL: dbt build, dq_checks,\nbronze snapshot check (silver_upsert)" {class: flow}
+rowa.batch.trino -> rowb.lake.tables: "reads bronze and silver,\nwrites gold marts" {class: flow}
+rowa.batch.trino <- rowa.bi.superset: "Trino SQL (lake_ro)" {class: flow}
+rowa.batch.trino <- rowb.obs.grafana: "Trino SQL (lake_ro)" {class: flow}
+rowa.bi.superset -- rowa.bi.mcp: "" {class: optionalflow}
+rowb.lake.tables -> rowb.lake.minio: "S3 API" {class: flow}
+
+# Control and metadata (dashed)
+rowa.batch.airflow -> rowa.batch.silver_job: "DockerOperator, every 5 min" {class: control}
+rowa.batch.trino -> rowb.lake.lk: "Iceberg REST" {class: control}
+rowb.lake.lk -> rowb.lake.meta: "catalog DB" {class: control}
+
+# Telemetry (dotted)
+rowb.obs.exporters -> rowb.obs.prom: "scrape /metrics" {class: telemetry}
+rowb.obs.prom -> rowb.obs.grafana: "queries" {class: telemetry}

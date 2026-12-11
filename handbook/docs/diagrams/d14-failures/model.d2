@@ -1,0 +1,122 @@
+direction: down
+# Content only. Classes come from ../_style/*.d2 (imported by enterprise.d2 and dark.d2).
+# scen and the legend are grids; each scenario is a column of nodes read top to bottom.
+# Facts: failure-scenarios.md, runbooks and alerts.yml; every node is listed in facts.md.
+
+# The last title paragraph is non-breaking spaces. The d2 tool measures the title text narrower than
+# a browser draws it and the nested title svg clips the overflow; the blank line sets the width.
+title: |md
+  # marketplace-lakehouse: Failure and recovery, four scenarios
+
+  For each failure: what you see, which alert and runbook apply, how to diagnose,
+
+  what to do, how to verify recovery and what the live run measured.
+
+  Level: operations, one column per scenario.
+
+                                                                                                                                                                                                                                                                                       
+| {
+  near: top-center
+  class: title
+}
+
+grid-columns: 1
+grid-rows: 2
+vertical-gap: 60
+
+scen: "" {
+  class: wrap
+  grid-columns: 4
+  horizontal-gap: 40
+  s1: "1. Spark bronze killed mid-batch" {
+    class: group
+    grid-columns: 1
+    vertical-gap: 36
+    s: "Symptom\nspark-bronze exited after docker kill;\nthe :4041 scrape fails (up = 0)" {class: changed; width: 460; height: 120}
+    a: "Alert: SparkNoBatch5m (cause gone, for 5m)\nRunbook: docs/runbooks/spark-stalled.md" {class: bronze; width: 460; height: 110}
+    d: "Diagnose\ndocker inspect State and RestartCount;\nmake logs S=spark-bronze" {class: silver; width: 460; height: 120}
+    r: "Action\ndocker start lakehouse-spark-bronze-1;\nSpark replays batch N from the checkpoint\n(log: Resuming at batch N)" {class: source; width: 460; height: 150}
+    v: "Verify\nbronze_offsets_report: no duplicate,\nno missing offset per partition" {class: consumer; width: 460; height: 120}
+    m: "Measured\nreplayed batch committed 28 s after the kill;\n0 duplicate or missing offsets, 21 partitions" {class: note; width: 460; height: 130}
+    o: "Manual decision, not automated\nOffsetOutOfRange or data loss in the log:\ndo not delete the checkpoint, see runbook" {class: optional; width: 460; height: 130}
+    s -> a {class: flow}
+    a -> d {class: flow}
+    d -> r {class: flow}
+    r -> v {class: flow}
+    v -> m {class: flow}
+  }
+  s2: "6. Connector stopped, WAL grows" {
+    class: group
+    grid-columns: 1
+    vertical-gap: 36
+    s: "Symptom\nconnector stopped, slot inactive;\nretained WAL grows, bronze stops growing" {class: changed; width: 460; height: 120}
+    a: "Alerts: ConnectorNotRunning (1m),\nSlotWalRetainedHigh (5m),\nCdcStalledSourceWrites (about 20 min)\nRunbooks: connector-failed.md,\nslot-wal-growth.md" {class: bronze; width: 460; height: 150}
+    d: "Diagnose\nmake connector-status; make status;\nslot state in make psql (pg_replication_slots)" {class: silver; width: 460; height: 120}
+    r: "Action\ncurl -X PUT .../shop-connector/resume\n(a stopped connector stays STOPPED)" {class: source; width: 460; height: 130}
+    v: "Verify\nbronze_offsets_ok and reconcile,\n7 of 7 tables" {class: consumer; width: 460; height: 120}
+    m: "Measured\nConnectorNotRunning 95 s,\nSlotWalRetainedHigh 326 s after the stop; after the 30 min hold\nreconcile 7 of 7" {class: note; width: 460; height: 150}
+    o: "Manual decision, not automated\nnever drop the slot or connect-offsets;\nskipping a record: see runbooks" {class: optional; width: 460; height: 130}
+    s -> a {class: flow}
+    a -> d {class: flow}
+    d -> r {class: flow}
+    r -> v {class: flow}
+    v -> m {class: flow}
+  }
+  s3: "7. Corrupted event in the topic" {
+    class: group
+    grid-columns: 1
+    vertical-gap: 36
+    s: "Symptom\na record that is not a Debezium envelope\nreaches oltp.shop.orders;\nbronze keeps raw text (op null)" {class: changed; width: 460; height: 140}
+    a: "Detection: no alert, not exported\nto Prometheus; dq_checks log line\ndq quarantined_last_hour\nRunbook: none" {class: bronze; width: 460; height: 120}
+    d: "Diagnose\nselect reason, count(*)\nfrom silver.quarantine group by 1" {class: silver; width: 460; height: 120}
+    r: "Action (automatic)\nnext silver_upsert run routes it to\nsilver.quarantine, merges the rest" {class: source; width: 460; height: 130}
+    v: "Verify\none quarantine row after the first merge,\nstill one after the second" {class: consumer; width: 460; height: 120}
+    m: "Measured\none quarantine row, rest of the batch merged" {class: note; width: 460; height: 100}
+    o: "Manual decision, not automated\na human reads the payload and decides;\nnothing to recover" {class: optional; width: 460; height: 120}
+    s -> a {class: flow}
+    a -> d {class: flow}
+    d -> r {class: flow}
+    r -> v {class: flow}
+    v -> m {class: flow}
+  }
+  s4: "10b. Silver merge killed between tables" {
+    class: group
+    grid-columns: 1
+    vertical-gap: 36
+    s: "Symptom\nmerge container killed after\nthe first of 4 tables;\ntask fails (StatusCode 137);\n3 tables differ from Postgres" {class: changed; width: 460; height: 140}
+    a: "Alert: AirflowDagFailed does not fire\nwhen the retry succeeds;\nthe retry shows as try_number 2\nRunbook: docs/runbooks/airflow-dag-failed.md" {class: bronze; width: 460; height: 130}
+    d: "Diagnose\nmerge task log in Airflow;\ndocker ps -a, filter name\nlakehouse-silver-merge" {class: silver; width: 460; height: 130}
+    r: "Action (automatic)\nAirflow retry (1 retry, 1 min delay)\nruns the merge again; MERGE is keyed by primary key" {class: source; width: 460; height: 140}
+    v: "Verify\nreconcile 7 of 7; make verify-fast\nends with verify ok" {class: consumer; width: 460; height: 120}
+    m: "Measured\nsilver level with Postgres about 86 s after\nthe kill, of which 1 min is the retry delay" {class: note; width: 460; height: 130}
+    o: "Manual decision, not automated\nleftover Exited container: docker rm\nneeds owner approval, see runbook" {class: optional; width: 460; height: 130}
+    s -> a {class: flow}
+    a -> d {class: flow}
+    d -> r {class: flow}
+    r -> v {class: flow}
+    v -> m {class: flow}
+  }
+}
+
+legend: Legend {
+  class: legendbox
+  grid-columns: 4
+  horizontal-gap: 20
+  vertical-gap: 10
+    l1: "Symptom" {class: changed; width: 300; height: 60}
+    l2: "Alert and runbook" {class: bronze; width: 300; height: 60}
+    l3: "Diagnose" {class: silver; width: 300; height: 60}
+    l4: "Action" {class: source; width: 300; height: 60}
+    l5: "Manual decision, not automated" {class: optional; width: 300; height: 60}
+    l6: "Verify command" {class: consumer; width: 300; height: 60}
+    l7: "Measured result" {class: note; width: 300; height: 60}
+    l8: "" {
+      class: legrow
+      width: 250
+      height: 44
+      direction: right
+      s: "" {class: dot}
+      e: "" {class: dot}
+      s -> e: "Next step" {class: flow}
+    }
+}

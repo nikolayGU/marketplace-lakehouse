@@ -1,0 +1,155 @@
+direction: down
+# Content only. Classes come from ../_style/*.d2; logos and project links come from icons.d2.
+# Green path top to bottom, checks hang beside the step they guard, red branches end in an alert or in quarantine.
+# Facts: every node and edge is listed in facts.md.
+
+# The last title paragraph is non-breaking spaces. The d2 tool measures the title text narrower than
+# a browser draws it and the nested title svg clips the overflow; the blank line sets the width.
+title: |md
+  # Data path with quality gates
+  marketplace-lakehouse, level: operations.
+
+  The data path from PostgreSQL to Superset and Grafana,
+
+  the checks that guard it,
+
+  and six alerts with the failures that raise them.
+
+  Not every step has a check and not every failure raises an alert.
+
+  Alerts are read in Prometheus and Grafana, nothing is delivered.
+
+                                                                                                                                                            
+| {
+  class: title
+}
+
+pg: "PostgreSQL schema shop\n7 tables" {class: db}
+rp: "replayer\nINSERT, UPDATE, DELETE" {class: source}
+dbz: "Debezium shop-connector\n(Kafka Connect)" {class: transport}
+kafka: "Kafka\noltp.shop.*" {class: transport; shape: queue}
+spark: "spark-bronze\nmicro-batch" {class: bronze}
+bronze: "bronze.cdc_events\nIceberg table" {class: bronze}
+lk: "Lakekeeper catalog\nMinIO files" {class: observe}
+upsert: "silver_upsert\nAirflow, every 5 min" {class: silver}
+silver: "silver.*\n7 tables" {class: silver}
+dbt: "dbt_build\ndbt on Trino" {class: gold}
+gold: "lake.gold\nfct, dim, mart" {class: gold}
+superset: "Superset\nTrino user superset,\ncatalog lake_ro" {class: consumer}
+grafana: "Grafana\nMarketplace reads gold,\nPipeline health reads Prometheus" {class: consumer}
+prom: "Prometheus\nalert rules, alerts.yml" {class: observe}
+quarantine: "silver.quarantine\nreason per event" {
+  class: reject
+}
+nodelivery: "No Alertmanager (ADR-023):\nalerts are read in Prometheus\nand the Grafana panel Firing alerts;\nnothing is delivered anywhere" {class: note}
+
+  k1: "verify\nno offset hole or duplicate in bronze" {
+    class: check
+  }
+  k2: "Silver contract\ncontracts/silver/*.json" {
+    class: check
+  }
+  k3: "MERGE by key\nnewest LSN wins" {
+    class: check
+  }
+  k4: "reconcile, 7 tables\ndq_checks every 15 min" {
+    class: check
+  }
+  k5: "dbt tests\nwarn or error" {
+    class: check
+  }
+  k6: "Gold freshness\ngold rebuilt after silver" {
+    class: check
+  }
+
+  a1: "ConnectorNotRunning" {
+    class: alert
+  }
+  a2: "SlotWalRetainedHigh" {
+    class: alert
+  }
+  a3: "SparkNoBatch5m" {
+    class: alert
+  }
+  a4: "FreshnessAbove15m" {
+    class: alert
+  }
+  a5: "AirflowDagFailed" {
+    class: alert
+  }
+  a6: "GoldStaleAtRest" {
+    class: alert
+  }
+
+# green path
+rp -> pg: "DML" {class: flow}
+pg -> dbz: "WAL, slot" {class: flow}
+dbz -> kafka: "change events" {class: flow}
+kafka -> spark: "read" {class: flow}
+spark -> bronze: "append" {class: flow}
+bronze -> lk: "catalog, files" {class: dashedflow}
+bronze -> upsert: "new snapshot" {class: flow}
+upsert -> silver: "MERGE" {class: flow}
+silver -> dbt: "Asset event" {class: flow}
+dbt -> gold: "build" {class: flow}
+gold -> superset: "read lake_ro.gold" {class: flow}
+gold -> grafana: "Marketplace" {class: flow}
+
+# checks
+bronze -> k1: "" {class: checkflow}
+upsert -> k2: "" {class: checkflow}
+upsert -> k3: "" {class: checkflow}
+silver -> k4: "" {class: checkflow}
+dbt -> k5: "" {class: checkflow}
+gold -> k6: "" {class: checkflow}
+
+# red branches
+dbz -> a1: "task not running, 1m" {class: rejectflow}
+pg -> a2: "inactive slot over 64 MiB\nor any over 512 MiB, 5m" {class: rejectflow}
+spark -> a3: "no batch 300 s, 1m;\nno metric, 5m" {class: rejectflow}
+upsert -> a4: "silver lag over 900 s" {class: rejectflow}
+k2 -> quarantine: "cannot be typed" {class: rejectflow}
+k4 -> a5: "dq_checks run failed" {class: rejectflow}
+k5 -> a5: "test error" {class: rejectflow}
+k6 -> a6: "gold stale, 2 runs" {class: rejectflow}
+a1 -> prom: "" {class: rejectflow}
+a2 -> prom: "" {class: rejectflow}
+a3 -> prom: "" {class: rejectflow}
+a4 -> prom: "" {class: rejectflow}
+a5 -> prom: "" {class: rejectflow}
+a6 -> prom: "" {class: rejectflow}
+prom -> grafana: "Pipeline health,\nFiring alerts" {class: rejectflow}
+prom -> nodelivery: "" {class: dashedflow}
+
+legend: Legend {
+  class: legendbox
+  grid-columns: 2
+  horizontal-gap: 20
+  vertical-gap: 10
+  l1: "Step (colour by layer)" {class: silver; width: 260; height: 60}
+  l2: "Check" {class: check; width: 260; height: 60}
+  l3: "Failed condition" {class: reject; width: 260; height: 60}
+  l4: "Alert" {class: alert; width: 260; height: 60}
+  l5: "" {
+    class: legrow
+    width: 250
+    height: 44
+    direction: right
+    s: "" {class: dot}
+    e: "" {class: dot}
+    s -> e: "Green path" {class: flow}
+  }
+  l6: "" {
+    class: legrow
+    width: 250
+    height: 44
+    direction: right
+    s: "" {class: dot}
+    e: "" {class: dot}
+    s -> e: "Red branch" {class: rejectflow}
+  }
+}
+
+# Invisible edge: keeps the legend under the path instead of beside it.
+grafana -> legend: "" {style: {opacity: 0}}
+title -> rp: "" {style: {opacity: 0}}

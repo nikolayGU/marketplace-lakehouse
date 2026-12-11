@@ -1,0 +1,111 @@
+direction: down
+# Content only. Classes come from ../_style/*.d2 (imported by enterprise.d2 and dark.d2).
+
+# The last title paragraph is non-breaking spaces. The d2 tool measures the title text narrower than
+# a browser draws it and the nested title svg clips the overflow; the blank line sets the width.
+title: |md
+  # Inside one Iceberg table: pointer, metadata, manifests, files
+
+  Structure view of silver.orders. The catalog says which metadata file is current;
+
+  the table's files are in MinIO.
+
+  Level: table internals (code and Iceberg spec, not data).
+
+                                                                                                                                                                                                                                                                                          
+| {
+  near: top-center
+  class: title
+}
+
+engines: "Query engines" {
+  class: group
+  spark: "Spark\ncatalog lake, type rest\n(MERGE)" {class: container}
+  trino: "Trino\n(reads, optimize,\nmetadata tables)" {class: container}
+}
+
+lk: "Lakekeeper (REST catalog)\nwarehouse lake\nper table: which metadata\nfile is current" {class: transport}
+
+minio: "MinIO: bucket lakehouse, key prefix warehouse/" {
+  class: zone
+  label.near: bottom-center
+  loc: "table location s3a://lakehouse/warehouse/silver/orders" {
+    class: group
+    label.near: bottom-center
+
+    md: "metadata.json (current)\nschema, partition spec, properties,\nsnapshot list, current snapshot id" {
+      class: silver
+      snap_old: "snapshot 1\n(older)" {class: container}
+      snap_cur: "snapshot 2\n(current)" {class: container}
+    }
+    old_md: "older metadata.json files\nkept in the metadata log;\nthe oldest is dropped on each commit\nwhen delete-after-commit is on" {class: code}
+
+    ml_old: "manifest list\nof snapshot 1" {class: bronze}
+    ml_cur: "manifest list\nof snapshot 2" {class: bronze}
+    m_data: "manifest A\n(data files,\nreused by both snapshots)" {class: bronze}
+    m_new: "manifest B\n(added by snapshot 2)" {class: bronze}
+    m_del: "delete manifest\n(delete files)" {class: bronze}
+
+    data: "Parquet data files\nrows of orders" {class: silver}
+    dels: "position delete files\n(file path + row position)" {class: reject}
+  }
+}
+
+note_merge_on_read: "orders only: write.merge.mode, write.update.mode\nand write.delete.mode = merge-on-read,\nso a MERGE writes delete files and a read applies them.\nThe other six silver tables are copy-on-write:\na MERGE rewrites data files, no delete files" {class: note}
+note_cat: "Spark and Trino open the files in MinIO themselves with\ntheir own S3 keys; the catalog hands out the metadata path, not the data" {class: note}
+
+engines.spark -> lk: "load table: returns metadata-location\ncommit: requirements + updates" {class: flow}
+engines.trino -> lk: "load table\ncommit (optimize)" {class: flow}
+lk -> minio.loc.md: "pointer: metadata-location" {class: control}
+minio.loc.md.snap_old -> minio.loc.ml_old: "manifest-list" {class: flow}
+minio.loc.md.snap_cur -> minio.loc.ml_cur: "manifest-list" {class: flow}
+minio.loc.md -> minio.loc.old_md: "previous versions" {class: telemetry}
+minio.loc.ml_old -> minio.loc.m_data: "" {class: flow}
+minio.loc.ml_cur -> minio.loc.m_data: "" {class: flow}
+minio.loc.ml_cur -> minio.loc.m_new: "" {class: flow}
+minio.loc.ml_cur -> minio.loc.m_del: "" {class: flow}
+minio.loc.m_data -> minio.loc.data: "" {class: flow}
+minio.loc.m_new -> minio.loc.data: "" {class: flow}
+minio.loc.m_del -> minio.loc.dels: "" {class: flow}
+minio.loc.dels -> minio.loc.data: "mark rows deleted" {class: rejectflow; style.font-size: 18}
+
+legend: Legend {
+  near: bottom-center
+  class: legendbox
+  grid-columns: 4
+  horizontal-gap: 20
+  vertical-gap: 10
+  k1: "Catalog" {class: transport; width: 150; height: 50}
+  k2: "Metadata file, data file" {class: silver; width: 200; height: 50}
+  k3: "Manifest list, manifest" {class: bronze; width: 200; height: 50}
+  k4: "Delete file" {class: reject; width: 150; height: 50}
+  k5: "Older metadata" {class: code; width: 150; height: 50}
+  k6: "Snapshot" {class: container; width: 150; height: 50}
+  r1: "" {
+    class: legrow
+    width: 250
+    height: 44
+    direction: right
+    s: "" {class: dot}
+    e: "" {class: dot}
+    s -> e: "Reference between files" {class: flow}
+  }
+  r2: "" {
+    class: legrow
+    width: 250
+    height: 44
+    direction: right
+    s: "" {class: dot}
+    e: "" {class: dot}
+    s -> e: "Catalog pointer" {class: control}
+  }
+  r3: "" {
+    class: legrow
+    width: 250
+    height: 44
+    direction: right
+    s: "" {class: dot}
+    e: "" {class: dot}
+    s -> e: "Deletes rows" {class: rejectflow}
+  }
+}

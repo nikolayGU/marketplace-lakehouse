@@ -1,0 +1,9 @@
+# Pinned downloads for the handbook build (read by fetch.sh).
+# Columns: name kind sha256 dest url [member]
+#   kind   tar: extract `member` from the archive; file: store the download as is
+#   dest   path under the cache dir (bin/ for executables, vendor/ for browser scripts)
+d2        tar  5669ddc46b99e942cc96078f4a4e36d5e62103348f4c05179ede27802fdd87a9 bin/d2                                https://github.com/terrastruct/d2/releases/download/v0.9.0/d2-v0.9.0-linux-amd64.tar.gz                    d2-v0.9.0/bin/d2
+lychee    tar  1f4e0ef7f6554a6ed33dd7ac144fb2e1bbed98598e7af973042fc5cd43951c9a bin/lychee                            https://github.com/lycheeverse/lychee/releases/download/lychee-v0.24.2/lychee-x86_64-unknown-linux-gnu.tar.gz lychee-x86_64-unknown-linux-gnu/lychee
+typos     tar  3b13d1291281d39d01822e54035636487a7a0f228e70097899b1e33aeb0e7e93 bin/typos                             https://github.com/crate-ci/typos/releases/download/v1.52.2/typos-v1.52.2-x86_64-unknown-linux-musl.tar.gz ./typos
+mermaid   file 336df803d87a38b70a01e736e666c8f7601d2ce42f5e47c8fafe5d721074b9a3 vendor/mermaid.min.js                   https://cdn.jsdelivr.net/npm/mermaid@12.3.0/dist/mermaid.min.js
+bpmn-js   file db52c5e670f2c579d0619bb07b664cab2d00f3ea65cc316b973b317e1eb022f2 vendor/bpmn-viewer.production.min.js  https://unpkg.com/bpmn-js@18.6.2/dist/bpmn-viewer.production.min.js

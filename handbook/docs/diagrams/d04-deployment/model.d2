@@ -1,0 +1,121 @@
+direction: down
+# Content only. Classes come from ../_style/*.d2 (imported by enterprise.d2 and dark.d2).
+# rowc and the wrap boxes are invisible layout wrappers (grids); they draw nothing.
+# Node text: name, memory limit from docker/compose.yaml, host port on 127.0.0.1.
+
+# The last title paragraph is non-breaking spaces. The d2 tool measures the title text narrower than
+# a browser draws it and the nested title svg clips the overflow; the blank line sets the width.
+title: |md
+  # marketplace-lakehouse: Deployment view, one host
+
+  Which Docker Compose profile starts which container,
+
+  its memory limit and its published port.
+
+  Level: one host, profiles as groups, containers inside.
+
+                                                                                                                                                                                                                                                  
+| {
+  near: top-center
+  class: title
+}
+
+grid-columns: 1
+grid-rows: 2
+vertical-gap: 60
+
+host: "Host: one laptop, Docker Compose, WSL2 capped at 12 GB\nEvery published port is bound to 127.0.0.1 (BIND_IP)" {
+  class: zone
+  grid-columns: 1
+  vertical-gap: 50
+
+  core: "profile core: make start\nlimits 7680M without oltp-replayer and one-shot jobs" {
+    class: group
+    grid-columns: 4
+    horizontal-gap: 30
+    vertical-gap: 30
+    pgo: "postgres-oltp\nmem 768M\nport 5432" {class: db; width: 260; height: 120}
+    pgm: "postgres-meta\nmem 512M\nport 5433" {class: db; width: 260; height: 120}
+    kafka: "kafka\nmem 1280M\nport 9092 (host listener)" {class: queue; width: 320; height: 120}
+    connect: "kafka-connect\nmem 1792M\nport 8083" {class: container; width: 260; height: 120}
+    minio: "minio\nmem 512M\nports 9000, 9001" {class: db; width: 260; height: 120}
+    lk: "lakekeeper\nmem 256M\nport 8181" {class: container; width: 260; height: 120}
+    bronze: "spark-bronze\nmem 2560M\nports 4040, 4041" {class: container; width: 260; height: 120}
+    replayer: "oltp-replayer\nmem 256M, port 8000\nnot started by make start" {class: optional; width: 260; height: 120}
+    minioinit: "minio-init (one-shot)\nno memory limit\nno port" {class: optional; width: 260; height: 120}
+    lkmig: "lakekeeper-migrate\n(one-shot) mem 128M\nno port" {class: optional; width: 260; height: 120}
+    lkboot: "lakekeeper-bootstrap\n(one-shot) mem 128M\nno port" {class: optional; width: 260; height: 120}
+  }
+
+  profiles: "" {
+    class: wrap
+    grid-columns: 4
+    horizontal-gap: 30
+    vertical-gap: 40
+
+    query: "profile query: with make start\nlimit 3584M" {
+      class: group
+      grid-columns: 1
+      trino: "trino\nmem 3584M\nport 8080" {class: container; width: 260; height: 120}
+    }
+    orch: "profile orchestrate: make up PROFILE=orchestrate\nlimits 2100M" {
+      class: group
+      grid-columns: 1
+      vertical-gap: 20
+      api: "airflow-api-server\nmem 700M\nport 8090" {class: container; width: 260; height: 110}
+      sched: "airflow-scheduler\nmem 900M\nno port" {class: container; width: 260; height: 110}
+      dagp: "airflow-dag-processor\nmem 500M\nno port" {class: container; width: 260; height: 110}
+    }
+    jobs: "profile jobs: Airflow silver_upsert every 5 min,\nor make silver" {
+      class: group
+      grid-columns: 1
+      silver: "spark-silver (one-shot)\nmem 2048M\nport 4042 declared in compose" {class: optional; width: 330; height: 120}
+    }
+    stateful: "profile stateful: make up PROFILE=stateful\n+1792M limit" {
+      class: group
+      grid-columns: 1
+      opm: "spark-orders-per-minute\nmem 1792M\nport 4043" {class: container; width: 260; height: 120}
+    }
+    obs: "profile obs: make up PROFILE=obs\nlimits 1132M" {
+      class: group
+      grid-columns: 1
+      vertical-gap: 20
+      prom: "prometheus\nmem 300M\nport 9090" {class: container; width: 260; height: 100}
+      grafana: "grafana\nmem 512M\nport 3000" {class: container; width: 260; height: 100}
+      kex: "kafka-exporter\nmem 64M\nno port" {class: container; width: 260; height: 90}
+      pex: "postgres-exporter\nmem 64M\nno port" {class: container; width: 260; height: 90}
+      sex: "statsd-exporter\nmem 64M\nno port" {class: container; width: 260; height: 90}
+      cex: "container-exporter\nmem 128M\nno port" {class: container; width: 260; height: 90}
+    }
+    bi: "profile bi: make up PROFILE=bi\n1792M of limits" {
+      class: group
+      grid-columns: 1
+      vertical-gap: 20
+      superset: "superset\nmem 1280M\nport 8088" {class: container; width: 260; height: 110}
+      mcp: "superset-mcp\nmem 512M\nport 5008" {class: container; width: 260; height: 110}
+      sinit: "superset-init (one-shot)\nmem 1024M\nno port" {class: optional; width: 260; height: 110}
+    }
+    tools: "profile tools: make up PROFILE=tools\n+400M, for debugging" {
+      class: group
+      grid-columns: 1
+      kui: "kafka-ui\nmem 400M\nport 8085" {class: container; width: 260; height: 120}
+    }
+    note: "All profiles except tools ran together:\n20 containers, measured at rest,\nsee OPERATIONS.md.\ncore, trino, orchestrate and obs together:\n14496M of limits." {class: note; width: 380; height: 150}
+  }
+}
+
+rowc: "" {
+  class: wrap
+  grid-columns: 1
+  legend: Legend {
+    class: legendbox
+    grid-columns: 5
+    grid-rows: 1
+    horizontal-gap: 20
+    k1: "Long-running container" {class: container; width: 230; height: 60}
+    k2: "Database or\nobject store" {class: db; width: 200; height: 90}
+    k3: "Message broker" {class: queue; width: 200; height: 60}
+    k4: "One-shot job, or oltp-replayer\n(not started by make start)" {class: optional; width: 300; height: 80}
+    k5: "Profile group" {class: group; width: 200; height: 60}
+  }
+}

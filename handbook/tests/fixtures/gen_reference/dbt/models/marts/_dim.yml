@@ -1,0 +1,11 @@
+version: 2
+models:
+  - name: dim_y
+    description: Dimension of y.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [y_id]
+    columns:
+      - name: y_id
+        data_tests: [not_null]

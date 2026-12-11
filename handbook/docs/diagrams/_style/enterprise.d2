@@ -1,0 +1,45 @@
+# Shared enterprise style for handbook diagrams (package 23). Each diagram keeps its content in
+# model.d2 and imports this file from a thin wrapper: `...@../_style/enterprise` then `...@model`.
+vars: {d2-config: {layout-engine: elk; theme-id: 0}}
+classes: {
+  title: {style: {font-size: 28; bold: true; font-color: "#1f2937"}}
+  person: {style: {font-size: 13; fill: "#08427b"; font-color: "#ffffff"; stroke: "#052e56"}}
+  zone: {style: {fill: "#f3f4f6"; stroke: "#6b7280"; stroke-width: 2; font-size: 24; bold: true; font-color: "#111827"; border-radius: 0}}
+  group: {style: {fill: "#e5e7eb"; stroke: "#9ca3af"; stroke-dash: 3; font-size: 20; font-color: "#374151"; border-radius: 0}}
+  container: {shape: rectangle; style: {fill: "#438dd5"; font-color: "#ffffff"; stroke: "#2e6da4"; font-size: 20; border-radius: 0}}
+  db: {shape: cylinder; style: {fill: "#2f6f7e"; font-color: "#ffffff"; stroke: "#1f4c57"; font-size: 20}}
+  queue: {shape: queue; style: {fill: "#7a4fa3"; font-color: "#ffffff"; stroke: "#553573"; font-size: 20}}
+  optional: {shape: rectangle; style: {fill: "#ffffff"; font-color: "#1f2937"; stroke: "#438dd5"; stroke-dash: 4; stroke-width: 2; font-size: 20; border-radius: 0}}
+  flow: {style: {stroke: "#1f2937"; stroke-width: 2; font-size: 18; font-color: "#111827"}}
+  control: {style: {stroke: "#b45309"; stroke-width: 2; stroke-dash: 6; font-size: 18; font-color: "#92400e"}}
+  telemetry: {style: {stroke: "#6b7280"; stroke-width: 2; stroke-dash: 2; animated: false; font-size: 18; font-color: "#4b5563"}}
+  optionalflow: {style: {stroke: "#1f2937"; stroke-width: 2; stroke-dash: 4; font-size: 18; font-color: "#111827"}}
+  legendbox: {style: {fill: "#ffffff"; stroke: "#6b7280"; font-size: 20; border-radius: 0}}
+  legrow: {style: {opacity: 0; stroke-width: 0}}
+  wrap: {style: {opacity: 0; stroke-width: 0; fill: "#ffffff"}}
+  dot: {width: 70; height: 10; style: {opacity: 0}}
+  # layers (data flow, lineage, ERD): one hue per layer, same in every diagram
+  source: {style: {fill: "#dbeafe"; stroke: "#1d4ed8"; font-color: "#0f172a"; font-size: 18}}
+  transport: {style: {fill: "#ede9fe"; stroke: "#6d28d9"; font-color: "#0f172a"; font-size: 18}}
+  bronze: {style: {fill: "#fde7c7"; stroke: "#b45309"; font-color: "#0f172a"; font-size: 18}}
+  silver: {style: {fill: "#e5e7eb"; stroke: "#4b5563"; font-color: "#0f172a"; font-size: 18}}
+  gold: {style: {fill: "#fef3c7"; stroke: "#a16207"; font-color: "#0f172a"; font-size: 18}}
+  consumer: {style: {fill: "#dcfce7"; stroke: "#15803d"; font-color: "#0f172a"; font-size: 18}}
+  observe: {style: {fill: "#f1f5f9"; stroke: "#64748b"; font-color: "#0f172a"; font-size: 18}}
+  note: {shape: page; style: {fill: "#fffbeb"; stroke: "#d97706"; font-color: "#1f2937"; font-size: 16}}
+  code: {style: {fill: "#f8fafc"; stroke: "#94a3b8"; font-color: "#0f172a"; font-size: 15; font: mono}}
+  # added for d05/d06
+  reject: {style: {fill: "#fee2e2"; stroke: "#b91c1c"; font-color: "#0f172a"; font-size: 18}}
+  goldint: {style: {fill: "#fde68a"; stroke: "#a16207"; stroke-dash: 3; font-color: "#0f172a"; font-size: 18}}
+  goldmart: {style: {fill: "#fcd34d"; stroke: "#92400e"; stroke-width: 4; font-color: "#0f172a"; font-size: 18}}
+  seed: {style: {fill: "#ffffff"; stroke: "#a16207"; stroke-dash: 3; font-color: "#0f172a"; font-size: 18}}
+  hop: {style: {font-size: 22; bold: true}}
+  rejectflow: {style: {stroke: "#b91c1c"; stroke-width: 2; font-size: 22; bold: true; font-color: "#b91c1c"}}
+  dashedflow: {style: {stroke-dash: 4}}
+  hopbox: {style: {fill: "#ffffff"; stroke: "#6b7280"; font-size: 20; font-color: "#111827"; border-radius: 0}}
+  changed: {style: {fill: "#fee2e2"; stroke: "#b91c1c"; font-color: "#0f172a"; font-size: 20}}
+  # added for d18 (quality gates)
+  check: {style: {fill: "#ffffff"; stroke: "#15803d"; stroke-width: 4; font-color: "#0f172a"; font-size: 18; border-radius: 0}}
+  checkflow: {style: {stroke: "#15803d"; stroke-width: 2; stroke-dash: 4; font-size: 18; font-color: "#15803d"}}
+  alert: {style: {fill: "#b91c1c"; stroke: "#7f1d1d"; font-color: "#ffffff"; font-size: 18}}
+}
