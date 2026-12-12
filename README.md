@@ -2,7 +2,7 @@
 
 [![ci](../../actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
 
-Status: a closed study project, rarely maintained; changes ship as a new release (a git tag).
+Status: complete (v1.1.0), maintained occasionally; changes ship as a new release (a git tag).
 
 A small but real data platform. It replays two years of real marketplace transactions (the public
 Olist dataset, about 99 000 orders, 7 tables) through PostgreSQL, captures every change with
