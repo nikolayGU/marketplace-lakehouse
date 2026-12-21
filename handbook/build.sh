@@ -175,7 +175,12 @@ generate_dbt() {
 # GitHub Pages answers an unknown address with the root 404.html at any depth, so the links are
 # fixed up by a script: the base is the first path segment unless it is a language root.
 write_site_404() {
+  local lang
   mkdir -p site
+  # The theme writes an English-only 404 per language; Pages never serves them, so drop them.
+  for lang in "${langs[@]}"; do
+    rm -f "site/$lang/404.html"
+  done
   cat >site/404.html <<'HTML'
 <!doctype html>
 <html lang="ru">

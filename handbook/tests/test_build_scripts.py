@@ -183,11 +183,11 @@ def test_serve_port_is_not_a_published_compose_port() -> None:
 
 
 def run_site_pages(tmp_path: Path) -> Path:
-    """Run build.sh's write_site_404 alone, in an empty directory."""
+    """Run build.sh's write_site_404 alone, in a directory with the languages set."""
     script = (HANDBOOK / "build.sh").read_text(encoding="utf-8")
     match = re.search(r"^write_site_404\(\) \{\n.*?^\}\n", script, re.M | re.S)
     assert match, "build.sh must define write_site_404()"
-    snippet = "set -euo pipefail\n" + match.group(0) + "\nwrite_site_404\n"
+    snippet = "set -euo pipefail\nlangs=(ru en)\n" + match.group(0) + "\nwrite_site_404\n"
     subprocess.run(["bash", "-c", snippet], cwd=tmp_path, check=True, capture_output=True)
     return tmp_path / "site/404.html"
 
@@ -203,6 +203,22 @@ def test_site_404_is_in_the_site_root_in_both_languages_and_stands_alone(tmp_pat
     assert "http://" not in html and "https://" not in html and "//cdn" not in html
     assert not re.search(r'(?:href|src)="/', html), "a root-relative address breaks under /project/"
     assert "\u2014" not in html and "\u2013" not in html  # no em or en dash
+
+
+def test_site_404_removes_the_theme_language_404_pages_and_keeps_the_rest(tmp_path: Path) -> None:
+    for lang in ("ru", "en"):
+        (tmp_path / "site" / lang).mkdir(parents=True)
+        (tmp_path / "site" / lang / "404.html").write_text("404 - Not found", encoding="utf-8")
+        (tmp_path / "site" / lang / "index.html").write_text("home", encoding="utf-8")
+    root = run_site_pages(tmp_path)
+    assert root.is_file()
+    for lang in ("ru", "en"):
+        assert not (tmp_path / "site" / lang / "404.html").exists()
+        assert (tmp_path / "site" / lang / "index.html").read_text(encoding="utf-8") == "home"
+
+
+def test_site_404_without_language_pages_does_not_fail(tmp_path: Path) -> None:
+    assert run_site_pages(tmp_path).is_file()
 
 
 def test_site_404_script_takes_the_base_from_the_first_path_segment(tmp_path: Path) -> None:

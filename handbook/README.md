@@ -8,7 +8,7 @@
 
 | Команда | Что делает |
 |---|---|
-| `./build.sh` | скачивает инструменты, рисует схемы, собирает промежуточные папки `.cache/stage/ru` и `.cache/stage/en`, собирает сайты `site/ru` и `site/en` и пишет `site/index.html` с переходом на русский сайт и корневой `site/404.html` для GitHub Pages |
+| `./build.sh` | скачивает инструменты, рисует схемы, собирает промежуточные папки `.cache/stage/ru` и `.cache/stage/en`, собирает сайты `site/ru` и `site/en` и пишет `site/index.html` с переходом на русский сайт и корневой `site/404.html` для GitHub Pages, а языковые `404.html` темы удаляет |
 | `./build.sh --check` | то же и проверки: обе сборки со `--strict`, `tools/check_svg.py` (расхождение SVG с git), lychee без сети по каждому сайту, `tools/check_svg_links.py` по каждому сайту (относительные ссылки внутри SVG, их lychee не читает), typos, тесты `handbook/tests` |
 | `./build.sh dbt` | только вручную, нужен работающий Trino: `dbt docs generate --static` и dbt-colibri 0.3.7 в `.cache/dbt/`; в конце печатает внешние хосты из обоих HTML |
 | `./build.sh serve` | собирает оба сайта (без `--strict` и без перерисовки схем) и отдаёт `site/` статикой (`python3 -m http.server`) на <http://localhost:8008/> (не 8000: этот порт занимает oltp-replayer); `zensical serve` не подходит, он отдаёт один язык, и переключатель уводит в пустоту; после правки страниц перезапустить |
