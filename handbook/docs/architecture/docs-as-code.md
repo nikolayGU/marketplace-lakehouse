@@ -50,7 +50,7 @@ The stand itself peaked at 8.33 GiB of the 11.7 GiB that WSL sees ([OPERATIONS, 
 - a translation whose headings, code blocks, link targets or table rows differ from the page it translates;
 - the two site configurations whose menus differ.
 
-References to lines of files (`file:N`) are checked in part: on the guide, lesson and data pages a word of the cited line must match, on the diagram pages the line only has to exist, and on the other pages they are not checked. The workflow `handbook` ([`handbook.yml`](../../../.github/workflows/handbook.yml)) runs the same command on every pull request and every push to `main`. The site is not published. How to change a page: [Change the handbook](../guides/change-handbook.md).
+References to lines of files (`file:N`) are checked in part: on the guide, lesson and data pages a word of the cited line must match, on the diagram pages the line only has to exist, and on the other pages they are not checked. The workflow `handbook` ([`handbook.yml`](../../../.github/workflows/handbook.yml)) runs the same command on every pull request and every push to `main`; after a push to `main` its job `deploy` publishes the site to GitHub Pages: <https://nikolaygu.github.io/marketplace-lakehouse/>. How to change a page: [Change the handbook](../guides/change-handbook.md).
 
 ## When to revisit
 

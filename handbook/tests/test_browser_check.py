@@ -215,3 +215,22 @@ def test_switch_pages_include_a_non_root_pair_per_language():
     for lang in bc.LANGUAGES:
         pages = [p for p in bc.SWITCH_PAGES if p.startswith(f"{lang}/") and p not in roots]
         assert pages, lang
+
+
+def test_pages_response_serves_files_and_the_404_page_with_status_404(tmp_path):
+    (tmp_path / "ru").mkdir()
+    (tmp_path / "ru/index.html").write_text("ru")
+    (tmp_path / "404.html").write_text("nope")
+    prefix = "/marketplace-lakehouse/"
+    assert bc.pages_response(tmp_path, prefix, prefix + "ru/index.html") == (
+        200,
+        tmp_path / "ru/index.html",
+    )
+    assert bc.pages_response(tmp_path, prefix, prefix + "ru/") == (200, tmp_path / "ru/index.html")
+    assert bc.pages_response(tmp_path, prefix, prefix + "nope/deeper/page.html") == (
+        404,
+        tmp_path / "404.html",
+    )
+    assert bc.pages_response(tmp_path, prefix, "/other/ru/index.html")[0] == 404
+    assert bc.pages_response(tmp_path, prefix, prefix + "../etc/passwd")[0] == 404
+    assert bc.pages_response(tmp_path, "/", "/ru/nope.html") == (404, tmp_path / "404.html")

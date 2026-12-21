@@ -839,8 +839,8 @@ table directory, not a string prefix: [evidence](docs/evidence.md#first-live-run
 
 ## CI
 
-`.github/workflows/ci.yml` and `handbook.yml` (`cd handbook && ./build.sh --check`, the site as an
-artifact), on every pull request and push to main; a newer push cancels the older pull request run.
+`.github/workflows/ci.yml` and `handbook.yml` (`cd handbook && ./build.sh --check`, the site as an artifact; after a push to
+main its job `deploy`, the only one with `pages: write` and `id-token: write`, publishes the site to GitHub Pages; with Pages turned off it fails, so publishing stops by removing the job in a commit), on every pull request and push to main; a newer push cancels the older pull request run.
 
 | Job | What it does |
 |---|---|

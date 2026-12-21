@@ -2,6 +2,7 @@
 
 import hashlib
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -179,3 +180,45 @@ def test_serve_port_is_not_a_published_compose_port() -> None:
             parts = re.sub(r"\$\{[^}]*\}:", "", str(item)).split(":")
             published.add(int(parts[-2] if len(parts) > 1 else parts[0]))
     assert int(match.group(1)) not in published
+
+
+def run_site_pages(tmp_path: Path) -> Path:
+    """Run build.sh's write_site_404 alone, in an empty directory."""
+    script = (HANDBOOK / "build.sh").read_text(encoding="utf-8")
+    match = re.search(r"^write_site_404\(\) \{\n.*?^\}\n", script, re.M | re.S)
+    assert match, "build.sh must define write_site_404()"
+    snippet = "set -euo pipefail\n" + match.group(0) + "\nwrite_site_404\n"
+    subprocess.run(["bash", "-c", snippet], cwd=tmp_path, check=True, capture_output=True)
+    return tmp_path / "site/404.html"
+
+
+def test_site_404_is_in_the_site_root_in_both_languages_and_stands_alone(tmp_path: Path) -> None:
+    page = run_site_pages(tmp_path)
+    assert page.is_file(), "GitHub Pages serves only 404.html from the site root"
+    html = page.read_text(encoding="utf-8")
+    assert 'lang="ru"' in html and "Страница не найдена" in html
+    assert "Page not found" in html
+    assert html.index("Страница не найдена") < html.index("Page not found")
+    assert '"ru/index.html"' in html and '"en/index.html"' in html
+    assert "http://" not in html and "https://" not in html and "//cdn" not in html
+    assert not re.search(r'(?:href|src)="/', html), "a root-relative address breaks under /project/"
+    assert "\u2014" not in html and "\u2013" not in html  # no em or en dash
+
+
+def test_site_404_script_takes_the_base_from_the_first_path_segment(tmp_path: Path) -> None:
+    html = run_site_pages(tmp_path).read_text(encoding="utf-8")
+    script = re.search(r"<script>(.*?)</script>", html, re.S)
+    assert script, "the links need the base path computed at run time"
+    lines = [line.strip() for line in script.group(1).splitlines()]
+    assert 'var first = location.pathname.split("/")[1] || "";' in lines
+    assert (
+        'var base = first && first !== "ru" && first !== "en" ? "/" + first + "/" : "/";' in lines
+    )
+    assert 'document.getElementById("to-ru").href = base + "ru/index.html";' in lines
+    assert 'document.getElementById("to-en").href = base + "en/index.html";' in lines
+
+
+def test_build_site_writes_the_404_page() -> None:
+    script = (HANDBOOK / "build.sh").read_text(encoding="utf-8")
+    body = re.search(r"^build_site\(\) \{\n.*?^\}\n", script, re.M | re.S)
+    assert body and "write_site_404" in body.group(0)

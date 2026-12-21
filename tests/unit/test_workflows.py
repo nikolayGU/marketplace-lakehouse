@@ -159,7 +159,12 @@ def test_checkout_leaves_no_git_credentials_behind() -> None:
 
 def test_no_job_widens_the_read_only_permissions() -> None:
     # The workflow level grants read only; a job key could raise it for one job unnoticed.
+    # The one exception is the Pages publication job (its rights are also pinned in the
+    # handbook tests below).
     for workflow, name, spec in _workflow_jobs():
+        if (workflow, name) == ("handbook.yml", "deploy"):
+            assert spec["permissions"] == {"pages": "write", "id-token": "write"}
+            continue
         assert "permissions" not in spec, f"{workflow}: {name}"
 
 
@@ -245,10 +250,13 @@ def test_handbook_is_read_only_and_cancels_superseded_pull_request_runs() -> Non
 def test_handbook_checks_the_site_with_full_history_and_keeps_it_as_an_artifact() -> None:
     handbook = _handbook()
 
-    assert len(handbook["jobs"]) == 1
-    job = next(iter(handbook["jobs"].values()))
+    assert set(handbook["jobs"]) == {"build-and-check", "deploy"}
+    job = handbook["jobs"]["build-and-check"]
     assert job["runs-on"] == "ubuntu-24.04"
     assert isinstance(job["timeout-minutes"], int)
+    assert "permissions" not in job  # the workflow level contents: read applies
+    for key in ("if", "continue-on-error"):
+        assert key not in job, f"{key} on the handbook build job"
     steps = job["steps"]
     for step in steps:
         for key in ("if", "continue-on-error"):
@@ -260,17 +268,56 @@ def test_handbook_checks_the_site_with_full_history_and_keeps_it_as_an_artifact(
     assert checkout[0]["with"] == {"fetch-depth": 0, "persist-credentials": False}
 
     build = [i for i, s in enumerate(steps) if "./build.sh --check" in str(s.get("run", ""))]
-    upload = [i for i, s in enumerate(steps) if str(s.get("uses", "")).startswith("actions/upload")]
-    assert len(build) == 1 and len(upload) == 1
-    assert build[0] < upload[0]
+    artifact = [
+        i
+        for i, s in enumerate(steps)
+        if str(s.get("uses", "")).startswith("actions/upload-artifact@")
+    ]
+    pages = [
+        i
+        for i, s in enumerate(steps)
+        if str(s.get("uses", "")).startswith("actions/upload-pages-artifact@")
+    ]
+    assert len(build) == 1 and len(artifact) == 1 and len(pages) == 1
+    assert build[0] < artifact[0] and build[0] < pages[0]
     assert "cd handbook" in steps[build[0]]["run"] or steps[build[0]].get("working-directory") == (
         "handbook"
     )
-    assert steps[upload[0]]["with"] == {
+    assert steps[artifact[0]]["with"] == {
         "name": "handbook-site",
         "path": "handbook/site",
         "if-no-files-found": "error",
     }
+    assert steps[pages[0]]["with"] == {"path": "handbook/site"}
+
+
+def test_handbook_publishes_to_pages_only_from_a_push_to_main() -> None:
+    handbook = _handbook()
+    deploy = handbook["jobs"]["deploy"]
+
+    assert deploy["needs"] == "build-and-check"
+    assert deploy["if"] == "github.event_name == 'push' && github.ref == 'refs/heads/main'"
+    assert deploy["runs-on"] == "ubuntu-24.04"
+    assert isinstance(deploy["timeout-minutes"], int)
+    assert deploy["permissions"] == {"pages": "write", "id-token": "write"}
+    assert deploy["environment"] == {
+        "name": "github-pages",
+        "url": "${{ steps.deployment.outputs.page_url }}",
+    }
+    assert "continue-on-error" not in deploy
+    assert len(deploy["steps"]) == 1
+    step = deploy["steps"][0]
+    assert step["id"] == "deployment"
+    assert re.fullmatch(r"actions/deploy-pages@[0-9a-f]{40}", step["uses"])
+    assert "with" not in step and "if" not in step and "continue-on-error" not in step
+
+
+def test_handbook_only_the_deploy_job_has_more_than_read_access() -> None:
+    handbook = _handbook()
+    assert handbook["permissions"] == {"contents": "read"}
+    for name, job in handbook["jobs"].items():
+        if name != "deploy":
+            assert job.get("permissions", handbook["permissions"]) == {"contents": "read"}, name
 
 
 def test_handbook_uses_the_same_action_commits_as_the_other_workflows() -> None:
@@ -282,9 +329,18 @@ def test_handbook_uses_the_same_action_commits_as_the_other_workflows() -> None:
     handbook = pins("handbook.yml")
     others = {**pins("smoke.yml"), **pins("ci.yml")}
 
-    assert set(handbook) == {"actions/checkout", "astral-sh/setup-uv", "actions/upload-artifact"}
+    pages_only = {
+        "actions/upload-pages-artifact": "fc324d3547104276b827a68afc52ff2a11cc49c9 v5.0.0",
+        "actions/deploy-pages": "368f82528645a54fb793d4d04e342629a3f51346 v5.0.1",
+    }
+    assert set(handbook) == {
+        "actions/checkout",
+        "astral-sh/setup-uv",
+        "actions/upload-artifact",
+        *pages_only,
+    }
     for action, pin in handbook.items():
-        assert others[action] == pin, action
-    steps = next(iter(_handbook()["jobs"].values()))["steps"]
+        assert others.get(action, pages_only.get(action)) == pin, action
+    steps = _handbook()["jobs"]["build-and-check"]["steps"]
     uv = [s for s in steps if "setup-uv" in str(s.get("uses"))]
     assert uv[0]["with"] == {"python-version": "3.12", "version": "0.12.17"}

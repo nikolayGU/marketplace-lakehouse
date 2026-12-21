@@ -13,7 +13,9 @@ and the frame opens on the middle of its top edge, so this is not checked there)
 the language switcher keeps the page path; dbt docs and colibri lineage make no request to an
 external host and render their app; with every non-local request blocked, Mermaid and BPMN
 diagrams are drawn (a BPMN svg fills at least 90% of its block) and search answers, in both
-modes. One line per check:
+modes; in http mode a GitHub Pages emulation (pages.invalid, served only by a route from site/, a
+missing path answered with site/404.html and status 404) checks that the language links of the 404
+page keep the project prefix and open the English home page. One line per check:
 `ok|fail|skip <what> <details>`, then a summary line. `skip` is only for the optional dbt docs
 and colibri pages; a missing required page or diagram is `fail`. The exit code is not zero when
 any check failed. Playwright is imported only where a browser starts,
@@ -25,6 +27,7 @@ from __future__ import annotations
 import argparse
 import functools
 import http.server
+import mimetypes
 import sys
 import threading
 from collections.abc import Callable, Iterator
@@ -51,6 +54,8 @@ OPTIONAL_SITES = ("dbt-docs", "lineage-colibri")
 APP_READY = {"dbt-docs": ".menu-node", "lineage-colibri": ".react-flow__node"}
 THEME_MARK = "a.md-select__link[hreflang]"
 STEP_TIMEOUT_MS = 15_000
+PAGES_HOST = "pages.invalid"
+PAGES_PROJECT = "/marketplace-lakehouse/"
 
 
 @dataclass(frozen=True)
@@ -144,6 +149,20 @@ def search_hint(site: Path, lang: str, mode: str) -> str:
 def first_line(error: Exception) -> str:
     text = str(error).strip()
     return scrub(text.splitlines()[0]) if text else type(error).__name__
+
+
+def pages_response(site: Path, prefix: str, url_path: str) -> tuple[int, Path]:
+    """What GitHub Pages answers under prefix: a file with 200, else 404.html with status 404."""
+    not_found = (404, site / "404.html")
+    if not url_path.startswith(prefix):
+        return not_found
+    relative = url_path[len(prefix) :]
+    if relative == "" or relative.endswith("/"):
+        relative += "index.html"
+    target = (site / relative).resolve()
+    if not target.is_relative_to(site.resolve()) or not target.is_file():
+        return not_found
+    return 200, target
 
 
 class QuietHandler(http.server.SimpleHTTPRequestHandler):
@@ -264,6 +283,62 @@ def check_switch(browser: Any, site: Path, base: str, what: str, page_ref: str) 
                 f"landed on {got.path}#{got.fragment} lang={lang}, expected {expected}",
             )
         return Result("ok", what, f"{current} -> {target}, same page")
+
+
+def check_pages_404(browser: Any, site: Path, what: str) -> Result:
+    """The 404 page under a project prefix and at a domain root, with Pages emulated by a route."""
+    if not (site / "404.html").is_file():
+        return missing_result(what, required=True, details="site/404.html missing")
+    outside: list[str] = []
+    notes: list[str] = []
+    for prefix, start, expected_base in (
+        (PAGES_PROJECT, "nope/deeper/page.html", PAGES_PROJECT),
+        ("/", "ru/nope.html", "/"),
+    ):
+        context = browser.new_context()
+        try:
+
+            def handle(route: Any, _request: Any = None, prefix: str = prefix) -> None:
+                parts = urlsplit(route.request.url)
+                if parts.hostname != PAGES_HOST:
+                    outside.append(route.request.url)
+                    route.abort()
+                    return
+                status, path = pages_response(site, prefix, parts.path)
+                kind = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
+                route.fulfill(status=status, body=path.read_bytes(), content_type=kind)
+
+            context.route("**/*", handle)
+            context.set_default_timeout(STEP_TIMEOUT_MS)
+            page = context.new_page()
+            response = page.goto(f"http://{PAGES_HOST}{prefix}{start}")
+            page.wait_for_load_state("load")
+            if not response or response.status != 404:
+                return Result("fail", what, f"{prefix}{start}: expected HTTP 404")
+            hrefs = {i: page.get_attribute(f"#to-{i}", "href") for i in LANGUAGES}
+            want = {i: f"{expected_base}{i}/index.html" for i in LANGUAGES}
+            if hrefs != want:
+                return Result("fail", what, f"{prefix}{start}: links {hrefs}, expected {want}")
+            with page.expect_navigation(timeout=STEP_TIMEOUT_MS) as navigation:
+                page.click("#to-en")
+            page.wait_for_load_state("load")
+            landed = navigation.value
+            problem = page_problem(
+                landed.status if landed else None, page.locator(THEME_MARK).count() > 0
+            )
+            lang = page.evaluate("document.documentElement.lang")
+            if problem or lang != "en" or urlsplit(page.url).path != want["en"]:
+                return Result(
+                    "fail",
+                    what,
+                    f"{prefix}{start}: landed on {urlsplit(page.url).path} lang={lang} {problem}",
+                )
+            notes.append(f"{prefix}{start} -> {want['en']}")
+        finally:
+            context.close()
+    if outside:
+        return Result("fail", what, f"requests outside {PAGES_HOST}: {external_hosts(outside)}")
+    return Result("ok", what, "; ".join(notes) + "; no external request")
 
 
 def check_network(browser: Any, site: Path, base: str, what: str, lang: str, name: str) -> Result:
@@ -422,6 +497,9 @@ def run_mode(browser: Any, site: Path, base: str, mode: str) -> list[Result]:
                 f"d18-start [{mode}] {DIAGRAM_PAGE}",
                 functools.partial(check_d18_start, browser, site, base),
             )
+        )
+        jobs.append(
+            (f"pages-404 [{mode}]", functools.partial(check_pages_404, browser, site)),
         )
     for ref in SWITCH_PAGES:
         jobs.append(

@@ -62,4 +62,5 @@ second bootstrap) and ends at silver: it does not run `dbt build`. Results and d
 
 `test_workflows.py` guards the workflows (every Dockerfile in the hadolint matrix, actions pinned
 by commit SHA, no secrets but `GITHUB_TOKEN`, smoke triggers; the `handbook` workflow has no path
-filter, checks out the full history and keeps the built site as an artifact).
+filter, checks out the full history and keeps the built site as an artifact; its job `deploy` runs
+only on a push to main, after the build, and alone has `pages: write` and `id-token: write`).

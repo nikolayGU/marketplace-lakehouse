@@ -169,7 +169,7 @@ A local lab, not a hardened system (ADR-029).
 | Analyst, 10 min | Business layer, [dbt/README.md](dbt/README.md), [metric definitions](dbt/models/docs.md) |
 | New engineer, 1 h | Quick start, [OPERATIONS](OPERATIONS.md), the README in each component directory |
 | On call, 5 min | [OPERATIONS, Alerts](OPERATIONS.md#alerts), [runbooks](docs/runbooks) |
-| The whole platform, by role | The [handbook](handbook/README.md): a Russian and an English site with diagrams, data pages, guides and lessons; `cd handbook && ./build.sh serve` builds it without the stack |
+| The whole platform, by role | The [handbook](handbook/README.md), published at <https://nikolaygu.github.io/marketplace-lakehouse/>: a Russian and an English site with diagrams, data pages, guides and lessons; `cd handbook && ./build.sh serve` builds it without the stack |
 
 Also: [failure scenarios](docs/failure-scenarios.md), [supply chain](docs/supply-chain.md).
 

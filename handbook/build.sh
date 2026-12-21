@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Build the handbook site. Run from handbook/ (or anywhere: the script locates itself).
 #   ./build.sh            fetch tools, render diagrams, stage and build both languages into
-#                         site/ru and site/en, plus site/index.html that opens site/ru
+#                         site/ru and site/en, plus site/index.html (opens ru) and site/404.html
 #   ./build.sh --check    the same, then diagram drift, offline links of each site, typos, unit tests
 #   ./build.sh serve      stage and build both sites (not strict, no diagram rendering), then serve
 #                         site/ as static files on 127.0.0.1:8008 (the language switch needs both
@@ -137,7 +137,7 @@ build_site() {
   for lang in "${langs[@]}"; do
     zensical build "${strict[@]}" -f "$(config_for "$lang")"
   done
-  write_site_index
+  write_site_index; write_site_404
 }
 
 check_svg_drift() {
@@ -169,6 +169,43 @@ run_tests() {
 
 generate_dbt() {
   py tools/dbt_docs.py --repo "$repo" --handbook "$here" --exclude-newer "$exclude_newer"
+}
+
+# Defined below the lines the handbook pages cite, so those line numbers stay put.
+# GitHub Pages answers an unknown address with the root 404.html at any depth, so the links are
+# fixed up by a script: the base is the first path segment unless it is a language root.
+write_site_404() {
+  mkdir -p site
+  cat >site/404.html <<'HTML'
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>404: Marketplace Lakehouse</title>
+<style>
+body { font: 16px/1.5 system-ui, sans-serif; max-width: 36rem; margin: 4rem auto; padding: 0 1rem; }
+a { margin-right: 1rem; }
+</style>
+</head>
+<body>
+<h1>Страница не найдена</h1>
+<p>Такой страницы в справочнике нет. Откройте главную:
+<a id="to-ru" href="ru/index.html">Русский</a></p>
+<h1>Page not found</h1>
+<p>There is no such page in the handbook. Open the home page:
+<a id="to-en" href="en/index.html">English</a></p>
+<script>
+(function () {
+  var first = location.pathname.split("/")[1] || "";
+  var base = first && first !== "ru" && first !== "en" ? "/" + first + "/" : "/";
+  document.getElementById("to-ru").href = base + "ru/index.html";
+  document.getElementById("to-en").href = base + "en/index.html";
+})();
+</script>
+</body>
+</html>
+HTML
 }
 
 total=$SECONDS
