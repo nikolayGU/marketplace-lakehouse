@@ -2,8 +2,8 @@
 
 21.12 справочник опубликован на GitHub Pages: https://nikolaygu.github.io/marketplace-lakehouse/,
 job `deploy` workflow `handbook` публикует его после каждого push в `main`. P08 закрыт («Итог,
-21.12.2026: GitHub Pages» в `docs/planning/23-handbook/P08-delivery.md`). Открытой работы нет,
-stash пуст.
+21.12.2026: GitHub Pages» в `docs/planning/23-handbook/P08-delivery.md`). W-04 закрыт 21.12
+(языковые `404.html` убраны из сборки). Открытой работы нет, stash пуст.
 
 Первый вопрос владельцу (одним вопросом): что берём из бэклога и нужен ли стенд. После
 перезапуска хоста 7 контейнеров стоят с exit 127 (`superset`, `superset-mcp`, `airflow-scheduler`,
@@ -16,8 +16,6 @@ stash пуст.
   языков); правка canonical после сборки в `build.sh` или оставить.
 - Низкие после ревью Pages: unit-тест на `pages-404` в `run_mode` `browser_check.py`; строки
   842-843 `OPERATIONS.md` длиннее 100 (номера строк); база пути 404 на своём домене.
-- W-04 (английская `ru/404.html`): на Pages отдаётся корневой двуязычный `404.html`, пункт стоит
-  проверить и закрыть.
 - W-05, W-06, W-08...W-10, S-1 (упоминания Claude в документах в `main`, решение владельца),
   пункты P10 (подписи ссылок по-английски, широкие таблицы на телефоне).
 

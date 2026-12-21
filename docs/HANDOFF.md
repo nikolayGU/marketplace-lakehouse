@@ -4,6 +4,13 @@
 с 11.12. Новый раздел пишется сверху. Тест держит файл в 20 480 байт: прежние разделы уходят
 дословно в `docs/planning/archive/` (раздел «История»), «Итог» пакетов остаётся в их файлах.
 
+## Состояние на 21.12.2026, 06:55 UTC: W-04 закрыт, языковые 404 убраны из сборки
+
+Коммит `13de1c6`: `build.sh` удаляет языковые `404.html` темы (английский заголовок на русском
+сайте); на опубликованном сайте `/ru/404.html` и `/en/404.html` теперь 404 с корневой двуязычной
+страницей. Ревью «принять» после одного круга; `handbook` и `ci` на `13de1c6` зелёные. Подробности:
+«Итог, 21.12.2026: W-04» в `P08-delivery.md`. Бэклог справочника: `docs/NEXT_SESSION.md`.
+
 ## Состояние на 21.12.2026, 06:25 UTC: справочник опубликован на GitHub Pages, P08 закрыт
 
 Сайт https://nikolaygu.github.io/marketplace-lakehouse/ (адрес с логином одобрен владельцем 21.12)
@@ -78,6 +85,8 @@ workflow `handbook` (`.github/workflows/handbook.yml`, В-7), ADR-031 (спра�
 
 | Дата UTC | Действие | Кто дал | Где видно |
 |---|---|---|---|
+| 21.12 ~06:30-06:50 | W-04: правка сборки (удаление языковых `404.html`), коммит `13de1c6` после ревью, `git push origin main` (`155fa3f..13de1c6`), коммит `docs:` с итогом и его push | владелец в Claude Code: «убираем языковые 404 из сборки, делай», «ок, после ревью коммить и пушь» | «Итог» P08 W-04 |
+| 21.12 ~06:28 | Коммит `155fa3f` (NEXT_SESSION) и `git push origin main` (`654e13f..155fa3f`) | владелец в Claude Code: «ок, пушь и обнови NEXT_SESSION» | `git log origin/main` |
 | 21.12 ~06:19-06:23 | `gh api -X POST repos/nikolayGU/marketplace-lakehouse/pages -f build_type=workflow`; `git push origin main` (`a633dc0..654e13f`); после зелёного `deploy`: `gh repo edit nikolayGU/marketplace-lakehouse --homepage https://nikolaygu.github.io/marketplace-lakehouse/`; `git stash drop stash@{0}` | владелец в Claude Code на точный текст четырёх команд: «ок, выполняй все четыре команды» | «Итог» P08 21.12, `gh api repos/nikolayGU/marketplace-lakehouse/pages` |
 | 21.12 ~06:05 | Фразы о публикации в `OPERATIONS.md` и `tests/README.md` тем же коммитом (вне списка файлов пакета) | владелец в Claude Code: «да, допиши обе фразы тем же коммитом» | коммит `654e13f` |
 | 21.12 ~05:50 | Пакет: остаток P08 (GitHub Pages) по `docs/NEXT_SESSION.md`, коммит после гейта; адрес с логином GitHub в адресе сайта | владелец в Claude Code: задание с шагами 1-6 и «да, логин в адресе устраивает» | «Итог» P08 21.12 |

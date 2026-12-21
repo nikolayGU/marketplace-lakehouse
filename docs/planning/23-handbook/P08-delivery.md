@@ -421,3 +421,28 @@ W-04, «ок» на включение Pages; затем homepage репозит
 Откат: удалить job `deploy` коммитом, затем снять сайт `gh api -X DELETE
 repos/nikolayGU/marketplace-lakehouse/pages` (класс C, по «ок»). P08 закрыт; бэклог справочника
 в прежних «Итогах» P08 и P10.
+
+## Итог, 21.12.2026: W-04, языковые 404 убраны
+
+Владелец 21.12: «убираем языковые 404 из сборки, делай», затем «после ревью коммить и пушь».
+До правки на опубликованном сайте `/ru/404.html` и `/en/404.html` отдавали 200 со страницей темы
+«404 - Not found» (английский заголовок при `lang="ru"`); на неизвестный адрес Pages отдавал
+только корневой двуязычный `404.html`; ссылок на языковые 404 на сайте и в `search.json` нет.
+
+- Коммит `13de1c6`: `write_site_404` в `handbook/build.sh` удаляет `site/<язык>/404.html` (цикл по
+  `langs`, `local lang`; строки 1-173 не сдвинуты), два теста в `test_build_scripts.py` (тест на
+  отказ падал до правки: `1 failed, 14 passed`), фраза в `handbook/README.md:11`, комментарий
+  `lychee.toml:5` без «404 page».
+- Ревью `reviewer`: «принять с замечаниями» (2 низких: `local lang`, комментарий lychee), оба
+  исправлены, второй круг «принять».
+- Проверки: `make check` exit 0, `2251 passed, 149 skipped`; `./build.sh --check` `build ok`,
+  `1357 passed`, языковых 404 в `site` нет; `browser_check.py` `27 ok, 1 fail` (поиск с диска);
+  `make verify-fast` `verify ok`.
+
+- Публикация: `git push origin main` (`155fa3f..13de1c6`), run 50745550268 (`handbook`)
+  `build-and-check success`, `deploy success`; run 50745549960 (`ci`) `success`.
+- Опубликованный сайт (`curl`): `/ru/404.html` и `/en/404.html` -> 404 с корневой страницей
+  «Страница не найдена / Page not found», `/ru/nope.html` -> 404 так же, `/ru/index.html` и
+  `/en/index.html` -> 200.
+
+W-04 закрыт.
