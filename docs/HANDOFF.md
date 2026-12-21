@@ -4,6 +4,16 @@
 с 11.12. Новый раздел пишется сверху. Тест держит файл в 20 480 байт: прежние разделы уходят
 дословно в `docs/planning/archive/` (раздел «История»), «Итог» пакетов остаётся в их файлах.
 
+## Состояние на 21.12.2026, 06:25 UTC: справочник опубликован на GitHub Pages, P08 закрыт
+
+Сайт https://nikolaygu.github.io/marketplace-lakehouse/ (адрес с логином одобрен владельцем 21.12)
+публикует job `deploy` workflow `handbook` после каждого push в `main`. Коммит `654e13f`: задел из
+stash после двух кругов ревью, тексты с адресом сайта. Прогоны на `654e13f` зелёные: `handbook`
+50741998922 (с `deploy`), `ci` 50741998852. Опубликованный сайт проверен: 200 на `/ru/index.html`,
+переключатель языков, поиск, 404. Homepage репозитория задан, stash пуст. W-03 оставлен. Стенд не
+поднимался: 7 контейнеров стоят с exit 127 после перезапуска хоста, `make verify-fast` всё равно
+`verify ok`. Подробности: «Итог, 21.12.2026: GitHub Pages» в `P08-delivery.md`.
+
 ## Состояние на 11.12.2026, 20:35 UTC: выпуск v1.1.0 сделан, шаг Pages перенесён владельцем, задел в stash
 
 После выпуска начат шаг GitHub Pages; владелец в 20:25 UTC перенёс его на следующую сессию.
@@ -68,6 +78,9 @@ workflow `handbook` (`.github/workflows/handbook.yml`, В-7), ADR-031 (спра�
 
 | Дата UTC | Действие | Кто дал | Где видно |
 |---|---|---|---|
+| 21.12 ~06:19-06:23 | `gh api -X POST repos/nikolayGU/marketplace-lakehouse/pages -f build_type=workflow`; `git push origin main` (`a633dc0..654e13f`); после зелёного `deploy`: `gh repo edit nikolayGU/marketplace-lakehouse --homepage https://nikolaygu.github.io/marketplace-lakehouse/`; `git stash drop stash@{0}` | владелец в Claude Code на точный текст четырёх команд: «ок, выполняй все четыре команды» | «Итог» P08 21.12, `gh api repos/nikolayGU/marketplace-lakehouse/pages` |
+| 21.12 ~06:05 | Фразы о публикации в `OPERATIONS.md` и `tests/README.md` тем же коммитом (вне списка файлов пакета) | владелец в Claude Code: «да, допиши обе фразы тем же коммитом» | коммит `654e13f` |
+| 21.12 ~05:50 | Пакет: остаток P08 (GitHub Pages) по `docs/NEXT_SESSION.md`, коммит после гейта; адрес с логином GitHub в адресе сайта | владелец в Claude Code: задание с шагами 1-6 и «да, логин в адресе устраивает» | «Итог» P08 21.12 |
 | 11.12 ~20:16 | коммит `docs:` с «Итогом» выпуска в `main` и `git push origin main` | рутина сессии | `git log origin/main` |
 | 11.12 20:09-20:16 | `gh pr edit 2 --body-file` (новое тело PR); `gh pr merge 2 --merge` (`f0883da`); после зелёных `ci` и `handbook` на `main`: `git tag v1.1.0 f0883da`, `git push origin v1.1.0`, `gh release create v1.1.0 --title v1.1.0 --notes-file` (текст показан до «ок»); `gh repo edit --description` (текст показан до «ок») | владелец в Claude Code на вопрос с пятью действиями и точными текстами: «ок и не забываем что без подписей ИИ в MR» | PR #2 `MERGED`, `gh release view v1.1.0`, «Итог» P08 |
 | 11.12 ~19:57 | `git push origin study/handbook` (`4fbc0b8..aa10c77`), коммит `aa10c77` после гейта | рутина сессии | PR #2, `gh pr checks 2` |

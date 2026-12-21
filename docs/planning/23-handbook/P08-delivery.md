@@ -381,3 +381,43 @@ W-04, «ок» на включение Pages; затем homepage репозит
   `404.html` в браузере; сама публикация.
 - Вопрос владельцу до включения Pages: адрес сайта `https://nikolaygu.github.io/marketplace-
   lakehouse/` содержит логин GitHub и попадёт в README и на страницы.
+
+## Итог, 21.12.2026: GitHub Pages
+
+Владелец 21.12 в начале сессии: адрес с логином GitHub устраивает; ~06:19 UTC «ок» на четыре
+команды точным текстом (включение Pages, `git push origin main`, homepage, `git stash drop`).
+Задел из stash принят после двух кругов ревью; W-03 оставлен (`site_url` не ставится).
+
+- Коммит `654e13f` (`handbook:`): job `deploy` в `handbook.yml` (только push в `main`, после
+  `build-and-check`, `pages: write` и `id-token: write` только у него; `upload-pages-artifact`
+  v5.0.0, `deploy-pages` v5.0.1 по SHA), корневой `site/404.html` из `build.sh` (база пути из
+  первого сегмента адреса), проверка `pages-404` в `browser_check.py` (эмуляция Pages под
+  `/marketplace-lakehouse/` через route), тесты на job-уровень `if` и `continue-on-error`; тексты:
+  адрес сайта в README, `handbook/README.md`, `index.md:3`, `index.en.md:3`,
+  `docs-as-code(.ru).md:53`, `OPERATIONS.md:842-843` (число строк то же), `tests/README.md`.
+- Ревью: первый `reviewer` «принять с замечаниями» (3 средних, 2 низких), закрыты правкой
+  `implementer` и фразами в OPERATIONS и tests/README по «да» владельца. Второй `reviewer`
+  «принять с замечаниями» (1 среднее: откат через выключение Pages неверен, `deploy` при этом
+  падает; исправлено текстом). Оставлены низкие: длинные строки 842-843 в OPERATIONS (номера
+  строк), нет unit-теста на `pages-404` в `run_mode`, скрипт 404 на своём домене взял бы неверную
+  базу (свой домен не планируется). Отметку ревью первый раз сорвала вторая строка «Дерево:» в
+  отчёте (поле garbled, `_read_report`); ревьюер вернул отчёт с одной строкой.
+- Проверки до коммита: `make check` exit 0, `2251 passed, 149 skipped`; `./build.sh --check`
+  `build ok`; `browser_check.py` `27 ok, 1 fail` (поиск с диска, известно); `make verify-fast`
+  `verify ok`.
+- Включение: `gh api -X POST repos/nikolayGU/marketplace-lakehouse/pages -f build_type=workflow`
+  -> `build_type: workflow`, `public: true`; окружение `github-pages` пускает только `main`.
+- Публикация: run 50741998922 (`handbook`, 06:19-06:22 UTC) `build-and-check success`, `deploy
+  success`; run 50741998852 (`ci`) `success`.
+- Сайт https://nikolaygu.github.io/marketplace-lakehouse/: `curl` -> `/`, `/ru/index.html`,
+  `/en/index.html`, `/ru/search.json` 200, корень ведёт на `ru/index.html`; `/nope/deeper.html`
+  404 с телом «Страница не найдена». Headless Chromium на опубликованном сайте: переключатель
+  языков ведёт на ту же страницу (`ru/architecture`, `en/guides`, `ru/start/glossary.html#offset`),
+  поиск `kafka` (ru) и `iceberg` (en) по 10 результатов, ссылки 404
+  `/marketplace-lakehouse/ru/index.html` и `/en/index.html`, клик открывает английскую главную.
+- `gh repo edit --homepage` -> homepage `https://nikolaygu.github.io/marketplace-lakehouse/`;
+  `git stash drop` -> stash пуст.
+
+Откат: удалить job `deploy` коммитом, затем снять сайт `gh api -X DELETE
+repos/nikolayGU/marketplace-lakehouse/pages` (класс C, по «ок»). P08 закрыт; бэклог справочника
+в прежних «Итогах» P08 и P10.
