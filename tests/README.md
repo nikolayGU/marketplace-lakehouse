@@ -18,7 +18,7 @@ About half of the tests check the commit-gate hooks and the stamp logic of the r
 | Replayer | `test_replay_*`, `test_replayer_cli`, `test_load`, `test_progress`, `test_settings`, `test_sample`, `test_fetch_data` | host, CI | selection, virtual clock, schema evolution, CLI | the core `step()` against a real database |
 | Reconcile | `test_reconcile`, `test_reconcile_sql`, `test_reconcile_shell`, `test_reconcile_postgres` | host; Postgres part in CI | the 7 tables, fingerprint, decimal sums, GMV statuses | the `_is_deleted` filter on the silver side of the value comparison |
 | DAGs and data quality | `test_dags`, `test_dq_metrics`, `test_airflow_env` | host, CI; `make dags-check` in the Airflow image | gold gate, stale run counter, switch, timeouts | the wiring of `silver_upsert` against a live Airflow |
-| verify, chaos, Makefile | `test_verify_script`, `test_chaos_silver_kill`, `test_chaos_lib`, `test_report`, `test_makefile`, `test_make_env` | host, CI | probes, signals, scenario 10b, `make silver` | the offsets check against Trino (its SQL runs on sqlite3 in `test_offsets_check`) |
+| verify, chaos, Makefile | `test_verify_script`, `test_chaos_silver_kill`, `test_chaos_traffic`, `test_chaos_lib`, `test_report`, `test_makefile`, `test_make_env` | host, CI | probes, signals, scenario 10b, `make silver` | the offsets check against Trino (its SQL runs on sqlite3 in `test_offsets_check`) |
 | dbt, static | `test_dbt_soft_delete`, `test_dbt_relationships`, `test_dbt_bi_columns`, `test_dbt_exposures` | host, CI | soft-delete filter, watermark, relationships | the models and dbt tests themselves (see below) |
 | Superset | `test_superset_bundle`, `test_superset_import`, `test_superset_style` | host, CI | columns against dbt, category filter, theme, import order | KPI formulas |
 | Grafana, exporter | `test_marketplace_dashboard`, `test_check_dashboards`, `test_container_exporter` | host, CI | only `lake_ro.gold`, no `double`, metric parsing | a hang without a deadline |
@@ -56,7 +56,7 @@ pytest:
 - the chaos scenarios (`make chaos-*`);
 - the Superset and Grafana dashboards over live data.
 
-`.github/workflows/smoke.yml` starts a clean clone (bootstrap, one minute of replay, `verify`, a
+`.github/workflows/smoke.yml` starts a clean clone (bootstrap, two rounds of replay and `verify`, a
 second bootstrap) and ends at silver: it does not run `dbt build`. Results and dates:
 [docs/evidence.md](../docs/evidence.md).
 

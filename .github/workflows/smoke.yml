@@ -1,7 +1,7 @@
 name: smoke
 
 # The path from a clean clone on the committed sample (Kaggle is not reachable from CI): boot
-# `core` and `trino`, replay a minute, verify, boot again. Cold by definition: it builds the Spark
+# `core` and `trino`, replay two bursts, verify each, boot again. Cold by definition: it builds Spark
 # and Connect images from scratch (MinIO and mc too, ADR-026), hence the long timeout. The weekly
 # schedule came back after the first green run (run 40907438614, ADR-026).
 on:
@@ -50,12 +50,21 @@ jobs:
           set -o pipefail
           make bootstrap 2>&1 | tee bootstrap.log
           grep -qx 'verify ok' bootstrap.log
-      - name: replay a minute, verify
+      - name: replay, verify, change merged rows, verify
         run: |
           set -o pipefail
-          make replay-burst SECONDS=60
+          make replay-burst SECONDS=252 SPEED=14400
+          # 14400 is 4 virtual hours a second. On the sample the canceled order is inserted 984
+          # virtual hours in and its item is deleted 1019 hours in: 252 s end between the two
+          # (about 1005-1007 hours), the second burst reaches about 1123-1126 and deletes that item,
+          # and updates orders of the first burst, which the verify between them has merged.
           make verify 2>&1 | tee verify.log
           test "$(tail -1 verify.log)" = 'verify ok'
+          T=$(date -u +'%Y-%m-%d %H:%M:%S')
+          make replay-burst SECONDS=30 SPEED=14400
+          make verify 2>&1 | tee verify-changes.log
+          test "$(tail -1 verify-changes.log)" = 'verify ok'
+          bash -c '. scripts/chaos/lib.sh && require_merged_keys_changed "$1"' _ "$T"
       - name: bootstrap again (idempotent)
         run: |
           set -o pipefail

@@ -33,11 +33,13 @@ echo "connector streaming again after $((SECONDS - start)) s"
 
 # The burst comes after the restart: the replayer writes to Postgres from the host and would
 # die with it.
+burst_from=$(date +%s)000
 replay_burst 30
 first=$SECONDS
 wait_until 300 "bronze to catch up with Kafka" bronze_caught_up
 echo "bronze caught up $((SECONDS - first)) s after the burst"
 bronze_offsets_ok || fail "a Kafka offset is in bronze twice or missing"
+require_cdc "$burst_from" "$(date +%s)000" "after the restart"
 merge_silver
 reconcile
 

@@ -307,7 +307,10 @@ Recovery: automatic, 13 s.
 Why no loss or duplication: the slot is durable in Postgres, offsets are in `connect-offsets`, bronze
 keeps one row per Kafka offset (`bronze_offsets_ok`), silver merges by key and LSN.
 Verification: the script ends with `bronze_offsets_ok`, `merge_silver` (the `silver_upsert` DAG while
-the scheduler runs) and `reconcile`: 7 of 7 tables ok.
+the scheduler runs) and `reconcile`: 7 of 7 tables ok. Since 2026-12-22 it also exits 1 as
+inconclusive when bronze holds no event committed in Postgres during the burst: an empty burst would
+pass every other check. This version has not run on the live stack yet. The run of 2026-10-23 did
+carry traffic: bronze holds 734 events committed in the two minutes after that restart.
 
 ### 6. Connector stopped for 30 minutes (WAL growth)
 
@@ -415,6 +418,10 @@ Recovery: automatic, 25 s after Kafka returned.
 Why no loss or duplication: offsets are per topic partition in Kafka and in the checkpoint; the 21
 partitions hold no duplicate and no missing offset after the outage (`bronze_offsets_report`),
 silver matches Postgres (rows, keys, sums) (7 of 7 ok).
+Verification: since 2026-12-22 the script exits 1 as inconclusive when bronze holds no event
+committed in Postgres while Kafka was down, and fails when the replay burst itself fails. This
+version has not run on the live stack yet. The run of 2026-10-23 did carry traffic: bronze holds
+1,685 events committed in Postgres between the stop and the start of Kafka.
 
 ### 9. Airflow task failure (dbt test)
 

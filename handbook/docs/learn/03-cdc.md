@@ -193,7 +193,7 @@ pg_current_wal_lsn  | 0/6FB298E0
 Только описание: запуск пишет в источник и Kafka, поэтому нужно явное согласие владельца стенда на каждый запуск. `make cdc-snapshot` (`Makefile:115` (`cdc-snapshot`)) вызывает `connect/snapshot.sh`. Для всех таблиц из `table.include.list` или для списка `TABLES="shop.orders"` скрипт вставляет в `cdc.debezium_signal` строку типа `execute-snapshot` с `"type": "incremental"` (`connect/snapshot.sh:30` (`execute-snapshot`), `connect/snapshot.sh:22` (`incremental`)). Что это пишет и к чему ведёт ([ADR-019](../../../DECISIONS.md#adr-019-incremental-snapshots-through-a-signal-table)):
 
 - в источник: одна строка сигнала, а затем коннектор сам пишет пару watermark-строк на каждый блок в ту же таблицу; чистки этих строк нет;
-- в Kafka: события `op = "r"` с пустым `lsn`, рядом с живым потоком; слот и offsets не трогаются. Строки сигнала и все watermark-строки уходят ещё и в топик `oltp.cdc.debezium_signal` (`docs/evidence.md:724` (`Debezium`), `connect/register.sh:25` (`signaling`)); bronze его не читает, шаблон подписки `oltp.shop.*`;
+- в Kafka: события `op = "r"` с пустым `lsn`, рядом с живым потоком; слот и offsets не трогаются. Строки сигнала и все watermark-строки уходят ещё и в топик `oltp.cdc.debezium_signal` (`docs/evidence.md:727` (`Debezium`), `connect/register.sh:25` (`signaling`)); bronze его не читает, шаблон подписки `oltp.shop.*`;
 - в bronze они попадают как лишние события, что допустимо контрактом at-least-once; silver заменяет строку с пустым `_last_lsn` любым следующим событием.
 
 Предел: если silver уже хранит потоковый LSN ключа, снимок строку не изменит, поэтому после потери событий устаревшие ключи обновятся только при их следующем изменении (там же).

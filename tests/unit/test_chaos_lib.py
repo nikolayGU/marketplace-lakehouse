@@ -6,6 +6,8 @@ import shutil
 import subprocess
 from pathlib import Path
 
+import pytest
+
 REPO = Path(__file__).resolve().parents[2]
 
 
@@ -138,3 +140,89 @@ def test_no_script_copies_the_offsets_sql_or_names_a_container() -> None:
         if literal.search(line) and not line.lstrip().startswith("#")
     ]
     assert named == []
+
+
+# Logs the query of a `trino_value` call, then answers like the count would.
+FAKE_COUNT = r'''echo "$*" >>"$TRINO_LOG"
+[ -z "${TRINO_FAIL:-}" ] || exit 1
+printf "%b\n" "$ANSWER"'''
+
+
+def run_cdc(
+    tmp_path: Path, body: str, answer: str, **env: str
+) -> tuple[subprocess.CompletedProcess[str], str]:
+    log = tmp_path / "trino.log"
+    result = run_lib(
+        tmp_path, body, {"docker": FAKE_COUNT}, TRINO_LOG=str(log), ANSWER=answer, **env
+    )
+    return result, log.read_text()
+
+
+def test_require_cdc_counts_the_events_committed_inside_the_window(tmp_path: Path) -> None:
+    result, query = run_cdc(tmp_path, "require_cdc 1000 2000 'while down'; echo passed", "5")
+
+    assert result.returncode == 0, result.stderr
+    assert result.stdout == "CDC events committed while down: 5\npassed\n"
+    assert "bronze.cdc_events" in query
+    assert "op in ('c', 'u', 'd')" in query
+    assert "source_ts_ms >= 1000" in query
+    assert "source_ts_ms < 2000" in query
+
+
+@pytest.mark.parametrize("answer", ["0", "", "Query failed"])
+def test_require_cdc_is_inconclusive_without_a_positive_count(tmp_path: Path, answer: str) -> None:
+    result, _ = run_cdc(tmp_path, "require_cdc 1000 2000 'while down'; echo passed", answer)
+
+    assert result.returncode == 1
+    assert "inconclusive: " in result.stderr
+    assert "while down" in result.stderr
+    assert "passed" not in result.stdout
+
+
+def test_require_cdc_fails_when_the_query_fails(tmp_path: Path) -> None:
+    result, _ = run_cdc(tmp_path, "require_cdc 1 2 'while down'; echo passed", "5", TRINO_FAIL="1")
+
+    assert result.returncode == 1
+    assert "FAIL: " in result.stderr
+    assert "passed" not in result.stdout
+
+
+MERGED = "require_merged_keys_changed '2026-01-02 03:04:05'; echo passed"
+
+
+def test_require_merged_keys_changed_counts_later_changes_of_earlier_keys(tmp_path: Path) -> None:
+    result, query = run_cdc(tmp_path, MERGED, r"12\t1")
+
+    assert result.returncode == 0, result.stderr
+    assert "12 updates, 1 deletes" in result.stdout
+    assert result.stdout.endswith("passed\n")
+    assert "e.ingest_ts >= timestamp '2026-01-02 03:04:05 UTC'" in query
+    assert "p.ingest_ts < timestamp '2026-01-02 03:04:05 UTC'" in query
+    assert "p.source_table = e.source_table and p.key = e.key" in query
+
+
+@pytest.mark.parametrize(
+    ("answer", "missing"),
+    [
+        (r"0\t1", "no update"),
+        (r"3\t0", "no delete"),
+        (r"0\t0", "no update and no delete"),
+        ("", "no update and no delete"),
+    ],
+)
+def test_require_merged_keys_changed_names_what_is_missing(
+    tmp_path: Path, answer: str, missing: str
+) -> None:
+    result, _ = run_cdc(tmp_path, MERGED, answer)
+
+    assert result.returncode == 1
+    assert f"{missing} of a key silver had merged" in result.stderr
+    assert "passed" not in result.stdout
+
+
+def test_require_merged_keys_changed_fails_when_the_query_fails(tmp_path: Path) -> None:
+    result, _ = run_cdc(tmp_path, MERGED, r"12\t1", TRINO_FAIL="1")
+
+    assert result.returncode == 1
+    assert "FAIL: " in result.stderr
+    assert "passed" not in result.stdout

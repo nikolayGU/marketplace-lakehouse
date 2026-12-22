@@ -72,7 +72,7 @@
 Во многих шагах сказано «проверьте на копии». Копия стенда это чистый клон репозитория на другой машине или ВМ. Это не второй стенд рядом с работающим, и данных работающего стенда в ней нет.
 
 - Путь: клон, `make secrets`, в `.env` значение `REPLAY_DATA=sample` (`README.md:90` (`REPLAY_DATA`)), `make bootstrap`; хосту нужны 12 GB памяти и 20 GB диска (`README.md:84` (`12 GB`)). Тем же путём идёт CI (`.github/workflows/smoke.yml:43` (`configuration`), `.github/workflows/smoke.yml:51` (`bootstrap`)). Свой патч переносите обычным git. Measured: прогоны smoke с датами лежат в [evidence, CI and smoke](../../../docs/evidence.md#ci-and-smoke); путь на вашей машине Not proven.
-- Workflow smoke это узкая копия. Он запускает `make bootstrap`, `make replay-burst SECONDS=60` и `make verify` на выборке (`.github/workflows/smoke.yml:56` (`replay-burst`)), на той ветке, на которой вы его запустили (`workflow_dispatch`, `.github/workflows/smoke.yml:8` (`workflow_dispatch`)), поэтому ветку сначала отправьте. Шаг руками, например `ALTER` или паузу DAG, в нём не выполнить.
+- Workflow smoke это узкая копия. Он запускает `make bootstrap` и два круга `make replay-burst` и `make verify` на выборке (`.github/workflows/smoke.yml:56` (`replay-burst`)), на той ветке, на которой вы его запустили (`workflow_dispatch`, `.github/workflows/smoke.yml:8` (`workflow_dispatch`)), поэтому ветку сначала отправьте. Шаг руками, например `ALTER` или паузу DAG, в нём не выполнить.
 - Чего нет: второго стенда на том же хосте рядом с работающим. Номера портов зашиты в `docker/compose.yaml:74` (`BIND_IP`), меняется только адрес. У контейнера merge одно имя на весь хост, `airflow/dags/silver_upsert.py:54` (`lakehouse-silver-merge`), и второй стек на нём столкнётся (`OPERATIONS.md:627` (`global`)). Теги образов `lakehouse/*` (`:dev`, а также `lakehouse/superset:6.1.0` и `lakehouse/minio:<release>`) общие, поэтому сборка клона заменит образ работающего стенда (`docker/compose.yaml:275` (`lakehouse/spark:dev`), `docker/compose.yaml:760` (`lakehouse/superset:6.1.0`)). Копии данных работающего стенда (клона его томов) в репозитории тоже нет: копия работает на выборке.
 - Поэтому «проверьте на копии» значит проверку на таком чистом стенде. Если его нет, шаг остаётся Not proven. На работающем стенде его выполняйте только с согласия владельца платформы данных.
 
@@ -102,7 +102,7 @@ Not proven: ни один откат изменения, дошедшего до
 | `docker/minio/Dockerfile` | новый, 72 строки: сборка | шаг 1 |
 | `docker/compose.yaml` | 20 строк: `build:` вместо `image:` | шаг 1 |
 | `tests/unit/test_minio_image.py` | новый, 144 строки, например `tests/unit/test_minio_image.py:36` (`test_minio_and_mc_are_built_from_the_dockerfile_not_pulled`) | шаг 4 |
-| `tests/unit/test_workflows.py` | 27 строк, `tests/unit/test_workflows.py:75` (`test_the_minio_images_are_built_through_the_layer_cache_in_ci`) | шаг 4 |
+| `tests/unit/test_workflows.py` | 27 строк, `tests/unit/test_workflows.py:148` (`test_the_minio_images_are_built_through_the_layer_cache_in_ci`) | шаг 4 |
 | `scripts/check-minio-images.sh` | новый, 102 строки: проверка, которую запускает задача CI | порядок правки, пункт 5 |
 | `.github/workflows/ci.yml` | 29 строк: задача `minio-images` | порядок правки, пункт 5 |
 | `.github/workflows/smoke.yml` | 6 строк | порядок правки, пункт 5 |

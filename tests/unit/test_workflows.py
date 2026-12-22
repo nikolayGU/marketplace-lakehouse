@@ -1,4 +1,7 @@
+import csv
+import math
 import re
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -55,6 +58,76 @@ def test_smoke_runs_on_demand_and_weekly_and_checks_verify_ok() -> None:
     assert "make verify" in text
     assert "grep -qx 'verify ok'" in text
     assert smoke["permissions"] == {"contents": "read"}
+
+
+def test_smoke_changes_rows_silver_has_merged_and_proves_it() -> None:
+    # One short burst gives next to no update and no delete of a row silver already holds, so
+    # `when matched` of the MERGE would never run.
+    smoke = yaml.safe_load((WORKFLOWS / "smoke.yml").read_text())
+    steps = [s for s in smoke["jobs"]["smoke"]["steps"] if "replay-burst" in s.get("run", "")]
+    assert len(steps) == 1
+    lines = [line.strip() for line in steps[0]["run"].splitlines()]
+    commands = [line for line in lines if line and not line.startswith("#")]
+
+    bursts = [i for i, c in enumerate(commands) if c.startswith("make replay-burst ")]
+    verifies = [i for i, c in enumerate(commands) if c.startswith("make verify ")]
+    oks = [i for i, c in enumerate(commands) if c.endswith("= 'verify ok'")]
+    mark = [i for i, c in enumerate(commands) if c.startswith("T=$(date -u ")]
+    proof = [i for i, c in enumerate(commands) if "require_merged_keys_changed" in c]
+    assert len(bursts) == len(verifies) == len(oks) == 2
+    assert len(mark) == len(proof) == 1
+    assert bursts[0] < verifies[0] < oks[0] < mark[0] < bursts[1] < verifies[1] < oks[1] < proof[0]
+    assert commands[0] == "set -o pipefail"
+    assert commands[proof[0]].endswith('_ "$T"')
+
+
+def _sample(name: str) -> list[dict[str, str]]:
+    with (REPO / "data" / "sample" / f"olist_{name}_dataset.csv").open(encoding="utf-8-sig") as f:
+        return list(csv.DictReader(f))
+
+
+def _cancellations_after_the_cutoff() -> list[tuple[timedelta, timedelta]]:
+    """(insert, item delete) of the sample orders that lose their items, as virtual time since the
+    start of the replay. TIMELINE and SCHEDULE of oltp/replayer/load.py, for these orders only."""
+    orders = _sample("orders")
+    bought = sorted(datetime.fromisoformat(o["order_purchase_timestamp"]) for o in orders)
+    cutoff = bought[math.ceil(0.8 * len(bought)) - 1]
+    with_items = {row["order_id"] for row in _sample("order_items")}
+    found = []
+    for order in orders:
+        t0 = datetime.fromisoformat(order["order_purchase_timestamp"])
+        if (
+            t0 <= cutoff
+            or order["order_status"] != "canceled"
+            or order["order_delivered_carrier_date"]
+            or order["order_id"] not in with_items
+        ):
+            continue
+        end = t0
+        for column in ("order_approved_at", "order_delivered_customer_date"):
+            if order[column]:
+                end = max(datetime.fromisoformat(order[column]), end + timedelta(seconds=1))
+        found.append((t0 - cutoff, end + timedelta(minutes=2) - cutoff))
+    return found
+
+
+def test_smoke_bursts_put_an_item_delete_after_the_first_verify() -> None:
+    # The replayer needs up to 5 s to start, so a burst plays between SECONDS - 5 and SECONDS.
+    text = (WORKFLOWS / "smoke.yml").read_text()
+    bursts = re.findall(r"^ +make replay-burst SECONDS=(\d+)(?: SPEED=(\d+))?$", text, re.M)
+    assert len(bursts) == 2
+    # Without SPEED, scripts/replay-burst.sh plays at 720.
+    (first, first_speed), (second, second_speed) = [
+        (int(seconds), int(speed or 720)) for seconds, speed in bursts
+    ]
+    first_least = timedelta(seconds=(first - 5) * first_speed)
+    first_most = timedelta(seconds=first * first_speed)
+    second_least = first_least + timedelta(seconds=(second - 5) * second_speed)
+
+    assert any(
+        inserted <= first_least and first_most < deleted <= second_least
+        for inserted, deleted in _cancellations_after_the_cutoff()
+    ), (first_least, first_most, second_least, _cancellations_after_the_cutoff())
 
 
 def test_ci_runs_the_checks_it_claims() -> None:

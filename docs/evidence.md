@@ -341,10 +341,13 @@ Kafka came back inside the 5 minutes of the `gone` rule. That gap is why `SparkR
 static checks of the SQL; `dbt build`, DAG runs, chaos and the dashboards are proven on the live stack
 only.
 
-`smoke.yml` walks the clean-clone path on the committed sample: `make secrets`, `make bootstrap`, a
-60 s `make replay-burst`, `make verify`, and a second `make bootstrap` that must say `replay state
-exists, load skipped` and end `verify ok`. It builds the Spark, Connect, MinIO and `mc` images from
-scratch, so it is cold every time. Smoke stops at silver; gold, the Asset chain, `dq_checks` and the dashboards are proven by the dated manual runs above.
+`smoke.yml` walks the clean-clone path on the committed sample: `make secrets`, `make bootstrap`, two
+rounds of `make replay-burst` and `make verify`, and a second `make bootstrap` that must say `replay
+state exists, load skipped` and end `verify ok`. After the second round it requires update and delete
+events for keys that the first `make verify` had already merged into silver. The runs listed here up to
+2026-12-21 are of the older version: one 60 s burst, which on the sample is 2 schedule events, so they
+prove the path from a clean clone, not updates or deletes in silver; the new version has not run yet. It
+builds the Spark, Connect, MinIO and `mc` images from scratch, so it is cold every time. Smoke stops at silver; gold, the Asset chain, `dq_checks` and the dashboards are proven by the dated manual runs above.
 
 Schedule: `.github/workflows/smoke.yml` runs on `workflow_dispatch` and on the cron `0 3 * * 1`
 (Monday 03:00 UTC), back since the first green run. Weekly while the repository is active: GitHub

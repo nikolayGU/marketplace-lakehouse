@@ -72,7 +72,7 @@ What each proves, in one line: `make check` proves the code and the tests agree;
 Most steps say "check on a copy". A copy of the stand is a clean clone of the repository on another machine or VM. It is not a second stand beside the running one, and it holds no data of the running stand.
 
 - The path: clone, `make secrets`, set `REPLAY_DATA=sample` in `.env` (`README.md:90` (`REPLAY_DATA`)), `make bootstrap`; the host needs 12 GB of memory and 20 GB of disk (`README.md:84` (`12 GB`)). CI walks the same path (`.github/workflows/smoke.yml:43` (`configuration`), `.github/workflows/smoke.yml:51` (`bootstrap`)). Carry your patch with ordinary git. Measured: smoke runs are dated in [evidence, CI and smoke](../../../docs/evidence.md#ci-and-smoke); the path on your own machine is Not proven.
-- The smoke workflow is a narrow copy. It runs `make bootstrap`, `make replay-burst SECONDS=60` and `make verify` on the sample (`.github/workflows/smoke.yml:56` (`replay-burst`)), on the branch you start it on (`workflow_dispatch`, `.github/workflows/smoke.yml:8` (`workflow_dispatch`)), so push the branch first. You cannot run a manual step in it, such as an `ALTER` or pausing a DAG.
+- The smoke workflow is a narrow copy. It runs `make bootstrap` and two rounds of `make replay-burst` and `make verify` on the sample (`.github/workflows/smoke.yml:56` (`replay-burst`)), on the branch you start it on (`workflow_dispatch`, `.github/workflows/smoke.yml:8` (`workflow_dispatch`)), so push the branch first. You cannot run a manual step in it, such as an `ALTER` or pausing a DAG.
 - What does not exist: a second stand on the same host next to the running one. The port numbers are fixed in `docker/compose.yaml:74` (`BIND_IP`), only the address changes. The merge container has one name for the whole host, `airflow/dags/silver_upsert.py:54` (`lakehouse-silver-merge`), and a second stack would collide on it (`OPERATIONS.md:627` (`global`)). The image tags `lakehouse/*` (`:dev`, and also `lakehouse/superset:6.1.0` and `lakehouse/minio:<release>`) are shared, so building the clone replaces the image of the running stand (`docker/compose.yaml:275` (`lakehouse/spark:dev`), `docker/compose.yaml:760` (`lakehouse/superset:6.1.0`)). A copy of the data of the running stand (a clone of its volumes) does not exist in the repository either: a copy runs on the sample.
 - So "check on a copy" means a check on such a clean stand. If you have none, the step stays Not proven. Run it on the running stand only with the approval of the owner of the data platform.
 
@@ -102,7 +102,7 @@ Commit `6e114af` replaced the MinIO and `mc` images with images built from the p
 | `docker/minio/Dockerfile` | new, 72 lines: the build | step 1 |
 | `docker/compose.yaml` | 20 lines: `build:` in place of `image:` | step 1 |
 | `tests/unit/test_minio_image.py` | new, 144 lines, for example `tests/unit/test_minio_image.py:36` (`test_minio_and_mc_are_built_from_the_dockerfile_not_pulled`) | step 4 |
-| `tests/unit/test_workflows.py` | 27 lines, `tests/unit/test_workflows.py:75` (`test_the_minio_images_are_built_through_the_layer_cache_in_ci`) | step 4 |
+| `tests/unit/test_workflows.py` | 27 lines, `tests/unit/test_workflows.py:148` (`test_the_minio_images_are_built_through_the_layer_cache_in_ci`) | step 4 |
 | `scripts/check-minio-images.sh` | new, 102 lines: the check the CI job runs | edit order, item 5 |
 | `.github/workflows/ci.yml` | 29 lines: the job `minio-images` | edit order, item 5 |
 | `.github/workflows/smoke.yml` | 6 lines | edit order, item 5 |

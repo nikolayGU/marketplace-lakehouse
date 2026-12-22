@@ -858,15 +858,15 @@ Java reach CI only with a commit, though GitHub still updates the image under th
 the host, so a host upgrade needs the same `version` change in all three workflows.
 `actions/checkout` leaves no git credentials behind (`persist-credentials: false`).
 
-`.github/workflows/smoke.yml` (on demand and weekly, Monday 03:00 UTC while the repository is active:
-GitHub pauses scheduled workflows after 60 days without activity; 45 minutes at most) walks the path
-from a clean clone on the committed sample: `make secrets` with `REPLAY_DATA=sample`, `make
-bootstrap`, a 60 s `make replay-burst`, `make verify`, a second `make bootstrap` (must say
-`replay state exists, load skipped` and end `verify ok`). It builds the Spark, Connect, MinIO and mc
-images from scratch, so it is cold every time. Run it: `gh workflow run smoke.yml --ref main`, then
-`gh run watch <id> --exit-status`. On failure it uploads `smoke-logs` (container state and the last
-200 log lines of every service). Red on 2026-10-23 and 2026-10-26: the MinIO images were gone from
-quay.io and Docker Hub (built from source since ADR-026); first green run 2026-10-29 (40907438614).
+`.github/workflows/smoke.yml` (on demand and weekly, Monday 03:00 UTC while the repository is active: GitHub
+pauses scheduled workflows after 60 days without activity; 45 minutes at most) walks the path from a clean
+clone on the sample (`REPLAY_DATA=sample`): `make secrets`, `make bootstrap`, two rounds of `make replay-burst`
+and `make verify`, a check that the second round updated and deleted rows silver had already merged, a second
+`make bootstrap` (must say `replay state exists, load skipped` and end `verify ok`). It builds the images from
+scratch, so it is cold every time. Run it: `gh workflow run smoke.yml --ref main`, then `gh run watch <id>
+--exit-status`. On failure it uploads `smoke-logs` (container state, the last 200 log lines of every service).
+Red on 2026-10-23 and 2026-10-26: the MinIO images were gone (built from source since ADR-026); first green run
+2026-10-29 (40907438614). Runs up to 2026-12-21 are of the older version, one 60 s burst; this one has not run yet.
 
 Repeat locally: `make test-spark`, `make dags-check`. `make test-spark` pins `pytest` and
 `jsonschema` to the versions in `uv.lock` (`tests/unit/test_makefile.py` compares them). Runs:

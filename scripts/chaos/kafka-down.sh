@@ -25,8 +25,10 @@ sleep 30
 kill -0 "$burst" 2>/dev/null ||
   { echo "the replay burst ended before the stop; its log is above" >&2; exit 1; }
 "${COMPOSE[@]}" --profile '*' stop kafka >/dev/null
+down_from=$(date +%s)000
 echo "stopped kafka at $(date -u +%T) ($((SECONDS - start)) s into the burst), down for $down s"
 sleep "$down"
+down_to=$(date +%s)000
 start_kafka
 up=$SECONDS
 trap stop_burst EXIT
@@ -34,13 +36,14 @@ wait_until 180 "kafka to turn healthy" service_healthy kafka
 echo "kafka healthy $((SECONDS - up)) s after the start"
 wait_until 300 "connector and task RUNNING" connector_running
 echo "connector RUNNING $((SECONDS - up)) s after the start"
-wait "$burst" || true
+wait "$burst" || fail "the replay burst failed; its log is above"
 trap - EXIT
 
 wait_until 900 "bronze to catch up with Kafka" bronze_caught_up
 echo "bronze caught up $((SECONDS - up)) s after the start"
 bronze_offsets_ok || fail "a Kafka offset is in bronze twice or missing"
 bronze_offsets_report
+require_cdc "$down_from" "$down_to" "while Kafka was down"
 merge_silver
 reconcile
 echo "alerts firing since the stop:"

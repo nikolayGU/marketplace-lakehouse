@@ -410,3 +410,42 @@ slot_retained_bytes() {
   psql_value "select pg_wal_lsn_diff(pg_current_wal_lsn(), restart_lsn)::bigint
               from pg_replication_slots where slot_name = 'shop_slot'"
 }
+
+# require_cdc <from ms> <to ms> <what>: exit 1 unless bronze holds a change Postgres committed in
+# [from, to). Without one a scenario converges by itself and proves nothing. source_ts_ms is the
+# commit time: kafka_ts is when Connect produced the record, later for a resend or after an outage.
+require_cdc() {
+  local n
+  n=$(trino_value "select count(*) from bronze.cdc_events
+                   where op in ('c', 'u', 'd') and source_ts_ms >= $1 and source_ts_ms < $2") ||
+    fail "could not count the CDC events committed $3"
+  echo "CDC events committed $3: $n"
+  if ! [[ $n =~ ^[0-9]+$ ]] || ! [ "$n" -gt 0 ]; then
+    echo "inconclusive: no CDC event committed $3 (schedule drained?); run again" >&2
+    exit 1
+  fi
+}
+
+# require_merged_keys_changed <utc 'YYYY-MM-DD HH:MM:SS'>: exit 1 unless both an update and a
+# delete were ingested since that time for keys bronze held before it. With a merge of everything
+# older done by then, such events can only go through `when matched` of the silver MERGE.
+require_merged_keys_changed() {
+  local counts updates="" deletes="" missing=""
+  counts=$(trino_value "
+    select count_if(e.op = 'u'), count_if(e.op = 'd') from bronze.cdc_events e
+    where e.op in ('u', 'd') and e.ingest_ts >= timestamp '$1 UTC'
+      and exists (select 1 from bronze.cdc_events p
+                  where p.source_table = e.source_table and p.key = e.key
+                    and p.ingest_ts < timestamp '$1 UTC')") ||
+    fail "could not count the changes of keys silver had merged"
+  read -r updates deletes <<<"$counts"
+  echo "changes since $1 UTC of keys silver had merged: ${updates:-?} updates," \
+    "${deletes:-?} deletes"
+  [[ $updates =~ ^[0-9]+$ ]] && [ "$updates" -gt 0 ] || missing="no update"
+  [[ $deletes =~ ^[0-9]+$ ]] && [ "$deletes" -gt 0 ] ||
+    missing="${missing:+$missing and }no delete"
+  if [ -n "$missing" ]; then
+    echo "inconclusive: $missing of a key silver had merged since $1 UTC" >&2
+    exit 1
+  fi
+}

@@ -29,7 +29,7 @@ Prometheus starts (and after a host sleep) is not caught; it is visible in Airfl
    a run that recovers by the retry does not fire this alert (it shows as `try_number` 2).
 4. `dbt_build`: the task log names the failing test (`Failure in test <name>`). `dbt build` skips
    the children of a failed test. The model of the failed test is already rebuilt, because `dbt build`
-   writes a model before it runs its tests (`docs/failure-scenarios.md:432` (`rebuilt`)); only its
+   writes a model before it runs its tests (`docs/failure-scenarios.md:439` (`rebuilt`)); only its
    children keep the previous snapshot. A failed test on `fct_orders` leaves the new `fct_orders`
    (the Superset dataset reads it) beside the old `fct_order_items`, `mart_daily_sales`,
    `mart_delivery_sla` and `mart_seller_performance`, which all select from it. Which marts were
