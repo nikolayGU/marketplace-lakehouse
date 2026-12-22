@@ -1,14 +1,15 @@
-# Следующая сессия: задачи нет, бэклог справочника по выбору владельца
+# Следующая сессия: пакеты 2-4 аудита 22.12 или бэклог справочника, по выбору владельца
 
-21.12 справочник опубликован на GitHub Pages: https://nikolaygu.github.io/marketplace-lakehouse/,
-job `deploy` workflow `handbook` публикует его после каждого push в `main`. P08 закрыт («Итог,
-21.12.2026: GitHub Pages» в `docs/planning/23-handbook/P08-delivery.md`). W-04 закрыт 21.12
-(языковые `404.html` убраны из сборки). Открытой работы нет, stash пуст.
+22.12 закрыт пакет 1 аудита показательности (README и сайт, «Состояние» в `docs/HANDOFF.md`). Сайт:
+https://nikolaygu.github.io/marketplace-lakehouse/, публикуется после каждого push в `main`.
 
-Первый вопрос владельцу (одним вопросом): что берём из бэклога и нужен ли стенд. После
-перезапуска хоста 7 контейнеров стоят с exit 127 (`superset`, `superset-mcp`, `airflow-scheduler`,
-`kafka-connect`, три экспортера); `docker start` или `make start` только по «ок». Справочнику стенд
-не нужен.
+Первый вопрос владельцу (одним вопросом): какой пакет берём и нужен ли стенд. После перезапуска
+хоста 7 контейнеров стоят с exit 127 (`superset`, `superset-mcp`, `airflow-scheduler`,
+`kafka-connect`, три экспортера); `docker start` или `make start` только по «ок».
+
+Остаток аудита 22.12, всё низкой серьёзности, подробно в
+`docs/planning/24-showcase-audit-2026-12-22.md`: пакет 2 безопасность (часть это настройки GitHub),
+пакет 3 проверки chaos и smoke, пакет 4 живая демонстрация (нужен стенд).
 
 Бэклог справочника (подробности в «Итогах» P08 и P10):
 - F-01: тест ссылок `file:line` на всех страницах и якоря к 122 ссылкам.
@@ -23,8 +24,8 @@ job `deploy` workflow `handbook` публикует его после каждо
 `bypassPermissions`). Текст ниже копируется в сессию.
 
 ```text
-Ты оркестратор marketplace-lakehouse. Правила: AGENTS.md, docs/planning/13-harness.md. Задачи
-нет: спроси владельца, что берём из бэклога справочника (docs/NEXT_SESSION.md, «Итоги» P08 и P10)
+Ты оркестратор marketplace-lakehouse. Правила: AGENTS.md, docs/planning/13-harness.md. Спроси
+владельца, что берём: пакет 2, 3 или 4 аудита 22.12 или бэклог справочника (docs/NEXT_SESSION.md),
 и нужен ли стенд. Работа от main.
 
 Холодный старт, только чтение: git status --short; git branch --show-current (ждём main); git log

@@ -4,6 +4,19 @@
 с 11.12. Новый раздел пишется сверху. Тест держит файл в 20 480 байт: прежние разделы уходят
 дословно в `docs/planning/archive/` (раздел «История»), «Итог» пакетов остаётся в их файлах.
 
+## Состояние на 22.12.2026, 08:40 UTC: аудит показательности, пакет 1 (README и сайт) в main
+
+Аудит 22.12 тремя `auditor` (документация, ошибки, безопасность): высоких ошибок и дыр нет, новому
+читателю мешала подача. Коммит `d100dde`: обзорная схема D22, превью ссылок
+(`handbook/tools/social_meta.py`) и ссылка на GitHub на каждой странице сайта, README начинается со
+случаев с отказами и доведён до дашборда, `SECURITY.md`, дополнения к ADR-026 и ADR-029. Ревью
+`reviewer`: два круга, «принять с замечаниями», все замечания закрыты. Проверки на дереве коммита:
+`./build.sh --check` `1379 passed`, `make check` `2251 passed, 149 skipped`, `make verify-fast`
+`verify ok`. Пакеты 2-4 аудита не начаты: `docs/NEXT_SESSION.md`. Стенд не поднимался, 7 контейнеров
+стоят с exit 127. На `d100dde` зелёные `ci` 51011955915
+и `handbook` 51011956098 (с `deploy`); теги превью, карточка и ссылка на GitHub проверены на живом
+сайте. Не проверено: вид превью в Telegram.
+
 ## Состояние на 21.12.2026, 06:55 UTC: W-04 закрыт, языковые 404 убраны из сборки
 
 Коммит `13de1c6`: `build.sh` удаляет языковые `404.html` темы (английский заголовок на русском
@@ -85,6 +98,7 @@ workflow `handbook` (`.github/workflows/handbook.yml`, В-7), ADR-031 (спра�
 
 | Дата UTC | Действие | Кто дал | Где видно |
 |---|---|---|---|
+| 22.12 ~08:00-08:40 | Пакет 1 аудита 22.12: правки README, сайта, `SECURITY.md`, ADR-026, ADR-029; коммит `d100dde` после ревью, `git push origin main` (`0f6690f..d100dde`), следом коммит `docs:` с итогом | владелец в Claude Code: «действуй по необходимости того что нужно решай сам», «ок, после ревью коммить и пушь» | `git log origin/main` |
 | 21.12 ~06:30-06:50 | W-04: правка сборки (удаление языковых `404.html`), коммит `13de1c6` после ревью, `git push origin main` (`155fa3f..13de1c6`), коммит `docs:` с итогом и его push | владелец в Claude Code: «убираем языковые 404 из сборки, делай», «ок, после ревью коммить и пушь» | «Итог» P08 W-04 |
 | 21.12 ~06:28 | Коммит `155fa3f` (NEXT_SESSION) и `git push origin main` (`654e13f..155fa3f`) | владелец в Claude Code: «ок, пушь и обнови NEXT_SESSION» | `git log origin/main` |
 | 21.12 ~06:19-06:23 | `gh api -X POST repos/nikolayGU/marketplace-lakehouse/pages -f build_type=workflow`; `git push origin main` (`a633dc0..654e13f`); после зелёного `deploy`: `gh repo edit nikolayGU/marketplace-lakehouse --homepage https://nikolaygu.github.io/marketplace-lakehouse/`; `git stash drop stash@{0}` | владелец в Claude Code на точный текст четырёх команд: «ок, выполняй все четыре команды» | «Итог» P08 21.12, `gh api repos/nikolayGU/marketplace-lakehouse/pages` |
