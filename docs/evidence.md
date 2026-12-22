@@ -344,9 +344,9 @@ only.
 `smoke.yml` walks the clean-clone path on the committed sample: `make secrets`, `make bootstrap`, two
 rounds of `make replay-burst` and `make verify`, and a second `make bootstrap` that must say `replay
 state exists, load skipped` and end `verify ok`. After the second round it requires update and delete
-events for keys that the first `make verify` had already merged into silver. The runs listed here up to
-2026-12-21 are of the older version: one 60 s burst, which on the sample is 2 schedule events, so they
-prove the path from a clean clone, not updates or deletes in silver; the new version has not run yet. It
+events for keys the first `make verify` had merged into silver: 31 updates and 1 delete in [smoke 51020039257](../../../actions/runs/51020039257)
+(`296b624`, 2026-12-22, success, 15 min 37 s). Runs up to 2026-12-21 are of the older version: one 60 s burst, on the
+sample 2 schedule events, so they prove the path from a clean clone, not updates or deletes in silver. It
 builds the Spark, Connect, MinIO and `mc` images from scratch, so it is cold every time. Smoke stops at silver; gold, the Asset chain, `dq_checks` and the dashboards are proven by the dated manual runs above.
 
 Schedule: `.github/workflows/smoke.yml` runs on `workflow_dispatch` and on the cron `0 3 * * 1`

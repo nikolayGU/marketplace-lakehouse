@@ -10,6 +10,13 @@
 исправления) и ADR-029 (replayer и `mc` под root, DNS rebinding). Ревью в два круга, итог и проверки
 в «Состоянии» `docs/HANDOFF.md`.
 
+## Пакет 3, проверки chaos и smoke: закрыт 22.12, коммит `296b624`
+
+`require_cdc` в `scripts/chaos/lib.sh`: `postgres-restart.sh` и `kafka-down.sh` без CDC-событий в окне
+сбоя выходят с `inconclusive`. Smoke играет два круга и требует UPDATE и DELETE по ключам, которые silver
+уже слил: прогон 51020039257 зелёный, 31 update и 1 delete. По bronze прежние прогоны 23.10 и 29.10 шли
+с трафиком. Вживую новые chaos-скрипты не запускались. Не сделано: профиль `stateful` (ниже).
+
 ## Не начато
 
 - Пакет 2, безопасность: `USER` в `oltp/Dockerfile`; права 0600 до записи в `scripts/make_env.py:75`;
@@ -17,13 +24,11 @@
   в compose; пробелы «Not covered» в `docs/supply-chain.md` (зависимости справочника, плагин Grafana,
   бинарник gitleaks). Настройки GitHub только по «ок»: Dependabot alerts (после `uv.lock`), ruleset
   без удаления и force-push на `main` и теги `v*`, homepage, своя картинка превью репозитория.
-- Пакет 3, проверки: `scripts/chaos/postgres-restart.sh` и `kafka-down.sh` пишут «ok» без единого
-  события (в `connect-restart.sh:49-61` проверка трафика есть); минута реплея в `smoke.yml` даёт 2
-  события, `when matched` и удаления не исполняются (по расчёту расписания); обслуживание silver
-  падает без профиля `stateful` (`airflow/dags/lakehouse/settings.py:44`, `orders_per_minute`).
+- Остаток пакета 3: обслуживание silver падает без профиля `stateful`
+  (`airflow/dags/lakehouse/settings.py:44`, `orders_per_minute`).
 - Пакет 4, стенд: gold и Superset на выборке, снимок Grafana во время отказа для README.
 
 ## Не проверено
 
 - Вид превью ссылки в Telegram: владелец проверяет, отправив ссылку себе.
-- DNS rebinding на стенде не воспроизводился, chaos и smoke по находкам пакета 3 не запускались.
+- DNS rebinding на стенде не воспроизводился, новые версии chaos-скриптов не запускались.

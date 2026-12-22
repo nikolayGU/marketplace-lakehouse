@@ -35,9 +35,9 @@ Status of every component, with dates and sources: [docs/evidence.md](docs/evide
 - **Alerts:** 16 rules, 7 shown firing live with the time to fire, the rest by `promtool`.
 - **Maintenance:** bronze data files 595 to 30 and `silver.orders` snapshots 38 to 15, row counts
   equal, 2026-10-29.
-- **Clean clone:** `smoke.yml` builds the stack from nothing every Monday; the five scheduled runs
-  from 2026-11-23 to 2026-12-21 are green, the last one in 12 minutes
-  ([workflow runs](../../actions/workflows/smoke.yml)).
+- **Clean clone:** `smoke.yml` builds the stack from nothing every Monday, five green in a row up to 2026-12-21.
+  Since 2026-12-22 it also changes rows silver had merged (31 updates, 1 delete) and compares the result
+  with Postgres, 16 minutes ([workflow runs](../../actions/workflows/smoke.yml)).
 - **BI access:** Superset and Grafana read the gold marts only (`lake_ro`), not silver.
 - **Performance:** `silver_upsert` merge of 7 tables median 28.5 s over 23 runs, `dbt build` median
   25.0 s over 26 runs; bronze 559 742 rows in 41.7 MiB (2026-11-21):

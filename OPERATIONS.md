@@ -866,7 +866,7 @@ and `make verify`, a check that the second round updated and deleted rows silver
 scratch, so it is cold every time. Run it: `gh workflow run smoke.yml --ref main`, then `gh run watch <id>
 --exit-status`. On failure it uploads `smoke-logs` (container state, the last 200 log lines of every service).
 Red on 2026-10-23 and 2026-10-26: the MinIO images were gone (built from source since ADR-026); first green run
-2026-10-29 (40907438614). Runs up to 2026-12-21 are of the older version, one 60 s burst; this one has not run yet.
+2026-10-29 (40907438614). Runs up to 2026-12-21 are of the older version, one 60 s burst; this one is green since 2026-12-22 (51020039257).
 
 Repeat locally: `make test-spark`, `make dags-check`. `make test-spark` pins `pytest` and
 `jsonschema` to the versions in `uv.lock` (`tests/unit/test_makefile.py` compares them). Runs:
