@@ -17,7 +17,7 @@ Scope: the data path from the PostgreSQL source to the Superset and Grafana cons
 | silver.*, 7 tables; edge MERGE | `contracts/silver/` (7 files), `SU:8` | customers, order_items, orders, payments, products, reviews, sellers; "Events silver cannot type go to `silver.quarantine`" |
 | dbt_build, dbt on Trino; edge Asset event | `airflow/dags/dbt_build.py:1`, `:15`, `dbt/profiles.yml:6`, `AR:38` | "dbt build of lake.gold after every silver merge (Asset lake.silver, ADR-011)"; `schedule=[Asset(SILVER_ASSET_NAME)]`; `type: trino` |
 | lake.gold, fct, dim, mart | `AR:97`, `OP:318` | "`select` on the `lake_ro.gold` tables `fct_*`, `dim_*` and `mart_*` only" |
-| Superset, Trino user superset, catalog lake_ro; edge read lake_ro.gold | `AR:118-119`, `OP:310`, `OP:318`, `README.md:30` | "It reads `lake_ro.gold` as the Trino user `superset`"; "`lake_ro` (`docker/trino/etc/catalog/lake_ro.properties`)" |
+| Superset, Trino user superset, catalog lake_ro; edge read lake_ro.gold | `AR:118-119`, `OP:310`, `OP:318`, `README.md:41` | "It reads `lake_ro.gold` as the Trino user `superset`"; "`lake_ro` (`docker/trino/etc/catalog/lake_ro.properties`)" |
 | Grafana: Marketplace reads gold, Pipeline health reads Prometheus; edge Marketplace | `observability/grafana/dashboards/marketplace.json:3`, `:28`, `observability/grafana/dashboards/pipeline-health.json:3`, `:20-22`, `AR:111-114` | `"title": "Marketplace"`, "GMV from lake_ro.gold.mart_daily_sales"; `"title": "Pipeline health"`, datasource `"type": "prometheus"` |
 
 ## Checks (green dashed edges)

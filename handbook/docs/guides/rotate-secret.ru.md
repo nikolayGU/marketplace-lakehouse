@@ -16,7 +16,7 @@
 Сначала прочитайте:
 
 - [Процесс изменений](change-process.md): порядок проверок и кто говорит «да».
-- [README, Security model](../../../README.md#security-model): общие учётные записи и что открыто намеренно; пароль Debezium виден открытым текстом через REST API Kafka Connect (`README.md:159` (`Debezium`)).
+- [README, Security model](../../../README.md#security-model): общие учётные записи и что открыто намеренно; пароль Debezium виден открытым текстом через REST API Kafka Connect (`README.md:187` (`Debezium`)).
 - [OPERATIONS, Backup](../../../OPERATIONS.md#backup): почему копию `.env` хранят вне репозитория (`OPERATIONS.md:936` (`LAKEKEEPER_ENCRYPTION_KEY`)).
 - [Эксплуатация](../operations/index.md): как работает стенд.
 
@@ -65,7 +65,7 @@
 - `SUPERSET_SECRET_KEY`. Кто использует: Superset (`docker/compose.yaml:37` (`SUPERSET_SECRET_KEY`), `docker/superset/superset_config.py:7` (`SECRET_KEY`)), `superset-mcp` (`docker/compose.yaml:847` (`superset-env`)). Где остаётся после первого запуска: по документации инструмента ключ шифрует чувствительные данные в базе метаданных `superset`.
 - `SUPERSET_ADMIN_PASSWORD`. Кто использует: `superset-init` (`docker/compose.yaml:809` (`SUPERSET_ADMIN_PASSWORD`)), скрипт проверки (`docker/compose.yaml:774` (`SUPERSET_ADMIN_PASSWORD`)). Где остаётся после первого запуска: пользователь admin в базе `superset`.
 
-Паролей Kafka и Trino нет: входа там на стенде нет (`README.md:150` (`login`)), а имя пользователя Trino это метка (`OPERATIONS.md:341` (`label`)).
+Паролей Kafka и Trino нет: входа там на стенде нет (`README.md:176` (`login`)), а имя пользователя Trino это метка (`OPERATIONS.md:341` (`label`)).
 
 1. Согласуйте план с владельцем платформы данных: какие секреты, в каком порядке, в какое окно. Смена роли базы или ключей S3 прерывает поток. Проверка: владелец сказал «да» письменно. Правило согласования записано в разделе [Что пишет данные и кто согласует](rotate-secret.md#what-writes-data-and-who-approves); это правило руководства, кодом оно не удерживается.
 2. Сохраните копию `.env` вне репозитория, никогда не коммитьте её (`OPERATIONS.md:936` (`LAKEKEEPER_ENCRYPTION_KEY`)). Проверка: копия есть и читается только вами. Это правило руководства, кодом оно не удерживается; копия это шаг владельца.

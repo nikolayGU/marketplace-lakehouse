@@ -27,7 +27,7 @@
 6. `docker/superset/Dockerfile:12` (`fastmcp`) и `docker/superset/constraints.txt:1` (`Versions`): pip поверх базы Superset, рядом файл constraints.
 7. `pyproject.toml:17` (`dbt-trino`) и `uv.lock`: часть dbt на хосте. Тот же пакет закреплён второй раз в `airflow/Dockerfile:15` (`dbt-trino`). Откройте [pyproject.toml](../../../pyproject.toml).
 8. `.github/workflows/smoke.yml:22` (`checkout`): action в виде `owner/repo@<commit> # vX.Y.Z`. Один action это один коммит во всех workflow (`tests/unit/test_pinning.py:205` (`test_one_action_has_one_commit_in_every_workflow`)). Откройте [workflow](../../../.github/workflows/smoke.yml).
-9. Документы, которые повторяют версию: `README.md:61` (`3.5.9`), `README.md:62` (`1.11.0`), `README.md:60` (`4.3.1`), `ARCHITECTURE.md:178` (`0.13.6`), `OPERATIONS.md:353` (`v0.13.6`), `OPERATIONS.md:303` (`483`), `streaming/README.md:5` (`3.5.9`). Список это то, что поиск находит сегодня, полноту его ничто не гарантирует: ищите старую версию через `git grep`.
+9. Документы, которые повторяют версию: `README.md:69` (`3.5.9`), `README.md:70` (`1.11.0`), `README.md:68` (`4.3.1`), `ARCHITECTURE.md:178` (`0.13.6`), `OPERATIONS.md:353` (`v0.13.6`), `OPERATIONS.md:303` (`483`), `streaming/README.md:5` (`3.5.9`). Список это то, что поиск находит сегодня, полноту его ничто не гарантирует: ищите старую версию через `git grep`.
 
 ## Шаги { #steps }
 

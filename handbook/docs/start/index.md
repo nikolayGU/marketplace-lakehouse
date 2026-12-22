@@ -7,6 +7,8 @@
 3. [Безопасный первый запуск](first-run.md)
 4. [Глоссарий](glossary.md)
 
+Код: [репозиторий на GitHub](https://github.com/nikolayGU/marketplace-lakehouse).
+
 ## Источники { #sources }
 
 - [README](../../../README.md): что это, что доказано, quick start

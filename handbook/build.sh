@@ -137,7 +137,7 @@ build_site() {
   for lang in "${langs[@]}"; do
     zensical build "${strict[@]}" -f "$(config_for "$lang")"
   done
-  write_site_index; write_site_404
+  write_site_index; write_site_404; write_social_meta
 }
 
 check_svg_drift() {
@@ -212,6 +212,9 @@ a { margin-right: 1rem; }
 </html>
 HTML
 }
+
+# Link preview tags for the theme pages and the root redirect.
+write_social_meta() { py tools/social_meta.py site; }
 
 total=$SECONDS
 if [[ "$mode" == "dbt" ]]; then

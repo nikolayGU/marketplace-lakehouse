@@ -8,10 +8,10 @@ maps to a file in this repository. Paths are relative to the repository root.
 | Node on the diagram | Source (file:line) | Quote |
 |---|---|---|
 | Data analyst | `ARCHITECTURE.md:117` | "Superset is the main BI layer ... a dashboard `Marketplace`" (the person is a role, not a service) |
-| Data / platform engineer | `README.md:170`, `docker/compose.yaml:541`, `:648` | "New engineer, 1 h" at `README.md:170` (weak source: the person is a role; Airflow UI is published on `:8090`, Grafana on `:3000`) |
+| Data / platform engineer | `README.md:200`, `docker/compose.yaml:541`, `:648` | "New engineer, 1 h" at `README.md:200` (weak source: the person is a role; Airflow UI is published on `:8090`, Grafana on `:3000`) |
 | oltp-replayer (side component, host process or container, started on request) | `docker/compose.yaml:425`, `Makefile:36`, `:74`, `:77`, `DECISIONS.md:219` | "`make start` brings up `core` without the replayer container"; `make replay-burst` "on the host"; `make replay-live` "the oltp-replayer container" (ADR-016) |
 | postgres-oltp | `docker/compose.yaml:57`, `:62` | `postgres-oltp:`, `postgres -c wal_level=logical` |
-| schema shop, 7 tables | `connect/shop-connector.json:16`, `README.md:8` | `"table.include.list": "shop.customers,shop.sellers,...,shop.reviews"` |
+| schema shop, 7 tables | `connect/shop-connector.json:16`, `README.md:12` | `"table.include.list": "shop.customers,shop.sellers,...,shop.reviews"` |
 | kafka-connect (Debezium PostgreSQL connector) | `docker/compose.yaml:122`, `connect/shop-connector.json:4` | `kafka-connect:`, `io.debezium.connector.postgresql.PostgresConnector` |
 | kafka, topics oltp.shop.* | `docker/compose.yaml:85`, `streaming/spark_jobs/settings.py:24` | `kafka:` image `apache/kafka:4.3.1`, `bronze_topic_pattern: str = r"oltp\.shop\..*"` |
 | spark-bronze (bronze_cdc_ingest, 20 s micro-batch) | `docker/compose.yaml:302`, `streaming/spark_jobs/settings.py:25` | `spark-bronze:`, `bronze_trigger_seconds: int = 20` |

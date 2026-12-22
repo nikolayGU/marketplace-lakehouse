@@ -1,6 +1,10 @@
 # Marketplace Lakehouse (mini)
 
 [![ci](../../actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
+[![smoke](../../actions/workflows/smoke.yml/badge.svg)](../../actions/workflows/smoke.yml)
+
+**Documentation site:** [English](https://nikolaygu.github.io/marketplace-lakehouse/en/index.html) |
+[Русский](https://nikolaygu.github.io/marketplace-lakehouse/ru/index.html)
 
 Status: complete (v1.1.0), maintained occasionally; changes ship as a new release (a git tag).
 
@@ -11,12 +15,18 @@ tested marts for Superset and Grafana. After the failure scenarios, silver still
 by rows, keys and decimal sums. It runs on a 16 GB laptop and is meant to be broken
 on purpose and explained at a Senior Data Engineer interview.
 
-![Marketplace dashboard, Superset, 2026-11-21 11:32 UTC](docs/img/superset-marketplace.png)
+[![The path of an order from PostgreSQL to a dashboard, with the check of silver against the source](handbook/docs/diagrams/d22-overview/enterprise.svg)](handbook/docs/diagrams/d22-overview/enterprise.svg)
 
 ## What is proven
 
 Status of every component, with dates and sources: [docs/evidence.md](docs/evidence.md#status).
 
+- **A killed connector loses nothing:** Kafka Connect was killed in mid-stream, 253 events arrived
+  twice, and silver still matched Postgres in all 7 tables (2026-10-07):
+  [scenario 2b](docs/failure-scenarios.md#2b-kafka-connect-killed).
+- **A killed Spark job repeats its batch:** `spark-bronze` died inside batch 80, replayed it and
+  committed 28 s after the kill, with no duplicate and no gap (2026-10-07):
+  [scenario 1](docs/failure-scenarios.md#1-spark-bronze-killed-mid-batch).
 - **Reconciliation:** 7 of 7 tables matched Postgres on rows, keys and decimal sums (2026-10-29),
   and on the values of every column (2026-10-30): [evidence](docs/evidence.md#reconciliation-source-against-silver).
 - **Failure scenarios:** 10 chaos scripts (`make chaos-<name>`), each ends in a check of its own
@@ -25,7 +35,8 @@ Status of every component, with dates and sources: [docs/evidence.md](docs/evide
 - **Alerts:** 16 rules, 7 shown firing live with the time to fire, the rest by `promtool`.
 - **Maintenance:** bronze data files 595 to 30 and `silver.orders` snapshots 38 to 15, row counts
   equal, 2026-10-29.
-- **Clean clone:** `smoke.yml` finished green in 9 to 11 minutes on 2026-10-29
+- **Clean clone:** `smoke.yml` builds the stack from nothing every Monday; the five scheduled runs
+  from 2026-11-23 to 2026-12-21 are green, the last one in 12 minutes
   ([workflow runs](../../actions/workflows/smoke.yml)).
 - **BI access:** Superset and Grafana read the gold marts only (`lake_ro`), not silver.
 - **Performance:** `silver_upsert` merge of 7 tables median 28.5 s over 23 runs, `dbt build` median
@@ -40,14 +51,11 @@ process: [the process page](docs/harness.md).
 
 ## Architecture
 
-```
-PostgreSQL -> Debezium -> Kafka -> Spark Structured Streaming -> Iceberg bronze
-Airflow 3 -> Spark AvailableNow MERGE -> Iceberg silver -> dbt on Trino -> Iceberg gold
-Superset and Grafana read gold; Prometheus and Grafana watch all of it
-```
+The diagram at the top is the short version. Airflow 3 starts the silver merge and the dbt build;
+Prometheus and Grafana watch every step.
 
 Bronze is append-only and at-least-once. Silver is typed current state with soft deletes, merged
-by key and the highest LSN. Gold is rebuilt by dbt. The diagram, data flow and delivery guarantees
+by key and the highest LSN. Gold is rebuilt by dbt. The full diagram, data flow and delivery guarantees
 (effectively-once, not transactional): [ARCHITECTURE.md](ARCHITECTURE.md#diagram),
 [guarantees](ARCHITECTURE.md#delivery-guarantees-effectively-once).
 
@@ -73,10 +81,11 @@ All ADRs: [DECISIONS.md](DECISIONS.md) (ADR-001 to ADR-031).
 ## Quick start
 
 Host: `make`, `git`, `curl`, `envsubst` (gettext-base), `timeout`, Python 3.12 and `uv`, Docker.
-On Windows 11 use WSL2 with 12 GB (`.wslconfig`); 20 GB disk. From a clean clone, on the committed
-2 000-order sample (no Kaggle account):
+On Windows 11 use WSL2 with 12 GB (`.wslconfig`); 20 GB disk. macOS is not tested. From a clean
+clone, on the committed 2 000-order sample (no Kaggle account):
 
 ```bash
+git clone https://github.com/nikolayGU/marketplace-lakehouse.git && cd marketplace-lakehouse
 make secrets                                          # generates .env from .env.example
 sed -i 's/^REPLAY_DATA=.*/REPLAY_DATA=sample/' .env   # the sample slice in data/sample
 make bootstrap                                        # start, migrate, connector, load, verify, protect
@@ -98,18 +107,34 @@ together at 6.0 GiB at rest on 2026-11-10.
 
 All ports and profiles: [OPERATIONS.md](OPERATIONS.md#ports-all-on-127001). Full dataset: `make data`.
 
-The quick start ends at silver. Gold and the dashboard are one more step: `make dbt-build` (seed,
-run and test `lake.gold` through Trino), then `make up PROFILE=bi` for Superset. Run
-`make dbt-build` by hand only with Airflow down, or with `dbt_build` paused and no
-`iceberg_maintenance` or `iceberg_orphans` run in flight (both take the `gold_writers` pool; `iceberg_orphans` is
-paused, ADR-025): gold takes one writer at a time. With the `orchestrate`
-profile the `dbt_build` DAG builds gold after every merge of `silver_upsert` once both DAGs are
-unpaused (DAGs start paused); on a stack at rest trigger it once: [OPERATIONS,
-Airflow](OPERATIONS.md#airflow). This step is not covered by `smoke.yml` and is not proven on the
-sample: the gold runs in [evidence](docs/evidence.md) were on the full dataset. To stop and start
-the whole stack, see [OPERATIONS, Daily commands](OPERATIONS.md#daily-commands).
+### From silver to the dashboard
+
+The commands above end at silver. Gold and the dashboard are two more:
+
+```bash
+make dbt-build          # seed, run and test lake.gold through Trino
+# now set SUPERSET_DATA_ANCHOR in .env, see the second point below
+make up PROFILE=bi      # Superset on http://127.0.0.1:8088
+```
+
+- This part is not covered by `smoke.yml` and is not proven on the sample: the gold runs in
+  [evidence](docs/evidence.md) were on the full dataset.
+- The load shifts all dates to the day you run it, and the relative periods of the dashboard count
+  from `SUPERSET_DATA_ANCHOR` in `.env`. Before `make up PROFILE=bi` set it to the first day of the
+  month of the latest order (`select max(order_purchase_timestamp) from gold.fct_orders`).
+- Gold takes one writer at a time. Run `make dbt-build` by hand only with Airflow down, or with
+  `dbt_build` paused and no `iceberg_maintenance` or `iceberg_orphans` run in flight (both take the
+  `gold_writers` pool; `iceberg_orphans` is paused, ADR-025).
+
+To let Airflow do it, set `DOCKER_GID` in `.env`, then `make up PROFILE=orchestrate` and
+`make airflow-init`; the exact commands are in [OPERATIONS, Airflow](OPERATIONS.md#airflow). DAGs
+start paused. Once `silver_upsert` and `dbt_build` are unpaused, gold is built after every merge; on
+a stack at rest trigger `dbt_build` once. To stop and start the whole stack, see
+[OPERATIONS, Daily commands](OPERATIONS.md#daily-commands).
 
 ## Business layer
+
+![Marketplace dashboard, Superset, 2026-11-21 11:32 UTC](docs/img/superset-marketplace.png)
 
 Gold models answer daily sales and GMV, top categories by GMV, delivery SLA by state and
 cancellations. The Superset dashboard "Marketplace" has 13 charts over `lake_ro.gold`. Metric
@@ -140,7 +165,8 @@ Not done:
 - Restore from a backup: not done (no restore drill was run).
 
 What production adds: [Production gap](ARCHITECTURE.md#production-gap). What is not verified:
-[Not proven yet](docs/evidence.md#not-proven-yet).
+[Not proven yet](docs/evidence.md#not-proven-yet). How to report a problem:
+[SECURITY.md](SECURITY.md).
 
 ### Security model
 
@@ -153,11 +179,15 @@ A local lab, not a hardened system (ADR-029).
   containers (api-server, scheduler, dag-processor); one `postgres-meta` superuser for Lakekeeper,
   Superset and Airflow; the superuser of the source database (`OLTP_USER`, also the image's
   `POSTGRES_USER`) for the replayer, postgres-exporter and Airflow.
-- MinIO and Lakekeeper run as root inside their containers (`docker top`, 2026-11-21). No container
-  drops capabilities or sets `no-new-privileges`.
+- MinIO, the one-shot `mc`, Lakekeeper and the replayer run as root inside their containers. No
+  container drops capabilities or sets `no-new-privileges`.
+- A web page open in a browser on the same machine can try to reach these ports (DNS rebinding);
+  only Superset MCP is configured to check Host and Origin.
 - The Airflow scheduler and container-exporter mount `docker.sock`.
 - The Debezium password is visible in plain text through the Kafka Connect REST API.
-- MinIO is built without the 2025-10-15 tag that fixes CVE-2025-62506 (accepted, ADR-026).
+- MinIO stays on the 2025-09-07 release with known vulnerabilities (accepted, ADR-026): besides
+  CVE-2025-62506, CVE-2026-40344 and CVE-2026-41145 let anyone who knows an access key write objects
+  without the secret key, and no open-source release fixes these two.
 - The images are not scanned for CVEs.
 
 ## Documentation

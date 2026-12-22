@@ -22,7 +22,7 @@
 1. Код или конфигурация, ради которых делается изменение. Выберите руководство в разделе [Руководства](index.md); первый файл этого руководства и есть место старта.
 2. Тест, который фиксирует изменение, в `tests/unit/`. Юнит-тесты запускает `make test` в `Makefile:154` (`test`). Откройте [Makefile](../../../Makefile).
 3. `DECISIONS.md:3` (`decision`): новая запись, только если изменение это решение, которое кто-то может оспорить (шаг 3 ниже). Откройте [файл](../../../DECISIONS.md).
-4. Документы, в которых записан изменённый факт: `README.md:119` (`Quality`) и [OPERATIONS](../../../OPERATIONS.md), когда меняется число, команда или процедура. Откройте [README](../../../README.md).
+4. Документы, в которых записан изменённый факт: `README.md:144` (`Quality`) и [OPERATIONS](../../../OPERATIONS.md), когда меняется число, команда или процедура. Откройте [README](../../../README.md).
 5. Описание CI `.github/workflows/ci.yml:160` (`minio-images`), только если изменение добавляет проверку, которая должна идти на каждом pull request; таблица задач лежит в [OPERATIONS, CI](../../../OPERATIONS.md#ci). Откройте [описание CI](../../../.github/workflows/ci.yml).
 
 ## Шаги { #steps }
@@ -63,7 +63,7 @@
 | `make reconcile` | код выхода 0 | Postgres против silver по семи таблицам, та часть `verify`, что сравнивает значения. Цель: `Makefile:68` (`reconcile`) | да |
 | CI, [OPERATIONS, CI](../../../OPERATIONS.md#ci) | все задачи зелёные | lint и юнит-тесты на чистом раннере, плюс задачи образов, алертов и Spark | нет |
 
-Что доказывает каждая, одной строкой: `make check` доказывает, что код и тесты согласны; `make verify-fast` доказывает, что стенд хранит те данные, которые сейчас хранит источник; `make verify` доказывает то же после MERGE, но только с пересобранным образом Spark (шаг 6). Ни одна из целей `verify` не доказывает, что изменение верно, только что оно не нарушило инварианты на данных стенда. Текст `verify` лежит в [OPERATIONS, Daily commands](../../../OPERATIONS.md#daily-commands) и в `README.md:119` (`Quality`).
+Что доказывает каждая, одной строкой: `make check` доказывает, что код и тесты согласны; `make verify-fast` доказывает, что стенд хранит те данные, которые сейчас хранит источник; `make verify` доказывает то же после MERGE, но только с пересобранным образом Spark (шаг 6). Ни одна из целей `verify` не доказывает, что изменение верно, только что оно не нарушило инварианты на данных стенда. Текст `verify` лежит в [OPERATIONS, Daily commands](../../../OPERATIONS.md#daily-commands) и в `README.md:144` (`Quality`).
 
 `make verify` отказывается (код выхода 2), пока работает планировщик Airflow или пока на порту 8000 отвечает replayer ([OPERATIONS, Daily commands](../../../OPERATIONS.md#daily-commands) и `scripts/verify.sh:7` (`verify`)); не обходите отказ.
 
@@ -71,7 +71,7 @@
 
 Во многих шагах сказано «проверьте на копии». Копия стенда это чистый клон репозитория на другой машине или ВМ. Это не второй стенд рядом с работающим, и данных работающего стенда в ней нет.
 
-- Путь: клон, `make secrets`, в `.env` значение `REPLAY_DATA=sample` (`README.md:81` (`REPLAY_DATA`)), `make bootstrap`; хосту нужны 12 GB памяти и 20 GB диска (`README.md:76` (`12 GB`)). Тем же путём идёт CI (`.github/workflows/smoke.yml:43` (`configuration`), `.github/workflows/smoke.yml:51` (`bootstrap`)). Свой патч переносите обычным git. Measured: прогоны smoke с датами лежат в [evidence, CI and smoke](../../../docs/evidence.md#ci-and-smoke); путь на вашей машине Not proven.
+- Путь: клон, `make secrets`, в `.env` значение `REPLAY_DATA=sample` (`README.md:90` (`REPLAY_DATA`)), `make bootstrap`; хосту нужны 12 GB памяти и 20 GB диска (`README.md:84` (`12 GB`)). Тем же путём идёт CI (`.github/workflows/smoke.yml:43` (`configuration`), `.github/workflows/smoke.yml:51` (`bootstrap`)). Свой патч переносите обычным git. Measured: прогоны smoke с датами лежат в [evidence, CI and smoke](../../../docs/evidence.md#ci-and-smoke); путь на вашей машине Not proven.
 - Workflow smoke это узкая копия. Он запускает `make bootstrap`, `make replay-burst SECONDS=60` и `make verify` на выборке (`.github/workflows/smoke.yml:56` (`replay-burst`)), на той ветке, на которой вы его запустили (`workflow_dispatch`, `.github/workflows/smoke.yml:8` (`workflow_dispatch`)), поэтому ветку сначала отправьте. Шаг руками, например `ALTER` или паузу DAG, в нём не выполнить.
 - Чего нет: второго стенда на том же хосте рядом с работающим. Номера портов зашиты в `docker/compose.yaml:74` (`BIND_IP`), меняется только адрес. У контейнера merge одно имя на весь хост, `airflow/dags/silver_upsert.py:54` (`lakehouse-silver-merge`), и второй стек на нём столкнётся (`OPERATIONS.md:627` (`global`)). Теги образов `lakehouse/*` (`:dev`, а также `lakehouse/superset:6.1.0` и `lakehouse/minio:<release>`) общие, поэтому сборка клона заменит образ работающего стенда (`docker/compose.yaml:275` (`lakehouse/spark:dev`), `docker/compose.yaml:760` (`lakehouse/superset:6.1.0`)). Копии данных работающего стенда (клона его томов) в репозитории тоже нет: копия работает на выборке.
 - Поэтому «проверьте на копии» значит проверку на таком чистом стенде. Если его нет, шаг остаётся Not proven. На работающем стенде его выполняйте только с согласия владельца платформы данных.

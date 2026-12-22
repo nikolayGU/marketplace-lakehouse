@@ -1,9 +1,16 @@
 # Marketplace Lakehouse: справочник
 
-Справочник к проекту marketplace-lakehouse: учебная data platform, которая прогоняет два года (2016-2018, около 100 тысяч) реальных заказов ([ADR-001](../../DECISIONS.md#adr-001-real-data-via-olist-replay)) маркетплейса Olist через PostgreSQL, Debezium, Kafka и Spark в озеро данных Iceberg, а затем строит из него проверенные витрины dbt на Trino. Справочник объясняет, как это устроено, показывает схемы и ведёт в документы репозитория, которые остаются источником истины. Сайт собирается локально и в CI (workflow `handbook`), после каждого push в `main` публикуется на GitHub Pages (<https://nikolaygu.github.io/marketplace-lakehouse/>) и не обращается к стенду.
+Учебная data platform на одном ноутбуке. Она прогоняет два года (2016-2018, около 100 тысяч) реальных заказов ([ADR-001](../../DECISIONS.md#adr-001-real-data-via-olist-replay)) маркетплейса Olist через PostgreSQL, Debezium, Kafka и Spark в озеро данных Iceberg и строит из него проверенные витрины dbt на Trino. Её намеренно ломают и сверяют с источником: когда убили Kafka Connect, 253 события пришли дважды, а silver всё равно совпал с Postgres ([сценарий 2b](../../docs/failure-scenarios.md#2b-kafka-connect-killed)).
+
+[![D22, путь заказа от PostgreSQL до дашборда и сверка silver с источником](diagrams/d22-overview/enterprise.svg)](diagrams/d22-overview/enterprise.svg)
+
+- Понять за 5 минут: [архитектура за 5 минут](start/architecture-in-5-minutes.md).
+- Учиться по порядку: [десять уроков](learn/index.md) про путь одного заказа.
+- Посмотреть код или запустить у себя: [репозиторий на GitHub](https://github.com/nikolayGU/marketplace-lakehouse), команды в [Quick start](../../README.md#quick-start).
 
 ## Как читать
 
+- Справочник объясняет, как всё устроено, и ведёт в документы репозитория: они остаются источником истины. Сайт собирается локально и в CI (workflow `handbook`), после каждого push в `main` публикуется на GitHub Pages и не обращается к стенду.
 - Свои страницы (уроки, глоссарий, главы архитектуры, схемы) объясняют и связывают. Факты они не пересказывают, а ссылаются на документ репозитория: [README](../../README.md), [ARCHITECTURE](../../ARCHITECTURE.md), [OPERATIONS](../../OPERATIONS.md), [DECISIONS](../../DECISIONS.md), [evidence](../../docs/evidence.md).
 - На страницах архитектуры утверждения о надёжности и скорости имеют метку статуса и источник: запись в [evidence](../../docs/evidence.md#status) (что сделано, что измерено с датой, что ещё не доказано: [Not proven yet](../../docs/evidence.md#not-proven-yet)), код или тест в репозитории.
 - Язык: сайт на двух языках, переключатель «Русский / English» в шапке. У своих страниц есть перевод; исключение: уроки 1-10, они только на русском. Документы репозитория (README, ARCHITECTURE, OPERATIONS, DECISIONS, evidence, runbook) и генерируемые справочники (алерты, колонки, контракты, каталог gold, DAG, команды make, порты) только на английском. Глоссарий: английский термин и объяснение на языке страницы.

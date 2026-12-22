@@ -27,7 +27,7 @@ Read first:
 6. `docker/superset/Dockerfile:12` (`fastmcp`) and `docker/superset/constraints.txt:1` (`Versions`): pip on top of the Superset base, with a constraints file next to it.
 7. `pyproject.toml:17` (`dbt-trino`) and `uv.lock`: the host side of dbt. The same package is pinned a second time in `airflow/Dockerfile:15` (`dbt-trino`). Open [pyproject.toml](../../../pyproject.toml).
 8. `.github/workflows/smoke.yml:22` (`checkout`): an action as `owner/repo@<commit> # vX.Y.Z`. One action must be one commit in every workflow (`tests/unit/test_pinning.py:205` (`test_one_action_has_one_commit_in_every_workflow`)). Open [the workflow](../../../.github/workflows/smoke.yml).
-9. Documents that repeat a version: `README.md:61` (`3.5.9`), `README.md:62` (`1.11.0`), `README.md:60` (`4.3.1`), `ARCHITECTURE.md:178` (`0.13.6`), `OPERATIONS.md:353` (`v0.13.6`), `OPERATIONS.md:303` (`483`), `streaming/README.md:5` (`3.5.9`). The list is what a search finds today, nothing holds it complete: search for the old version with `git grep`.
+9. Documents that repeat a version: `README.md:69` (`3.5.9`), `README.md:70` (`1.11.0`), `README.md:68` (`4.3.1`), `ARCHITECTURE.md:178` (`0.13.6`), `OPERATIONS.md:353` (`v0.13.6`), `OPERATIONS.md:303` (`483`), `streaming/README.md:5` (`3.5.9`). The list is what a search finds today, nothing holds it complete: search for the old version with `git grep`.
 
 ## Steps
 

@@ -16,7 +16,7 @@ nav = [
     { "First run" = "start/first-run.md" },
     { "Glossary" = "start/glossary.md" },
   ] },
-  { "Learning path" = [
+  { "Learning path (in Russian)" = [
     "learn/index.md",
     "learn/01-platform.md",
     "learn/02-source.md",
@@ -125,6 +125,12 @@ alternate = [
   { name = "Русский", link = "../ru/index.html", lang = "ru" },
   { name = "English", link = "../en/index.html", lang = "en" },
 ]
+
+# A plain footer link. `repo_url` would make the theme call api.github.com.
+[[project.extra.social]]
+icon = "fontawesome/brands/github"
+link = "https://github.com/nikolayGU/marketplace-lakehouse"
+name = "GitHub"
 
 # Missing targets are caught by lychee on the built site; anchors stay validated by Zensical.
 # Mirrored documents show links to files that are not in the site as text (tools/stage.py).

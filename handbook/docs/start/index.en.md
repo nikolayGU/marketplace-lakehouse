@@ -7,6 +7,8 @@ The entry to the handbook for anyone seeing the project for the first time: what
 3. [A safe first run](first-run.md)
 4. [Glossary](glossary.md)
 
+Code: [the repository on GitHub](https://github.com/nikolayGU/marketplace-lakehouse).
+
 ## Sources { #sources }
 
 - [README](../../../README.md): what it is, what is proven, quick start

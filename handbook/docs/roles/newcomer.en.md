@@ -4,6 +4,8 @@ For someone who sees the project for the first time and wants to go from a safe 
 
 ## First hour { #первый-час }
 
+The first two steps need no stack. From the third step on you need a running one: if there is none, bring it up first as in [If there is no stack yet](../start/first-run.md#если-стенда-ещё-нет), which takes extra time.
+
 1. 5 minutes: [what this platform is](../start/what-is-this.md).
 2. 10 minutes: [architecture in 5 minutes](../start/architecture-in-5-minutes.md), the diagram and the data path by layer.
 3. 15 minutes: [safe first run](../start/first-run.md), up to and including the section "Order of the first session"; run only level 1 commands (`make status`, `make verify-fast`).

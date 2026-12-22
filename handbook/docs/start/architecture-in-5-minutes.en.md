@@ -4,11 +4,15 @@ One picture and a few paragraphs: what parts the platform consists of and in wha
 
 ## Diagrams { #схемы }
 
-First what is around the platform: who works with it and where the data comes from.
+First the whole path in one picture: an order goes from PostgreSQL to a dashboard, and silver is checked against the source.
+
+[![D22, the path of an order from PostgreSQL to a dashboard and the check of silver against the source](../diagrams/d22-overview/enterprise.svg)](../diagrams/d22-overview/enterprise.svg)
+
+The next two diagrams are detailed and are easier to read full size, one click away. The first shows what is around the platform: who works with it and where the data comes from.
 
 [![D01, system context](../diagrams/d01-context/enterprise.svg)](../diagrams/d01-context/enterprise.svg)
 
-Then what is inside: the platform containers and the links between them.
+The second shows what is inside: the platform containers and the links between them.
 
 [![D02, platform containers](../diagrams/d02-containers/enterprise.svg)](../diagrams/d02-containers/enterprise.svg)
 

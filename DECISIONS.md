@@ -481,6 +481,13 @@ quay.io/minio/...`, no `build:` and `pull_policy`, healthcheck `curl -sf ...`): 
 has no `wget`, so putting back only `image:` leaves `minio` unhealthy. Keep the old images in the
 local store. The build needs the network and takes minutes on a cold cache, which CI caches.
 
+As built (2026-12-22): more vulnerabilities are known for this release than when it was chosen. The
+heaviest for this stack are CVE-2026-40344 and CVE-2026-41145: whoever knows an access key can write
+objects without the secret key. The fix is only in MinIO AIStor (RELEASE.2026-04-11T03-20-12Z); no
+release of the open-source project has it, the 2025-10-15 tag included. Still accepted: the port is
+on loopback, the access key is random, and every service that holds it holds the secret key too.
+Going beyond loopback would mean replacing the S3 server, not raising the tag.
+
 ## ADR-027 Superset as the BI layer, with an MCP endpoint
 
 Context: ADR-014 left Superset optional and showed the marts in Grafana. A business reader expects
@@ -553,6 +560,11 @@ against an attacker. Nothing may be exposed beyond loopback as it is.
 
 As built (2026-12-08): protection covers the tables that existed when `protect.sh` ran, see the
 note on ADR-005.
+
+As built (2026-12-22): two gaps in the text above. The replayer image and the one-shot `mc` image
+have no `USER` and run as root too. A web page open in a browser on the same machine is one more way
+in: through DNS rebinding it can try the ports without a login, and only Superset MCP is configured
+to check Host and Origin. Not reproduced on this stack.
 
 ## ADR-030 Gold: dbt on Trino, tables per run, one incremental mart
 

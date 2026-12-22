@@ -16,7 +16,7 @@ Level: advanced. You read compose, shell and SQL, and you accept that a wrong or
 Read first:
 
 - [Change process](change-process.md) for the order of checks and who says yes.
-- [README, Security model](../../../README.md#security-model) for the shared accounts and what is open on purpose: the Debezium password is visible in plain text through the Kafka Connect REST API (`README.md:159` (`Debezium`)).
+- [README, Security model](../../../README.md#security-model) for the shared accounts and what is open on purpose: the Debezium password is visible in plain text through the Kafka Connect REST API (`README.md:187` (`Debezium`)).
 - [OPERATIONS, Backup](../../../OPERATIONS.md#backup) for why a copy of `.env` is kept outside the repository (`OPERATIONS.md:936` (`LAKEKEEPER_ENCRYPTION_KEY`)).
 - [Operations](../operations/index.md) for how the stand is run.
 
@@ -65,7 +65,7 @@ Who uses each secret and where it stays:
 - `SUPERSET_SECRET_KEY`. Used by: Superset (`docker/compose.yaml:37` (`SUPERSET_SECRET_KEY`), `docker/superset/superset_config.py:7` (`SECRET_KEY`)), `superset-mcp` (`docker/compose.yaml:847` (`superset-env`)). Where it stays after the first start: by the tool documentation it encrypts sensitive data in the metadata database `superset`.
 - `SUPERSET_ADMIN_PASSWORD`. Used by: `superset-init` (`docker/compose.yaml:809` (`SUPERSET_ADMIN_PASSWORD`)), the check script (`docker/compose.yaml:774` (`SUPERSET_ADMIN_PASSWORD`)). Where it stays after the first start: the admin user in the database `superset`.
 
-There are no passwords for Kafka and Trino: the stand has no login there (`README.md:150` (`login`)), and the Trino user name is a label (`OPERATIONS.md:341` (`label`)).
+There are no passwords for Kafka and Trino: the stand has no login there (`README.md:176` (`login`)), and the Trino user name is a label (`OPERATIONS.md:341` (`label`)).
 
 1. Agree the plan with the owner of the data platform: which secrets, in which order, in which window. A rotation of a database role or of S3 keys interrupts the flow. Check: the owner said yes in writing. The approval rule is in [What writes data and who approves](rotate-secret.md#what-writes-data-and-who-approves); it is a rule of this guide, no code holds it.
 2. Keep a copy of `.env` outside the repository, never committed (`OPERATIONS.md:936` (`LAKEKEEPER_ENCRYPTION_KEY`)). Check: the copy exists and is readable only by you. A rule of this guide, no code holds it; the copy is the owner's step.

@@ -29,11 +29,13 @@ Statuses: `готова` (ready: final folder with the source and the SVG; D13 h
 | D19 | [Anatomy of a CDC event: from a WAL record to a Kafka record](d19-cdc-event/enterprise.svg) | data flow | student, data engineer | [`d19-cdc-event/`](d19-cdc-event/facts.md) | ready |
 | D20 | [Topic, partitions, and offset versus Spark checkpoint: who remembers what](d20-offsets-checkpoint/enterprise.svg) | data flow | student, data engineer | [`d20-offsets-checkpoint/`](d20-offsets-checkpoint/facts.md) | ready |
 | D21 | [An Iceberg table from the inside: catalog, metadata, snapshots, manifests, files in MinIO](d21-iceberg-table/enterprise.svg) | structure | student, data engineer | [`d21-iceberg-table/`](d21-iceberg-table/facts.md) | ready |
+| D22 | [Platform overview: the data path and the reconciliation in one picture](d22-overview/enterprise.svg) | data flow | everyone, first look | [`d22-overview/`](d22-overview/facts.md) | ready |
 
 
 ## Where the diagrams are used { #where-the-diagrams-are-used }
 
-- [Architecture in 5 minutes](../start/architecture-in-5-minutes.md): D01, D02
+- [Architecture in 5 minutes](../start/architecture-in-5-minutes.md): D22, D01, D02
+- [Home](../index.md): D22
 - [Context and scope](../architecture/context.md): D01, D12, D13
 - [Building blocks](../architecture/building-blocks.md): D02, D03
 - [Runtime](../architecture/runtime.md): D10, D11, D14

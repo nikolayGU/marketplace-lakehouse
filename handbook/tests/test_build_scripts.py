@@ -238,3 +238,10 @@ def test_build_site_writes_the_404_page() -> None:
     script = (HANDBOOK / "build.sh").read_text(encoding="utf-8")
     body = re.search(r"^build_site\(\) \{\n.*?^\}\n", script, re.M | re.S)
     assert body and "write_site_404" in body.group(0)
+
+
+def test_build_site_adds_link_preview_tags_after_the_root_pages() -> None:
+    script = (HANDBOOK / "build.sh").read_text(encoding="utf-8")
+    body = re.search(r"^build_site\(\) \{\n.*?^\}\n", script, re.M | re.S)
+    assert body and "write_site_404; write_social_meta" in body.group(0)
+    assert re.search(r"^write_social_meta\(\) \{ py tools/social_meta\.py site; \}$", script, re.M)

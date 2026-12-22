@@ -29,11 +29,13 @@
 | D19 | [Анатомия события CDC: от записи WAL до записи Kafka](d19-cdc-event/enterprise.svg) | data flow | ученик, инженер данных | [`d19-cdc-event/`](d19-cdc-event/facts.md) | готова |
 | D20 | [Топик, партиции и offset против checkpoint Spark: кто что помнит](d20-offsets-checkpoint/enterprise.svg) | data flow | ученик, инженер данных | [`d20-offsets-checkpoint/`](d20-offsets-checkpoint/facts.md) | готова |
 | D21 | [Таблица Iceberg изнутри: каталог, метаданные, снимки, манифесты, файлы в MinIO](d21-iceberg-table/enterprise.svg) | structure | ученик, инженер данных | [`d21-iceberg-table/`](d21-iceberg-table/facts.md) | готова |
+| D22 | [Обзор платформы: путь данных и сверка на одной картинке](d22-overview/enterprise.svg) | data flow | все, первое знакомство | [`d22-overview/`](d22-overview/facts.md) | готова |
 
 
 ## Где схемы используются { #where-the-diagrams-are-used }
 
-- [Архитектура за 5 минут](../start/architecture-in-5-minutes.md): D01, D02
+- [Архитектура за 5 минут](../start/architecture-in-5-minutes.md): D22, D01, D02
+- [Главная](../index.md): D22
 - [Контекст и границы](../architecture/context.md): D01, D12, D13
 - [Строительные блоки](../architecture/building-blocks.md): D02, D03
 - [Выполнение](../architecture/runtime.md): D10, D11, D14

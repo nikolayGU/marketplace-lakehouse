@@ -685,7 +685,7 @@ def test_navigation_section_must_list_the_lessons_in_order(tmp_path: Path) -> No
 def test_real_navigation_lists_the_lessons() -> None:
     for config, title in (
         ("zensical.toml", "Учебный маршрут"),
-        ("zensical.en.toml", "Learning path"),
+        ("zensical.en.toml", "Learning path (in Russian)"),
     ):
         problems = nav_problems(REPO / "handbook" / config, title)
         assert problems == [], "\n".join(problems)

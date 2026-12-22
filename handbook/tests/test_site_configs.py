@@ -158,3 +158,17 @@ def test_extra_css_and_diagram_scroll_script_in_both() -> None:
         assert "assets/js/diagram-scroll.js" in project["extra_javascript"]
     for name in ("css/extra.css", "js/diagram-scroll.js"):
         assert (HANDBOOK / "docs/assets" / name).is_file()
+
+
+def test_both_configs_link_the_repository_in_the_footer() -> None:
+    for lang in CONFIGS:
+        project = load(lang)["project"]
+        assert project["extra"].get("social") == [
+            {
+                "icon": "fontawesome/brands/github",
+                "link": "https://github.com/nikolayGU/marketplace-lakehouse",
+                "name": "GitHub",
+            }
+        ], lang
+        assert not project.get("repo_url"), "repo_url makes the theme call api.github.com"
+        assert not project.get("site_url"), "site_url breaks the language switch"

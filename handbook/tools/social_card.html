@@ -1,0 +1,64 @@
+<!doctype html>
+<!--
+Source of docs/assets/img/social-card.png (link preview, 1200x630). Not part of the build or the site.
+Render from handbook/:
+uv run --no-project --with playwright==1.48.0 python -c "
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    page = b.new_page(viewport={'width': 1200, 'height': 630})
+    page.goto(Path('tools/social_card.html').resolve().as_uri())
+    page.screenshot(path='docs/assets/img/social-card.png')
+    b.close()
+"
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Marketplace Lakehouse</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 1200px; height: 630px; overflow: hidden; padding: 64px 60px;
+    display: flex; flex-direction: column; justify-content: space-between;
+    background: #ffffff; color: #0f172a;
+    font-family: "Source Sans 3", "Segoe UI", "DejaVu Sans", Arial, sans-serif;
+  }
+  h1 { font-size: 76px; line-height: 1.1; }
+  .stack { margin-top: 14px; font-size: 34px; color: #475569; }
+  .chain { display: flex; align-items: center; justify-content: space-between; }
+  .box {
+    width: 154px; height: 108px; border: 3px solid; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center; text-align: center;
+    font-size: 27px; font-weight: 700; line-height: 1.2;
+  }
+  .arrow { font-size: 30px; color: #1f2937; }
+  .source { background: #dbeafe; border-color: #1d4ed8; }
+  .transport { background: #ede9fe; border-color: #6d28d9; }
+  .bronze { background: #fde7c7; border-color: #b45309; }
+  .silver { background: #e5e7eb; border-color: #4b5563; }
+  .gold { background: #fcd34d; border-color: #92400e; }
+  .consumer { background: #dcfce7; border-color: #15803d; }
+  .proof {
+    border-left: 10px solid #15803d; background: #f0fdf4; padding: 22px 28px;
+    font-size: 34px; font-weight: 600; line-height: 1.35;
+  }
+</style>
+</head>
+<body>
+  <div>
+    <h1>Marketplace Lakehouse</h1>
+    <p class="stack">Postgres, Debezium, Kafka, Spark, Iceberg, Trino, dbt</p>
+  </div>
+  <div class="chain">
+    <div class="box source">Postgres</div><span class="arrow">&#8594;</span>
+    <div class="box transport">Kafka</div><span class="arrow">&#8594;</span>
+    <div class="box bronze">Bronze</div><span class="arrow">&#8594;</span>
+    <div class="box silver">Silver</div><span class="arrow">&#8594;</span>
+    <div class="box gold">Gold</div><span class="arrow">&#8594;</span>
+    <div class="box consumer">BI</div>
+  </div>
+  <p class="proof">Kafka Connect killed: 253 events arrived twice,<br>silver still matched Postgres, 7 of 7 tables</p>
+</body>
+</html>

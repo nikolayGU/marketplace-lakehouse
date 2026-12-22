@@ -45,7 +45,7 @@ One-shot jobs: `compose.yaml:3-6`, `ARCHITECTURE.md:194-195`.
 
 | Text on the diagram | Source | Quote |
 |---|---|---|
-| Host: one laptop, WSL2 capped at 12 GB | `README.md:76`, `ARCHITECTURE.md:196` | "use WSL2 with 12 GB (`.wslconfig`)"; "WSL2 is capped at 12 GB" |
+| Host: one laptop, WSL2 capped at 12 GB | `README.md:84`, `ARCHITECTURE.md:196` | "use WSL2 with 12 GB (`.wslconfig`)"; "WSL2 is capped at 12 GB" |
 | Every published port is bound to 127.0.0.1 (BIND_IP) | `OPERATIONS.md` section "Ports (all on 127.0.0.1)", `docker/compose.yaml:1-2` | "every published port is bound to `${BIND_IP}`" |
 | core: make start; 7680M without oltp-replayer and one-shot jobs (OPERATIONS.md gives the date 2026-11-10; the diagram has no dates) | `Makefile:36-37`, `OPERATIONS.md:27` | "`core` without `oltp-replayer` 7680 ... one-shot jobs not counted" |
 | query: with make start; 3584M | `Makefile:37`, `OPERATIONS.md:27` | `--profile core --profile query up -d ... trino`; "`trino` 3584" |

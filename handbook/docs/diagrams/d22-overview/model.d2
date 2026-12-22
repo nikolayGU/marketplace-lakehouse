@@ -1,0 +1,33 @@
+# Content only. Classes come from ../_style/*.d2 (imported by enterprise.d2 and dark.d2).
+# Two rows read left to right. A grid draws straight edges, so silver sits right under
+# PostgreSQL and the reconcile arrow is a short vertical one.
+vars: {d2-config: {pad: 16}}
+grid-rows: 2
+grid-columns: 4
+horizontal-gap: 115
+vertical-gap: 190
+
+pg: "PostgreSQL\nreal orders,\nreplayed" {class: source; width: 200; height: 110; style.font-size: 24}
+debezium: "Debezium\n(CDC)" {class: transport; width: 150; height: 110; style.font-size: 24}
+kafka: "Kafka" {class: transport; width: 140; height: 110; style.font-size: 24}
+bronze: "Iceberg bronze\nraw events,\nappend only" {class: bronze; width: 200; height: 110; style.font-size: 24}
+
+silver: "Iceberg silver\ncurrent state" {class: silver; width: 200; height: 110; style.font-size: 24}
+dbt: "dbt\non Trino" {class: transport; width: 150; height: 110; style.font-size: 24}
+gold: "Gold\ntested marts" {class: goldmart; width: 160; height: 110; style.font-size: 24}
+bi: "Superset\nand Grafana" {class: consumer; width: 200; height: 110; style.font-size: 24}
+
+pg -> debezium: "WAL" {class: flow}
+debezium -> kafka: "events" {class: flow}
+kafka -> bronze: "Spark\nStreaming" {class: flow}
+bronze -> silver: "Spark MERGE" {class: flow}
+silver -> dbt: "read" {class: flow}
+dbt -> gold: "build" {class: flow}
+gold -> bi: "read" {class: flow}
+silver <-> pg: "reconcile: rows, keys,\ndecimal sums, column\nvalues, 7 tables" {class: checkflow; style.stroke-width: 4; style.font-size: 20}
+
+ops: "Airflow runs the merge and dbt. Prometheus collects metrics and alerts." {
+  near: bottom-center
+  shape: text
+  style: {font-size: 20; font-color: "#4b5563"}
+}
