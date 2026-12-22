@@ -343,8 +343,8 @@ Recovery: automatic once the connector runs (`resume`), minutes; proven with the
 for the full 1800 s hold on 2026-10-29 (above); an interrupted run is still to do. A script killed
 mid-hold (INT, TERM, HUP, not KILL) resumes the connector from a trap: the STOPPED state survives a
 Connect restart, so run it in the background, never under a tool timeout that sends SIGKILL.
-Why no loss or duplication: the slot, `connect-offsets` and the Kafka offsets in bronze; checked
-by `bronze_offsets_ok` and `reconcile`.
+Why no loss or duplication: the slot, `connect-offsets` and the Kafka offsets in bronze; checked by `bronze_offsets_ok`
+and `reconcile`. Since 2026-12-22 a stop without CDC events ends as inconclusive, exit 1 (not run live yet; 2026-10-29 had 227).
 How the WAL is added, and what not to do: replay is too slow, so the script adds a transaction
 and `pg_switch_wal()` per round (one 16 MB segment each; Debezium forwards nothing of it). The first
 run used `pg_logical_emit_message` with 4 MB records instead, and that stopped CDC: Debezium decodes

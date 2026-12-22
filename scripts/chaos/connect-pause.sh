@@ -30,6 +30,7 @@ echo "stopped the connector at $(date -u +%T), slot held $base bytes"
 inactive() { [ "$(psql_value "select active from pg_replication_slots where slot_name = 'shop_slot'")" = f ]; }
 wait_until 60 "the slot to turn inactive" inactive ||
   fail "the slot stays active after a STOP: the inactive-slot alert scenario needs a rethink"
+stopped_from=$(date +%s)000
 echo "slot inactive $((SECONDS - start)) s after the stop"
 alert_firing ConnectorNotRunning 180
 
@@ -53,11 +54,15 @@ echo "slot holds $(slot_retained_bytes) bytes"
 alert_firing SlotWalRetainedHigh 900
 
 while ((SECONDS - start < hold)); do sleep 15; done
+stopped_to=$(date +%s)000
 curl -sf -X PUT "$connect/resume" >/dev/null || fail "could not resume the connector"
 trap - EXIT
 echo "resumed at $(date -u +%T), $((SECONDS - start)) s after the stop"
 wait_until 180 "the connector and task RUNNING" connector_running
 wait_until 180 "shop_slot streaming to a new walsender" slot_reattached "$pid0"
+# First, as it waits for the backlog: before Connect has produced it, bronze equals the old ends of
+# Kafka and counts as caught up.
+require_cdc "$stopped_from" "$stopped_to" "while the connector was stopped"
 wait_until 900 "bronze to catch up with Kafka" bronze_caught_up
 echo "bronze caught up $((SECONDS - start)) s after the stop"
 bronze_offsets_ok || fail "a Kafka offset is in bronze twice or missing"

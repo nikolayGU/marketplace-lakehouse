@@ -414,11 +414,18 @@ slot_retained_bytes() {
 # require_cdc <from ms> <to ms> <what>: exit 1 unless bronze holds a change Postgres committed in
 # [from, to). Without one a scenario converges by itself and proves nothing. source_ts_ms is the
 # commit time: kafka_ts is when Connect produced the record, later for a resend or after an outage.
+# It polls for CDC_WAIT seconds (default 60, 0 for one look): a backlog takes a moment to reach
+# bronze once Connect is back.
 require_cdc() {
-  local n
-  n=$(trino_value "select count(*) from bronze.cdc_events
-                   where op in ('c', 'u', 'd') and source_ts_ms >= $1 and source_ts_ms < $2") ||
-    fail "could not count the CDC events committed $3"
+  local n deadline=$((SECONDS + ${CDC_WAIT:-60}))
+  while :; do
+    n=$(trino_value "select count(*) from bronze.cdc_events
+                     where op in ('c', 'u', 'd') and source_ts_ms >= $1 and source_ts_ms < $2") ||
+      fail "could not count the CDC events committed $3"
+    if [[ $n =~ ^[0-9]+$ ]] && [ "$n" -gt 0 ]; then break; fi
+    if ((SECONDS >= deadline)); then break; fi
+    sleep 3
+  done
   echo "CDC events committed $3: $n"
   if ! [[ $n =~ ^[0-9]+$ ]] || ! [ "$n" -gt 0 ]; then
     echo "inconclusive: no CDC event committed $3 (schedule drained?); run again" >&2

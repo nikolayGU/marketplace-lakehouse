@@ -12,8 +12,8 @@ CDC-событий выходят с `inconclusive`; smoke играет два �
 расчёт из `load.py`). Проверки: `make check` `2270 passed, 149 skipped`, `make verify-fast` `verify ok`,
 `./build.sh --check` `build ok`. На `296b624` зелёные `smoke` 51020039257 (31 update, 1 delete, 15 мин
 37 с), `ci` 51019969999, `handbook` 51019969389. Не проверено: новые chaos-скрипты вживую (7 контейнеров
-стоят с exit 127). Та же проверка для `connect-pause.sh` готова в дереве, ревью «принять», ждёт «ок» на
-коммит. Остаток: `docs/planning/24-showcase-audit-2026-12-22.md`.
+стоят с exit 127). Следом `chaos: connect-pause...`: та же проверка в `connect-pause.sh`, `require_cdc`
+ждёт события до `CDC_WAIT` (60 с); ревью «принять», `make check` `2275 passed, 149 skipped`. Остаток: `docs/planning/24-showcase-audit-2026-12-22.md`.
 
 ## Состояние на 22.12.2026, 08:40 UTC: аудит показательности, пакет 1 (README и сайт) в main
 
@@ -91,6 +91,7 @@ PR #2 слит merge-коммитом `f0883da` (11.12 20:10 UTC), тег `v1.1.
 
 | Дата UTC | Действие | Кто дал | Где видно |
 |---|---|---|---|
+| 22.12 ~09:50 | Коммит `chaos: connect-pause...` (`connect-pause.sh`, ожидание в `require_cdc`, тесты, HANDOFF) после ревью, `git push origin main` | владелец в Claude Code: «закрой заодно connect-pause.sh той же функцией», на diff «да, коммить и пушь» | `git log origin/main` |
 | 22.12 ~09:15-09:45 | Коммит `296b624` (chaos-сценарии и smoke) после ревью, `git push origin main` (`a712c3f..296b624`), `gh workflow run smoke.yml --ref main` (51020039257), коммит `docs:` с итогом | владелец в Claude Code: «да, делай chaos-сценарии и smoke, после ревью покажи diff», на diff «да, коммить, пушь и запускай smoke» | `git log origin/main`, `gh run view 51020039257` |
 | 22.12 ~08:00-08:40 | Пакет 1 аудита 22.12: правки README, сайта, `SECURITY.md`, ADR-026, ADR-029; коммит `d100dde` после ревью, `git push origin main` (`0f6690f..d100dde`), следом коммит `docs:` с итогом | владелец в Claude Code: «действуй по необходимости того что нужно решай сам», «ок, после ревью коммить и пушь» | `git log origin/main` |
 | 21.12 ~06:30-06:50 | W-04: правка сборки (удаление языковых `404.html`), коммит `13de1c6` после ревью, `git push origin main` (`155fa3f..13de1c6`), коммит `docs:` с итогом и его push | владелец в Claude Code: «убираем языковые 404 из сборки, делай», «ок, после ревью коммить и пушь» | «Итог» P08 W-04 |

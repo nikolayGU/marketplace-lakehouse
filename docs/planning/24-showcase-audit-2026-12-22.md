@@ -12,8 +12,8 @@
 
 ## Пакет 3, проверки chaos и smoke: закрыт 22.12, коммит `296b624`
 
-`require_cdc` в `scripts/chaos/lib.sh`: `postgres-restart.sh` и `kafka-down.sh` без CDC-событий в окне
-сбоя выходят с `inconclusive`. Smoke играет два круга и требует UPDATE и DELETE по ключам, которые silver
+`require_cdc` в `scripts/chaos/lib.sh`: `postgres-restart.sh`, `kafka-down.sh` и (следующим коммитом)
+`connect-pause.sh` без CDC-событий в окне сбоя выходят с `inconclusive`. Smoke играет два круга и требует UPDATE и DELETE по ключам, которые silver
 уже слил: прогон 51020039257 зелёный, 31 update и 1 delete. По bronze прежние прогоны 23.10 и 29.10 шли
 с трафиком. Вживую новые chaos-скрипты не запускались. Не сделано: профиль `stateful` (ниже).
 

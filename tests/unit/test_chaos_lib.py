@@ -142,9 +142,12 @@ def test_no_script_copies_the_offsets_sql_or_names_a_container() -> None:
     assert named == []
 
 
-# Logs the query of a `trino_value` call, then answers like the count would.
+# Logs the query of a `trino_value` call, then answers like the count would: $FIRST on the first
+# call when set, $ANSWER otherwise. One line of $TRINO_LOG.calls per call.
 FAKE_COUNT = r'''echo "$*" >>"$TRINO_LOG"
+echo call >>"$TRINO_LOG.calls"
 [ -z "${TRINO_FAIL:-}" ] || exit 1
+if [ -n "${FIRST:-}" ] && [ "$(wc -l <"$TRINO_LOG.calls")" = 1 ]; then echo "$FIRST"; exit 0; fi
 printf "%b\n" "$ANSWER"'''
 
 
@@ -152,10 +155,14 @@ def run_cdc(
     tmp_path: Path, body: str, answer: str, **env: str
 ) -> tuple[subprocess.CompletedProcess[str], str]:
     log = tmp_path / "trino.log"
-    result = run_lib(
-        tmp_path, body, {"docker": FAKE_COUNT}, TRINO_LOG=str(log), ANSWER=answer, **env
-    )
+    # The pause between two polls passes in no time.
+    stubs = {"docker": FAKE_COUNT, "sleep": "exit 0"}
+    result = run_lib(tmp_path, body, stubs, TRINO_LOG=str(log), ANSWER=answer, **env)
     return result, log.read_text()
+
+
+def trino_calls(tmp_path: Path) -> int:
+    return len((tmp_path / "trino.log.calls").read_text().splitlines())
 
 
 def test_require_cdc_counts_the_events_committed_inside_the_window(tmp_path: Path) -> None:
@@ -171,9 +178,12 @@ def test_require_cdc_counts_the_events_committed_inside_the_window(tmp_path: Pat
 
 @pytest.mark.parametrize("answer", ["0", "", "Query failed"])
 def test_require_cdc_is_inconclusive_without_a_positive_count(tmp_path: Path, answer: str) -> None:
-    result, _ = run_cdc(tmp_path, "require_cdc 1000 2000 'while down'; echo passed", answer)
+    result, _ = run_cdc(
+        tmp_path, "require_cdc 1000 2000 'while down'; echo passed", answer, CDC_WAIT="0"
+    )
 
     assert result.returncode == 1
+    assert trino_calls(tmp_path) == 1
     assert "inconclusive: " in result.stderr
     assert "while down" in result.stderr
     assert "passed" not in result.stdout
@@ -185,6 +195,16 @@ def test_require_cdc_fails_when_the_query_fails(tmp_path: Path) -> None:
     assert result.returncode == 1
     assert "FAIL: " in result.stderr
     assert "passed" not in result.stdout
+    assert trino_calls(tmp_path) == 1
+
+
+def test_require_cdc_waits_for_the_events_to_reach_bronze(tmp_path: Path) -> None:
+    result, _ = run_cdc(tmp_path, "require_cdc 1 2 'while down'; echo passed", "5", FIRST="0")
+
+    assert result.returncode == 0, result.stderr
+    assert result.stdout == "CDC events committed while down: 5\npassed\n"
+    assert "inconclusive" not in result.stderr
+    assert trino_calls(tmp_path) == 2
 
 
 MERGED = "require_merged_keys_changed '2026-01-02 03:04:05'; echo passed"
